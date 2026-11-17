@@ -359,6 +359,15 @@ function getPredictionGeneratedAt(gameKey, isoDate) {
 // permutation-match, and each individual prize tier (1st/2nd/3rd/Starter/Consolation) separately.
 // bestHitType is kept for backward compatibility with the aggregate direct/box/none stats already
 // shown elsewhere.
+// (reported twice: "consolation results for 4D not showing") A 4D draw is [1st, 2nd, 3rd, 10 Starters, 10 Consolation]. The two blocks
+// are only trusted when the draw really has all 23 numbers; a shorter list (e.g. a stale copy of the history file written before the
+// scraper learned the site's "Starter" label, where the consolation numbers sat in the starter slots) is treated as "top three only"
+// so the wrong numbers are never shown under the wrong prize name.
+function fourDPrizeBlocks(winning) {
+  const w = Array.isArray(winning) ? winning : [];
+  const complete = w.length >= 23;
+  return { top3: w.slice(0, 3), starters: complete ? w.slice(3, 13) : [], consolation: complete ? w.slice(13, 23) : [], complete };
+}
 function compute4DHitSummary(sets, actualWinning) {
   let best = 'none';
   const hitByTier = { first: false, second: false, third: false, starter: false, consolation: false };
@@ -373,8 +382,9 @@ function compute4DHitSummary(sets, actualWinning) {
     if (actualWinning[0] !== undefined && s === actualWinning[0]) hitByTier.first = true;
     if (actualWinning[1] !== undefined && s === actualWinning[1]) hitByTier.second = true;
     if (actualWinning[2] !== undefined && s === actualWinning[2]) hitByTier.third = true;
-    if (actualWinning.slice(3, 13).includes(s)) hitByTier.starter = true;
-    if (actualWinning.slice(13, 23).includes(s)) hitByTier.consolation = true;
+    const blocks = fourDPrizeBlocks(actualWinning);
+    if (blocks.starters.includes(s)) hitByTier.starter = true;
+    if (blocks.consolation.includes(s)) hitByTier.consolation = true;
   });
   return { bestHitType: best, anyExact, anyPermOnly, hitByTier };
 }
@@ -863,8 +873,9 @@ function renderSingleDrawDetail(gameKey, isoDate, isZh) {
   // regardless of whether a draw is being viewed via "Most Recent" or the past-draws date picker.
   if (gameKey === 'fourD') {
     const nums = draw.winning;
-    const startersStr = (nums.slice(3, 13).map(n => highlightWithFavourites4D(n, [], favourites)).join(', ')) || bt('(not available for this draw)', '（此期无此数据）');
-    const consolationsStr = (nums.slice(13, 23).map(n => highlightWithFavourites4D(n, [], favourites)).join(', ')) || bt('(not available for this draw)', '（此期无此数据）');
+    const blocks = fourDPrizeBlocks(nums);
+    const startersStr = (blocks.starters.map(n => highlightWithFavourites4D(n, [], favourites)).join(', ')) || bt('(not available for this draw)', '（此期无此数据）');
+    const consolationsStr = (blocks.consolation.map(n => highlightWithFavourites4D(n, [], favourites)).join(', ')) || bt('(not available for this draw)', '（此期无此数据）');
     // BUG FIX: distinguishes three different data-quality issues that can occur in the imported
     // historical archive, rather than a single generic "partial" label for all of them: too FEW
     // numbers (a real gap, mostly concentrated in 1986-1991 draws), too MANY (a literal duplicate row
@@ -912,7 +923,9 @@ let lastLotteryFetchStatus = null; // 'success' | 'error' | 'not_configured' | n
 async function fetchLatestLotteryResults() {
   if (!LOTTERY_JSON_URL) { lastLotteryFetchStatus = 'not_configured'; return false; }
   try {
-    const res = await fetch(LOTTERY_JSON_URL, { cache: 'no-store' });
+    // The "?t=" makes every load a distinct URL: raw.githubusercontent.com otherwise serves a CDN-cached copy for up to ~5 minutes
+    // after each push (and "cache: no-store" only bypasses the BROWSER cache), which is how a repaired file kept looking unrepaired.
+    const res = await fetch(LOTTERY_JSON_URL + (LOTTERY_JSON_URL.indexOf('?') === -1 ? '?' : '&') + 't=' + Date.now(), { cache: 'no-store' });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
     // BUG FIX: this used to require BOTH fourD AND toto to be non-empty, rejecting the entire file
@@ -1165,15 +1178,17 @@ function renderLotteryPredictions(p, _unusedRefreshSeed) {
      const actual4D = draw.winning;
      const tier = drawDateTier(new Date(draw.dayKey.toString().slice(0,4), Number(draw.dayKey.toString().slice(4,6))-1, Number(draw.dayKey.toString().slice(6,8))));
      const suggested4D = get4DSetsStable(draw.dayKey, tier);
-     let startersStr = actual4D.slice(3, 13).map(n => highlightWithFavourites4D(n, suggested4D, fav4D)).join(', ');
-     let consolationsStr = actual4D.slice(13, 23).map(n => highlightWithFavourites4D(n, suggested4D, fav4D)).join(', ');
+     const prizeBlocks = fourDPrizeBlocks(actual4D);
+     const noBlocksNote = bt('(not available yet - the results source is still updating)', '（暂无数据——数据源仍在更新）');
+     let startersStr = prizeBlocks.starters.map(n => highlightWithFavourites4D(n, suggested4D, fav4D)).join(', ') || noBlocksNote;
+     let consolationsStr = prizeBlocks.consolation.map(n => highlightWithFavourites4D(n, suggested4D, fav4D)).join(', ') || noBlocksNote;
      const tierColor = (tierWeight[tier]||0) > 0 ? 'var(--success)' : (tierWeight[tier]||0) < 0 ? 'var(--danger)' : 'var(--muted)';
      html4D += `<div class="draw-card">
         <div><span class="pill">${isZh ? '开奖日期' : 'Draw Date'}: ${draw.date}</span><div style="font-size:10px;font-weight:700;color:${tierColor};margin-top:5px">${isZh ? '当日五行' : 'Day Element Tier'}: ${tier}</div></div>
         <div style="font-size:12px;margin:8px 0;background:#f5f3ec;padding:8px;border-radius:6px;color:var(--muted);line-height:1.5;">
           <strong>${isZh ? 'Top 3 (前三奖)' : 'Top 3'}:</strong> <span style="color:var(--plum)">1st:</span> ${highlightWithFavourites4D(actual4D[0], suggested4D, fav4D)}, <span style="color:var(--plum)">2nd:</span> ${highlightWithFavourites4D(actual4D[1], suggested4D, fav4D)}, <span style="color:var(--plum)">3rd:</span> ${highlightWithFavourites4D(actual4D[2], suggested4D, fav4D)}<br>
-          <div style="margin-top:4px;font-size:11px"><strong>Starter:</strong> ${startersStr}</div>
-          <div style="margin-top:2px;font-size:11px"><strong>Consolation:</strong> ${consolationsStr}</div>
+          <div style="margin-top:4px;font-size:11px"><strong>${bt('Starter','入围奖')}:</strong> ${startersStr}</div>
+          <div style="margin-top:2px;font-size:11px"><strong>${bt('Consolation','安慰奖')}:</strong> ${consolationsStr}</div>
         </div>
         <div style="font-size:12px;margin-bottom:4px;color:var(--plum)"><strong>${isZh ? '您的优选号码 (与事实数据核对):' : 'Your Suggested Numbers (Verified against actual results):'}</strong></div>
         <div class="prediction-row">${suggested4D.map(n => `<div class="prediction-item ${check4DHit(n, actual4D) === 'direct' ? 'direct-hit' : (check4DHit(n, actual4D) === 'box' ? 'box-hit' : '')}">${n}</div>`).join('')}</div>
