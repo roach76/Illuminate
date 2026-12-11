@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-10T10:04:34.717Z",
+  "lastUpdated": "2026-12-11T05:12:26.339Z",
   "source": "https://check4d.co/sgpools/",
   "fourD": [
     {
@@ -167713,6 +167713,20 @@
     }
   ],
   "toto": [
+    {
+      "isoDate": "2026-12-10",
+      "date": "Thu 10 Dec 2026",
+      "drawNo": "4242",
+      "winning": [
+        16,
+        19,
+        28,
+        30,
+        38,
+        39
+      ],
+      "additional": 18
+    },
     {
       "isoDate": "2026-12-07",
       "date": "Mon 7 Dec 2026",
