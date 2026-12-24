@@ -1184,6 +1184,8 @@ function buildProfilePdfHTML(prefix) {
       // engine-predictions.js) instead of only writing them into those DOM containers, so they can be
       // included here too - scoped to the main profile only ('i'), matching how the live Lottery view
       // itself is scoped to the active user's own profile, not per family member.
+      const luckyHtml = renderLuckyNumberSummaryHTML(u);
+      if (luckyHtml) bodyHTML += wrapSectionCollapsible(`<h2 class="section-header">${bt('Lucky Numbers','幸运号码')}</h2><article class="reading">${luckyHtml}</article>`);
       const lotteryHtml = (typeof renderLotteryPredictions === 'function') ? renderLotteryPredictions(p) : null;
       if (lotteryHtml) {
         bodyHTML += wrapSectionCollapsible(`<h2 class="section-header">${bt('Singapore Pools 4D Results and Predictions','新加坡博彩万字票（4D）成绩与预测')}</h2><article class="reading">${lotteryHtml.html4D}</article>`);
@@ -7953,6 +7955,108 @@ function renderOccupantsListHTML(prefix, occupants) {
 }
 
 
+// Lucky number summary: one card on the landing page, and the same content in the main profile's PDF.
+function renderLuckyNumberSummaryHTML(u) {
+  const data = buildLuckyNumberSummary(u);
+  if (!data) return '';
+  const roles = { individual: bt('You', '本人'), partner: bt('Life Partner', '生活伴侣'), child: bt('Child', '子女'), business: bt('Business Partner', '事业伙伴'), occupant: bt('Household Occupant', '家庭住户') };
+  const nameOf = m => m.name || `${bt('Occupant', '住户')} ${m.index + 1}`;
+  const kinds = {
+    couple: () => bt('You + Life Partner', '本人＋生活伴侣'),
+    business: r => `${bt('You + Business Partner', '本人＋事业伙伴')} (${nameOf(r.members[1])})`,
+    perChild: r => `${bt('You + Life Partner + ', '本人＋生活伴侣＋')}${nameOf(r.members[2])}`,
+    family: () => bt('You + Life Partner + all children', '本人＋生活伴侣＋全部子女'),
+    household: () => bt('Whole household (you, Life Partner, children, occupants)', '全家（本人、生活伴侣、子女、住户）')
+  };
+  const pairs = code => digitPairStars(code).map(s => `${s.pair} ${bt(s.star, BAZHAI_STAR_INFO[s.star].zh)}`).join(' · ');
+  // The same number check used for vehicle plates, run for each person the number is meant for.
+  const fit = (code, members) => {
+    const scores = members.filter(m => m.profile).map(m => auditVehicleScore(code, m.profile, null).score);
+    if (!scores.length) return '';
+    const average = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
+    return `<div class="lucky-note">${bt('Compatibility', '契合度')}: <strong>${average}%</strong>${scores.length > 1 ? ` (${bt('lowest', '最低')} ${Math.min(...scores)}%)` : ''}</div>`;
+  };
+  const row = (title, note, code, members) => `<div class="lucky-row"><div><strong>${title}</strong><div class="lucky-note">${note}</div>${code === '—' ? '' : `<div class="lucky-note">${bt('Digit order: ', '数字顺序：')}${pairs(code)}</div>${fit(code, members)}`}</div><div class="lucky-code">${code}</div></div>`;
+  const people = data.people.map(m => row(nameOf(m), m.life === null
+    ? `${roles[m.role]} · ${bt('needs a full birth date', '需要完整出生日期')}`
+    : `${roles[m.role]} · ${bt('Life Path', '生命数字')} ${m.life}`, m.code || '—', [m])).join('');
+  const combined = data.combined.map(r => {
+    const left = r.omitted.length ? ` · ${bt('left out (no full birth date): ', '未计入（缺完整出生日期）：')}${r.omitted.map(nameOf).join(', ')}` : '';
+    return row(kinds[r.kind](r), `${r.members.map(m => m.life).join(' + ')} → ${r.root}${left}`, r.code, r.members);
+  }).join('');
+  return `<div class="lucky-group">${bt('Each person', '个人')}</div>${people}
+    ${combined ? `<div class="lucky-group">${bt('Combined', '组合')}</div>${combined}` : ''}
+    <p class="lucky-note">${bt('A personal number comes from the birth date (numerology Life Path). A combined number adds those Life Path numbers and reduces the total to one digit. There are only nine possible results, so numbers can repeat. The digits are placed in the most favourable order by the Eight Mansions digit-pair method: each neighbouring pair forms a star (Sheng Qi, Tian Yi, Yan Nian and Fu Wei are favourable; Huo Hai, Liu Sha, Wu Gui and Jue Ming are not), and 5 is read across. For reflection and entertainment only.', '个人号码由出生日期（生命数字）推算；组合号码将各人生命数字相加后化为一位数。结果只有九种，号码可能重复。数字按八星数字能量法排出最吉顺序：相邻两数成一星（生气、天医、延年、伏位为吉；祸害、六煞、五鬼、绝命为凶），数字5略过连读。仅供娱乐参考。')}</p>`;
+}
+
+function renderLuckyNumberSummaryCard(u) {
+  const el = document.getElementById('luckySummaryCard');
+  if (!el) return;
+  const html = renderLuckyNumberSummaryHTML(u);
+  el.classList.toggle('hidden', !html);
+  el.innerHTML = html ? `<h3 style="margin:0 0 6px">${bt('Lucky Numbers', '幸运号码')}</h3>${html}` : '';
+}
+
+// AM/PM selector under every time field. The native control's own AM/PM segment and popup cannot be
+// restyled, so the chosen half of the day is shown here as a filled, bold box. The time input keeps
+// holding the value (24-hour "HH:MM"), so nothing that reads or writes it changes.
+function enhanceTimeInput(input) {
+  if (input.dataset.ampm) return;
+  input.dataset.ampm = '1';
+  const box = document.createElement('div');
+  box.className = 'ampm-toggle';
+  const buttons = ['AM', 'PM'].map(half => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.half = half;
+    box.appendChild(b);
+    return b;
+  });
+  const sync = () => {
+    const value = input.value;
+    const chosen = value ? (Number(value.split(':')[0]) >= 12 ? 'PM' : 'AM') : '';
+    buttons.forEach(b => {
+      b.textContent = b.dataset.half === 'AM' ? bt('AM', '上午') : bt('PM', '下午');
+      b.classList.toggle('selected', b.dataset.half === chosen);
+      b.setAttribute('aria-pressed', String(b.dataset.half === chosen));
+    });
+  };
+  box.addEventListener('click', e => {
+    const half = e.target.dataset && e.target.dataset.half;
+    if (!half) return;
+    e.preventDefault();
+    if (!input.value) { input.focus(); return; }
+    const [h, m] = input.value.split(':');
+    input.value = `${String(Number(h) % 12 + (half === 'PM' ? 12 : 0)).padStart(2, '0')}:${m}`;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  // Edit forms set .value from code, which fires no event, so the setter is wrapped on this element.
+  const native = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), 'value');
+  Object.defineProperty(input, 'value', { configurable: true, get() { return native.get.call(this); }, set(v) { native.set.call(this, v); sync(); } });
+  input.addEventListener('input', sync);
+  input.addEventListener('change', sync);
+  input.insertAdjacentElement('afterend', box);
+  input.ampmSync = sync;
+  sync();
+}
+
+function initAmPmToggles() {
+  const scan = root => {
+    if (root.matches && root.matches('input[type="time"]')) enhanceTimeInput(root);
+    if (root.querySelectorAll) root.querySelectorAll('input[type="time"]').forEach(enhanceTimeInput);
+  };
+  scan(document);
+  new MutationObserver(records => records.forEach(r => r.addedNodes.forEach(scan))).observe(document.body, { childList: true, subtree: true });
+  // Re-label after a language switch.
+  const lang = document.getElementById('langToggle');
+  if (lang) lang.addEventListener('click', () => setTimeout(() => document.querySelectorAll('input[type="time"]').forEach(i => i.ampmSync && i.ampmSync()), 0));
+}
+if (typeof MutationObserver !== 'undefined') {
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initAmPmToggles);
+  else initAmPmToggles();
+}
+
 // BUG 1 FIX: shared age calculator (used by both the new Profile Overview block and the Da Yun section)
 function computeCurrentAge(birthdateStr) {
   const birthDateObj = new Date(birthdateStr + 'T00:00:00');
@@ -9785,6 +9889,7 @@ function renderAllViews() {
     if ($('#bizViewContent')) $('#bizViewContent').innerHTML = renderSystemChart(bizP, 'b', calculateTrueCompatibility(p, bizP, true), true, p);
   } else { if ($('#bizSummaryCard')) $('#bizSummaryCard').classList.add('hidden'); }
   renderAdditionalBizPartners();
+  renderLuckyNumberSummaryCard(u);
 
   // Draw Individual Chart
   if ($('#chartChips')) $('#chartChips').innerHTML = `<span class="chip">${p.displayName}</span><span class="chip">${p.animalCN} ${p.animal}</span>`;
@@ -12844,7 +12949,7 @@ function initListeners() {
           const u = activeUser(); const prof = getProfileByPrefix(prefix); const p = prof ? getProfileData(prof) : getProfileData();
           const mDigits = Number($(`#mobileDigitSelect_${prefix}`)?.value || 8);
           const prefixSel = $(`#mobilePrefixSelect_${prefix}`)?.value || 'auto';
-          const mobilePrefixDigit = prefixSel === 'auto' ? '9' : prefixSel;
+          const mobilePrefixDigit = prefixSel === 'auto' ? chooseMobilePrefix(p, partnerP) : prefixSel;
           const shared = $(`#sharedPartnerMobile_${prefix}`)?.checked && u?.partner;
           const partnerP = shared ? getProfileData(u.partner) : null;
           const seedOffset = Math.floor(Math.random() * 1000);

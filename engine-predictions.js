@@ -92,24 +92,53 @@ function analyzeNumbersDynamic(digitsStr, p, partnerP, isZh) {
    return { text, hl, pos, neg, cau, scoreMod, supportCount, clashCount };
 }
 
+// Three further readings applied to every number check (mobile, vehicle, address), on top of the Five
+// Elements audit above. All use tables the app already relies on; the point sizes are this app's weighting.
+//  - Digit order: the Eight Mansions star of each neighbouring pair (digitPairStars), averaged, up to
+//    +/-12. This is the only part that depends on sequence together with the 81 number.
+//  - 81 number (数理): the last four digits, reduced by 80 as gridFortune does, +/-4.
+//  - Life Path: the digit total reduced to one digit, against the person's favourable / avoid numbers, +/-4
+//    (averaged when a number is shared with a partner).
+function readNumberMetaphysics(digits, p, partnerP, isZh) {
+   const pairs = digitPairStars(digits);
+   const pairMod = pairs.length ? Math.round(pairs.reduce((t, s) => t + STAR_POINTS[s.star], 0) / pairs.length * 3) : 0;
+   const last4 = Number(digits.slice(-4));
+   const grid = gridFortune(last4 % 80 || 80);
+   const gridMod = grid.verdict === '吉' ? 4 : grid.verdict === '凶' ? -4 : 0;
+   const root = reduceNumFull([...digits].reduce((t, d) => t + Number(d), 0));
+   const people = [p, partnerP].filter(Boolean);
+   const lifeMod = Math.round(people.reduce((t, x) => t + (x.numCompat.includes(root) ? 4 : x.numAvoid.includes(root) ? -4 : 0), 0) / people.length);
+   const signed = n => (n > 0 ? '+' : '') + n;
+   const pairText = pairs.map(s => `${s.pair} ${isZh ? BAZHAI_STAR_INFO[s.star].zh : s.star}`).join(' · ') || (isZh ? '无可读数字对' : 'no readable pair');
+   const lines = isZh
+     ? [`数字顺序（八星）：${pairText}（${signed(pairMod)}）。`, `81数理：尾四位得 ${grid.number}「${grid.theme}」${grid.verdict}（${signed(gridMod)}）。`, `生命数字：总和化为 ${root}（${signed(lifeMod)}）。`]
+     : [`Digit order (Eight Mansions pairs): ${pairText} (${signed(pairMod)}).`, `81-number table: the last four digits give ${grid.number}, ${grid.theme} ${grid.verdict} (${signed(gridMod)}).`, `Life Path fit: the digits total ${root} (${signed(lifeMod)}).`];
+   return { total: pairMod + gridMod + lifeMod, pairs, lines };
+}
+
+// Applied after the base score has been limited to 40-99, so that a poor digit order still shows on a
+// number whose elements alone would have reached the ceiling.
+function finishNumberAudit(base, digits, p, partnerP, explanation, elemCheck) {
+   const reading = readNumberMetaphysics(digits, p, partnerP, lang === 'zh');
+   return {
+       score: Math.min(99, Math.max(40, Math.min(99, Math.max(40, base)) + reading.total)),
+       explanation: `${explanation}<br>${reading.lines.join('<br>')}`,
+       hl: [...elemCheck.hl, ...reading.lines], pos: elemCheck.pos, neg: elemCheck.neg, cau: elemCheck.cau
+   };
+}
+
 function auditVehicleScore(inputVal, p, partnerP) {
    const digits = parseToDigits(inputVal); if (!digits.length) return { score: 50, explanation: '' };
    const sum = [...digits].map(Number).reduce((a, b) => a + b, 0); const elemCheck = analyzeNumbersDynamic(digits, p, partnerP, lang === 'zh');
-   return { 
-       score: Math.min(99, Math.max(40, 78 + elemCheck.scoreMod + (sum % 13))), 
-       explanation: lang === 'zh' ? `字符转化总和: ${sum}。<br>${elemCheck.text}` : `Parsed Sum: ${sum}.<br>${elemCheck.text}`, 
-       hl: elemCheck.hl, pos: elemCheck.pos, neg: elemCheck.neg, cau: elemCheck.cau 
-   };
+   return finishNumberAudit(78 + elemCheck.scoreMod + (sum % 13), digits, p, partnerP,
+       lang === 'zh' ? `字符转化总和: ${sum}。<br>${elemCheck.text}` : `Parsed Sum: ${sum}.<br>${elemCheck.text}`, elemCheck);
 }
 
 function auditMobileScore(inputVal, p, partnerP) {
    const digits = parseToDigits(inputVal); if (!digits.length) return { score: 50, explanation: '' };
    const sum = [...digits].map(Number).reduce((a, b) => a + b, 0); const elemCheck = analyzeNumbersDynamic(digits, p, partnerP, lang === 'zh');
-   return {
-       score: Math.min(99, Math.max(40, 80 + elemCheck.scoreMod + (sum % 11))),
-       explanation: lang === 'zh' ? `总和: ${sum}。<br>${elemCheck.text}` : `Sum: ${sum}.<br>${elemCheck.text}`,
-       hl: elemCheck.hl, pos: elemCheck.pos, neg: elemCheck.neg, cau: elemCheck.cau
-   };
+   return finishNumberAudit(80 + elemCheck.scoreMod + (sum % 11), digits, p, partnerP,
+       lang === 'zh' ? `总和: ${sum}。<br>${elemCheck.text}` : `Sum: ${sum}.<br>${elemCheck.text}`, elemCheck);
 }
 
 // ENHANCEMENT (this round): "Check Address Compatibility" - reuses the EXACT SAME verified digit/
@@ -126,11 +155,8 @@ function auditMobileScore(inputVal, p, partnerP) {
 function auditAddressScore(inputVal, p, partnerP) {
    const digits = parseToDigits(inputVal); if (!digits.length) return { score: 50, explanation: '' };
    const sum = [...digits].map(Number).reduce((a, b) => a + b, 0); const elemCheck = analyzeNumbersDynamic(digits, p, partnerP, lang === 'zh');
-   return {
-       score: Math.min(99, Math.max(40, 79 + elemCheck.scoreMod + (sum % 12))),
-       explanation: lang === 'zh' ? `地址转化数字总和: ${sum}。<br>${elemCheck.text}` : `Address-derived digit sum: ${sum}.<br>${elemCheck.text}`,
-       hl: elemCheck.hl, pos: elemCheck.pos, neg: elemCheck.neg, cau: elemCheck.cau
-   };
+   return finishNumberAudit(79 + elemCheck.scoreMod + (sum % 12), digits, p, partnerP,
+       lang === 'zh' ? `地址转化数字总和: ${sum}。<br>${elemCheck.text}` : `Address-derived digit sum: ${sum}.<br>${elemCheck.text}`, elemCheck);
 }
 
 // BUG 1/2 FIX: previously the generator FAKED a 95-99% score (overwriting whatever the real audit
@@ -177,61 +203,76 @@ function countPermutations4(str) {
   return fact(str.length) / denom;
 }
 
-function generateUnanchoredMobile(p, partnerP, mDigits, prefix, offsetIndex = 0) {
-   const pool = buildSafeDigitPool(p, partnerP);
-   let suffixLen = (mDigits === 4) ? 4 : 7;
+// Numbers are built only from digit pairs that form a favourable star, so an unfavourable sequence is never
+// generated, let alone scored. Repeating a digit is Fu Wei (favourable), so a next digit always exists;
+// 5 and 0 are read across, so the pair is judged against the last digit that does have a trigram.
+// True when some OTHER digit in the pool forms a favourable star with d, so a number need not just repeat it.
+function hasStrongerPartner(d, pool) {
+   return d !== '5' && d !== '0' && pool.some(x => x !== d && x !== '5' && x !== '0' && STAR_POINTS[digitPairStars(d + x)[0].star] > 0);
+}
 
-   // BUG 3 FIX: the previous pickDigit used a fixed linear stride (seed + i*733) through the pool -
-   // when the safe pool has exactly 4 elements (a common case), stepping through 4 consecutive
-   // positions with a stride coprime to 4 ALWAYS visits all 4 distinct pool values exactly once,
-   // structurally guaranteeing 24 permutations (all-different digits) every single time, no matter
-   // how many tries were attempted. The <=12-permutation search could therefore never succeed. Each
-   // digit position is now drawn independently at random from the safe pool per try, which allows
-   // genuine repeats (and therefore <=12-permutation candidates) to actually occur, while every digit
-   // drawn is still from the same elementally-supportive pool, preserving the >=95% score guarantee.
-   let best24 = null;
-   for (let tries = 0; tries < 30; tries++) {
-     let digits = ''; for (let i = 0; i < suffixLen; i++) digits += pool[Math.floor(Math.random() * pool.length)];
-     const cand = (mDigits === 4) ? digits : prefix + digits;
-     const res = auditMobileScore(cand, p, partnerP);
-     const last4Perms = countPermutations4(digits.slice(-4));
-     if (res.score >= 95) {
-       if (last4Perms <= 12) { res.number = cand; res.attempts = tries + 1; res.permCount = last4Perms; return res; }
-       if (!best24) { res.number = cand; res.attempts = tries + 1; res.permCount = last4Perms; best24 = res; }
-     }
+// The "Auto" mobile prefix: 8 or 9, preferring one that leaves a real choice of next digit for this profile.
+function chooseMobilePrefix(p, partnerP) {
+   const pool = buildSafeDigitPool(p, partnerP);
+   const open = ['9', '8'].filter(d => pool.some(x => x !== d && hasStrongerPartner(x, pool) && x !== '5' && x !== '0' && STAR_POINTS[digitPairStars(d + x)[0].star] > 0));
+   return open.length ? open[Math.floor(Math.random() * open.length)] : '9';
+}
+
+function buildFavourableSequence(start, length, pool) {
+   const usable = d => d !== '5' && d !== '0';
+   let digits = start, last = [...start].reverse().find(usable);
+   while (digits.length < start.length + length) {
+     const favourable = pool.filter(d => !last || !usable(d) || STAR_POINTS[digitPairStars(last + d)[0].star] > 0);
+     // A repeated digit is Fu Wei, the weakest favourable star, so it is used only when nothing else fits.
+     const stronger = favourable.filter(d => d !== last);
+     const openers = pool.filter(d => hasStrongerPartner(d, pool));
+     const next = !last ? (openers.length ? openers : pool) : (stronger.length ? stronger : [last]);
+     const d = next[Math.floor(Math.random() * next.length)];
+     digits += d;
+     if (usable(d)) last = d;
    }
-   if (best24) return best24;
-   // Final safety net if nothing hit 95 in 30 tries (should be extremely rare given the safe pool)
-   let digits = ''; for (let i = 0; i < suffixLen; i++) digits += pool[Math.floor(Math.random() * pool.length)];
-   const cand = (mDigits === 4) ? digits : prefix + digits;
-   const res = auditMobileScore(cand, p, partnerP);
-   res.number = cand; res.attempts = 31; res.permCount = countPermutations4(digits.slice(-4));
-   return res;
+   return digits;
+}
+
+// Cheap rejections before the full audit: an unlucky 81-number ending, or a digit total that falls in
+// the avoid numbers of anyone the number is for.
+function isUnsuitableNumber(digits, p, partnerP) {
+   const last4 = Number(digits.slice(-4));
+   if (gridFortune(last4 % 80 || 80).verdict === '凶') return true;
+   const root = reduceNumFull([...digits].reduce((t, d) => t + Number(d), 0));
+   return [p, partnerP].some(x => x && x.numAvoid.includes(root));
+}
+
+// Draws suitable candidates and returns the first that scores 95+ with 12 or fewer permutations, else the
+// highest real score found. If the rules leave nothing at all for a short number, the ending and total
+// rules are relaxed (the favourable sequence never is) and the audit score shows the cost.
+function pickGeneratedNumber(start, length, p, partnerP, audit) {
+   const pool = buildSafeDigitPool(p, partnerP);
+   const seen = new Set();
+   let best = null;
+   const consider = (cand, attempts) => {
+     const res = audit(cand, p, partnerP);
+     res.number = cand; res.attempts = attempts; res.permCount = countPermutations4(cand.slice(-4).padStart(4, cand[0]));
+     if (!best || res.score > best.score) best = res;
+     return res.score >= 95 && res.permCount <= 12;
+   };
+   for (let tries = 1; tries <= 300; tries++) {
+     const cand = buildFavourableSequence(start, length, pool);
+     if (seen.has(cand)) continue;
+     seen.add(cand);
+     if (isUnsuitableNumber(cand, p, partnerP)) continue;
+     if (consider(cand, tries)) return best;
+   }
+   if (!best) consider(buildFavourableSequence(start, length, pool), 301);
+   return best;
+}
+
+function generateUnanchoredMobile(p, partnerP, mDigits, prefix, offsetIndex = 0) {
+   return pickGeneratedNumber(mDigits === 4 ? '' : String(prefix), mDigits === 4 ? 4 : 7, p, partnerP, auditMobileScore);
 }
 
 function generateUnanchoredVehicle(p, partnerP, vDigits, offsetIndex = 0) {
-   const pool = buildSafeDigitPool(p, partnerP);
-
-   // BUG 3 FIX: same fix as generateUnanchoredMobile above - independent random draws per digit
-   // position per try, instead of a deterministic linear stride that structurally could never
-   // produce a repeated digit (and therefore never <=12 permutations) when the safe pool has exactly
-   // 4 elements, a common case.
-   let best24 = null;
-   for (let tries = 0; tries < 30; tries++) {
-     let cand = ''; for (let i = 0; i < vDigits; i++) cand += pool[Math.floor(Math.random() * pool.length)];
-     const res = auditVehicleScore(cand, p, partnerP);
-     const last4 = cand.length >= 4 ? cand.slice(-4) : cand.padStart(4, cand[0] || '0');
-     const permCount = countPermutations4(last4);
-     if (res.score >= 95) {
-       if (permCount <= 12) { res.number = cand; res.attempts = tries + 1; res.permCount = permCount; return res; }
-       if (!best24) { res.number = cand; res.attempts = tries + 1; res.permCount = permCount; best24 = res; }
-     }
-   }
-   if (best24) return best24;
-   let cand = ''; for (let i = 0; i < vDigits; i++) cand += pool[Math.floor(Math.random() * pool.length)];
-   const res = auditVehicleScore(cand, p, partnerP);
-   res.number = cand; res.attempts = 31; res.permCount = countPermutations4(cand.length >= 4 ? cand.slice(-4) : cand.padStart(4, cand[0] || '0'));
-   return res;
+   return pickGeneratedNumber('', vDigits, p, partnerP, auditVehicleScore);
 }
 
 // BUG 4 FIX: shared date formatter so "Upcoming" prediction dates use the EXACT SAME style as actual

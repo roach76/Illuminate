@@ -1928,6 +1928,93 @@ function convertGregorianToLunar(yy, mm, dd, lunarYearForDisplay) {
     };
 }
 
+// DIGIT ORDER: the Eight Mansions digit-pair convention (八星数字能量). Each digit is the trigram of that
+// Luo Shu number, and two neighbouring digits form the star the second trigram takes from the first -
+// read straight from BAZHAI_STARS, the same table the app uses for facing directions. 5 and 0 have no
+// trigram; schools differ on them, and here the pair is read across both (154 and 104 read as 14).
+const LUO_SHU_DIRECTION = { 1:'North', 2:'Southwest', 3:'East', 4:'Southeast', 6:'Northwest', 7:'West', 8:'Northeast', 9:'South' };
+// Points follow the traditional ranking from best to worst star; the point values are this app's weighting.
+const STAR_POINTS = { 'Sheng Qi':4, 'Tian Yi':3, 'Yan Nian':2, 'Fu Wei':1, 'Huo Hai':-1, 'Liu Sha':-2, 'Wu Gui':-3, 'Jue Ming':-4 };
+
+function digitPairStars(code) {
+  const d = String(code).split('').map(Number).filter(x => LUO_SHU_DIRECTION[x]);
+  return d.slice(1).map((x, i) => ({ pair: `${d[i]}${x}`, star: BAZHAI_STARS[d[i]][LUO_SHU_DIRECTION[x]] }));
+}
+
+// The most favourable order of the given digits: highest total, then the better closing pair (the end of
+// a number is read as its outcome), then the smallest number so the result never changes between visits.
+function bestDigitOrder(digits) {
+  const orders = new Set();
+  const walk = (made, left) => {
+    if (!left.length) return orders.add(made);
+    left.forEach((ch, i) => walk(made + ch, left.slice(0, i).concat(left.slice(i + 1))));
+  };
+  walk('', String(digits).split(''));
+  const rank = code => {
+    const points = digitPairStars(code).map(p => STAR_POINTS[p.star]);
+    return [points.reduce((a, b) => a + b, 0), points.length ? points[points.length - 1] : 0];
+  };
+  return [...orders].sort().reduce((best, code) => {
+    const [t, e] = rank(code), [bt_, be] = rank(best);
+    return t > bt_ || (t === bt_ && e > be) ? code : best;
+  });
+}
+
+// The app's 4-digit Life Lucky Number for a single-digit number n (1-9). Its digits are n, its two
+// favourable numbers (n+1 and n+5, the same pair as numCompat) and the digital root of those three;
+// their order is the most favourable digit-pair order above. Shared by each person's own number and the
+// combined household numbers below, so the two can never drift apart.
+function buildLuckyCode(n) {
+  const a = mod(n + 1, 9) || 9, b = mod(n + 5, 9) || 9;
+  return bestDigitOrder(`${n}${a}${b}${mod(n + a + b, 9) || 9}`);
+}
+
+// Combined number for several people: the numerology "relationship number" convention - add each
+// member's Life Path number and reduce the total to a single digit - then the same 4-digit
+// construction as a personal number. Only nine results are possible, so groups can share a number.
+function combinedLuckyNumber(lifeNumbers) {
+  const root = reduceNumFull(lifeNumbers.reduce((sum, n) => sum + n, 0));
+  return { root, code: buildLuckyCode(root) };
+}
+
+// Lucky number rows for the landing page and the main PDF. A row only appears when everyone it names is
+// on file. An occupant saved with only a birth year has no real Life Path number, so none is shown and
+// that person is left out of combined numbers (and named as left out) rather than guessed.
+function buildLuckyNumberSummary(u) {
+  if (!u || !u.profile) return null;
+  const member = (raw, role) => {
+    const pr = getProfileData(raw);
+    return pr && { role, name: pr.displayName, life: pr.life, code: pr.lifeLuckyNumber, profile: pr };
+  };
+  const me = member(u.profile, 'individual');
+  if (!me) return null;
+  const partner = u.partner ? member(u.partner, 'partner') : null;
+  const children = (u.children || []).map(c => member(c, 'child')).filter(Boolean);
+  const business = [u.businessPartner, ...(u.additionalBizPartners || [])].filter(Boolean).map(b => member(b, 'business')).filter(Boolean);
+
+  // Someone tagged both Child (or Life Partner) and Household Occupant is one person, counted once.
+  const key = (date, name) => `${date}|${String(name || '').trim().toLowerCase()}`;
+  const already = new Set([u.partner, ...(u.children || [])].filter(Boolean).map(r => key(r.birthdate, r.englishFirstName)));
+  const occupants = [];
+  (u.profile.bazhaiOccupants || []).forEach((o, i) => {
+    if (o.name && already.has(key(o.birthdate, o.name))) return;
+    const pr = o.approximateBirth ? null : getOccupantProfileData(o, i);
+    occupants.push({ role: 'occupant', name: o.name ? escapeHtml(o.name) : null, index: i, life: pr ? pr.life : null, code: pr ? pr.lifeLuckyNumber : null, profile: pr });
+  });
+
+  const combine = (kind, members) => {
+    const known = members.filter(m => m.life !== null);
+    return Object.assign({ kind, members: known, omitted: members.filter(m => m.life === null) }, combinedLuckyNumber(known.map(m => m.life)));
+  };
+  const combined = [];
+  if (partner) combined.push(combine('couple', [me, partner]));
+  business.forEach(b => combined.push(combine('business', [me, b])));
+  if (partner) children.forEach(c => combined.push(combine('perChild', [me, partner, c])));
+  if (partner && children.length) combined.push(combine('family', [me, partner, ...children]));
+  if (partner && occupants.some(o => o.life !== null)) combined.push(combine('household', [me, partner, ...children, ...occupants]));
+  return { people: [me, partner, ...children, ...business, ...occupants].filter(Boolean), combined };
+}
+
 function getProfileData(customProfile = null) {
   const u = activeUser(); const p = customProfile || (u ? u.profile : null);
   if (!p || !p.birthdate) return null;
@@ -2025,7 +2112,7 @@ const qmdj = castQmdjChart(bazi);
   // number (11/22/33) - the master number is still shown correctly wherever the Life Path itself is
   // displayed, just not baked into this separate, fixed-length derived code.
   const lifeNumForLuckyCode = reduceNumFull(sum);
-  const lifeLuckyNumber = `${lifeNumForLuckyCode}${numCompat[0]}${numCompat[1]}${mod(lifeNumForLuckyCode + numCompat[0] + numCompat[1], 9) || 9}`;
+  const lifeLuckyNumber = buildLuckyCode(lifeNumForLuckyCode);
   const isMasterNumber = [11, 22, 33].includes(lifeNum);
 
   // ENHANCEMENT 1: Chinese Bone Weight, dynamically calculated per-profile
@@ -2806,16 +2893,19 @@ function getBoneWeightTier(total) {
 
 // ============================================================
 // ENHANCEMENT/BUG 7: Ba Zhai (8 Mansions) direction -> star lookup, derived from Kua Number
+// Every entry follows the classical changing-lines rule (大游年) between the Kua trigram and the
+// direction's trigram: top line changed = Sheng Qi, lower two = Tian Yi, all three = Yan Nian, none =
+// Fu Wei, bottom = Huo Hai, outer two = Liu Sha, upper two = Wu Gui, middle = Jue Ming.
 // ============================================================
 const BAZHAI_STARS = {
-  1: { North:'Fu Wei', Southeast:'Sheng Qi', East:'Tian Yi', South:'Yan Nian', Southwest:'Huo Hai', Northeast:'Wu Gui', West:'Liu Sha', Northwest:'Jue Ming' },
-  3: { East:'Fu Wei', South:'Sheng Qi', North:'Tian Yi', Southeast:'Yan Nian', Northwest:'Huo Hai', West:'Wu Gui', Northeast:'Liu Sha', Southwest:'Jue Ming' },
-  4: { Southeast:'Fu Wei', North:'Sheng Qi', South:'Tian Yi', East:'Yan Nian', West:'Huo Hai', Northwest:'Wu Gui', Southwest:'Liu Sha', Northeast:'Jue Ming' },
-  9: { South:'Fu Wei', East:'Sheng Qi', Southeast:'Tian Yi', North:'Yan Nian', Northeast:'Huo Hai', Southwest:'Wu Gui', Northwest:'Liu Sha', West:'Jue Ming' },
-  2: { Southwest:'Fu Wei', Northeast:'Sheng Qi', West:'Tian Yi', Northwest:'Yan Nian', South:'Huo Hai', North:'Wu Gui', Southeast:'Liu Sha', East:'Jue Ming' },
-  6: { Northwest:'Fu Wei', West:'Sheng Qi', Northeast:'Tian Yi', Southwest:'Yan Nian', East:'Huo Hai', Southeast:'Wu Gui', South:'Liu Sha', North:'Jue Ming' },
-  7: { West:'Fu Wei', Northwest:'Sheng Qi', Southwest:'Tian Yi', Northeast:'Yan Nian', North:'Huo Hai', South:'Wu Gui', East:'Liu Sha', Southeast:'Jue Ming' },
-  8: { Northeast:'Fu Wei', Southwest:'Sheng Qi', Northwest:'Tian Yi', West:'Yan Nian', North:'Huo Hai', South:'Wu Gui', East:'Liu Sha', Southeast:'Jue Ming' }
+  1: { North:'Fu Wei', Southeast:'Sheng Qi', East:'Tian Yi', South:'Yan Nian', Southwest:'Jue Ming', Northeast:'Wu Gui', West:'Huo Hai', Northwest:'Liu Sha' },
+  3: { East:'Fu Wei', South:'Sheng Qi', North:'Tian Yi', Southeast:'Yan Nian', Northwest:'Wu Gui', West:'Jue Ming', Northeast:'Liu Sha', Southwest:'Huo Hai' },
+  4: { Southeast:'Fu Wei', North:'Sheng Qi', South:'Tian Yi', East:'Yan Nian', West:'Liu Sha', Northwest:'Huo Hai', Southwest:'Wu Gui', Northeast:'Jue Ming' },
+  9: { South:'Fu Wei', East:'Sheng Qi', Southeast:'Tian Yi', North:'Yan Nian', Northeast:'Huo Hai', Southwest:'Liu Sha', Northwest:'Jue Ming', West:'Wu Gui' },
+  2: { Southwest:'Fu Wei', Northeast:'Sheng Qi', West:'Tian Yi', Northwest:'Yan Nian', South:'Liu Sha', North:'Jue Ming', Southeast:'Wu Gui', East:'Huo Hai' },
+  6: { Northwest:'Fu Wei', West:'Sheng Qi', Northeast:'Tian Yi', Southwest:'Yan Nian', East:'Wu Gui', Southeast:'Huo Hai', South:'Jue Ming', North:'Liu Sha' },
+  7: { West:'Fu Wei', Northwest:'Sheng Qi', Southwest:'Tian Yi', Northeast:'Yan Nian', North:'Huo Hai', South:'Wu Gui', East:'Jue Ming', Southeast:'Liu Sha' },
+  8: { Northeast:'Fu Wei', Southwest:'Sheng Qi', Northwest:'Tian Yi', West:'Yan Nian', North:'Wu Gui', South:'Huo Hai', East:'Liu Sha', Southeast:'Jue Ming' }
 };
 const BAZHAI_STAR_INFO = {
   'Fu Wei':  { zh:'伏位', rating:'Auspicious',             color:'var(--success)', bg:'#e8f5e9', desc:'Stability, self-cultivation, and steady personal growth energy.' },
