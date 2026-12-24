@@ -834,7 +834,24 @@ function renderFavouriteAccuracyBlock(acc, gameKey, isZh) {
 // a single text box holding the whole comma-separated list (which required retyping everything just
 // to add or remove one number). Each current favourite renders as a removable "chip"; a small
 // separate input adds one or more new numbers without touching what's already saved.
+// Compatibility shown beside each favourite number: the same number check used for vehicle plates, for
+// the account owner's own profile. Bands: below 50, 50 to under 70, 70 to 90, above 90.
+const FAVOURITE_SCORE_BANDS = [
+  { cls: 'low', color: '#c62828', en: 'below 50%', zh: '低于50%', test: s => s < 50 },
+  { cls: 'fair', color: '#e65100', en: '50% to under 70%', zh: '50%至70%以下', test: s => s < 70 },
+  { cls: 'good', color: '#00838f', en: '70% to 90%', zh: '70%至90%', test: s => s <= 90 },
+  { cls: 'top', color: '#2e7d32', en: 'above 90%', zh: '高于90%', test: () => true }
+];
+function favouriteScoreBand(score) { return FAVOURITE_SCORE_BANDS.find(b => b.test(score)); }
+function favouriteScoreHTML(num, p) {
+  if (!p) return '';
+  const score = auditVehicleScore(String(num), p, null).score;
+  const band = favouriteScoreBand(score);
+  return `<span class="fav-score fav-score-${band.cls}" style="color:${band.color}">(${score}%)</span>`;
+}
+
 function renderFavouriteInputBlock(gameKey, currentFavourites, isZh) {
+  const owner = getProfileData();
   const idSuffix = gameKey === 'fourD' ? '4d' : 'toto';
   const placeholder = gameKey === 'fourD' ? 'e.g. 1234' : 'e.g. 7';
   const legendExact = gameKey === 'fourD'
@@ -843,7 +860,7 @@ function renderFavouriteInputBlock(gameKey, currentFavourites, isZh) {
   const legendPerm = gameKey === 'fourD'
     ? bt('Blue = same 4 digits in a different order (permutation)', '蓝色 = 相同四位数字但顺序不同（排列组合）')
     : bt('Blue = matches the Additional number', '蓝色 = 符合特别号码');
-  const chips = currentFavourites.map(n => `<span style="display:inline-flex;align-items:center;gap:4px;background:var(--sand);border:1px solid var(--line);border-radius:14px;padding:3px 6px 3px 10px;font-size:12px;font-weight:700;color:var(--plum)">${n}<button class="btnRemoveFavourite" data-game="${gameKey}" data-value="${n}" title="${bt('Remove','移除')}" style="width:16px;height:16px;border-radius:50%;border:none;background:rgba(0,0,0,0.12);color:var(--ink);font-size:11px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0">×</button></span>`).join('');
+  const chips = currentFavourites.map(n => `<span style="display:inline-flex;align-items:center;gap:4px;background:var(--sand);border:1px solid var(--line);border-radius:14px;padding:3px 6px 3px 10px;font-size:12px;font-weight:700;color:var(--plum)">${n} ${favouriteScoreHTML(n, owner)}<button class="btnRemoveFavourite" data-game="${gameKey}" data-value="${n}" title="${bt('Remove','移除')}" style="width:16px;height:16px;border-radius:50%;border:none;background:rgba(0,0,0,0.12);color:var(--ink);font-size:11px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0">×</button></span>`).join('');
   const atLimit = currentFavourites.length >= 15;
   return `<div style="margin:12px 0;padding:10px;background:#fff;border:1px solid var(--line);border-radius:8px">
     <div style="font-size:12px;font-weight:700;color:var(--plum);margin-bottom:6px">${bt('Your Favourite Numbers','您的幸运号码')} (${currentFavourites.length}/15)</div>
@@ -856,7 +873,8 @@ function renderFavouriteInputBlock(gameKey, currentFavourites, isZh) {
         </div>`}
     <div style="font-size:10px;color:var(--muted);margin-top:6px;line-height:1.5">
       <span style="color:#7b1fa2;font-weight:700">●</span> ${legendExact}<br>
-      <span style="color:#1565c0;font-weight:700">●</span> ${legendPerm}
+      <span style="color:#1565c0;font-weight:700">●</span> ${legendPerm}<br>
+      ${bt('(%) = compatibility with your profile: ', '（%）= 与您命盘的契合度：')}${FAVOURITE_SCORE_BANDS.map(b => `<span style="color:${b.color};font-weight:700">${bt(b.en, b.zh)}</span>`).join(' · ')}
     </div>
   </div>`;
 }
