@@ -224,7 +224,7 @@ function buildFavourableSequence(start, length, pool) {
    while (digits.length < start.length + length) {
      const favourable = pool.filter(d => !last || !usable(d) || STAR_POINTS[digitPairStars(last + d)[0].star] > 0);
      // A repeated digit is Fu Wei, the weakest favourable star, so it is used only when nothing else fits.
-     const stronger = favourable.filter(d => d !== last);
+     const stronger = favourable.filter(d => d !== last && d !== digits[digits.length - 1]);
      const openers = pool.filter(d => hasStrongerPartner(d, pool));
      const next = !last ? (openers.length ? openers : pool) : (stronger.length ? stronger : [last]);
      const d = next[Math.floor(Math.random() * next.length)];
