@@ -52,6 +52,7 @@ engine-metaphysics.js            Core metaphysics math (BaZi, Zi Wei Dou Shu, QM
 engine-predictions.js            4D/TOTO lottery prediction + number-compatibility auditing
 auth.js                          Local auth/session wiring
 styles.css                       All styling
+manifest.webmanifest, sw.js      Installable phone app + offline fallback (icons in icons/); published by GitHub Pages from main
 serve_illuminate.py              Local static file server (python3 serve_illuminate.py)
 start_illuminate.bat             Windows convenience launcher (calls the same server)
 test data.xlsx                   Reference test-case dataset (see standing instruction #1)
