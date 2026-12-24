@@ -2,3 +2,8 @@ node_modules/
 tests/toc_probe_out/
 *.log
 .DS_Store
+
+# Real people's details: keep local, never commit
+test data.xlsx
+Test Data.txt
+tests/

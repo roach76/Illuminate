@@ -41,6 +41,10 @@ files over `http://` instead of `file://` (service workers and some browser APIs
    `robocopy "<Working Folder>" "<parent>" /E /XD .git node_modules /XF "*.zip"` (exit codes 0-7 are
    success). Report that the sync was done.
 
+**Private test data:** `test data.xlsx`, `Test Data.txt` and `tests/` hold real people's details. They exist only on this
+computer (listed in `.gitignore`). Never commit them, and never copy those details into tracked files: this repository is
+public.
+
 ## Repository layout
 
 ```
