@@ -375,6 +375,16 @@
   
   <section class="view" id="account"><div class="detail"><button class="back" data-go="home">←</button><h1 id="txtAccountHeader">Account</h1></div><div id="accountInfo"></div>
     <div class="settings"><h2 id="txtProfileHeader">Profile</h2><button class="linkbtn" id="editProfile">Edit birth details</button><h2 id="txtPrivacyHeader">Privacy</h2><button class="linkbtn" id="signOut">Sign out from this device</button></div>
+    <div class="settings">
+      <h2 id="txtSignInDetailsHeader">Sign-in details</h2>
+      <p class="note" id="txtSignInDetailsNote">Change the email or password you sign in with. Every profile, favourite number and saved result stays with the account.</p>
+      <p class="note" id="currentAccountEmail"></p>
+      <label class="field"><span id="lblNewEmail">New email</span><input id="newAccountEmail" type="email" autocomplete="off"></label>
+      <label class="field"><span id="lblNewPassword">New password (leave empty to keep the current one)</span><input id="newAccountPassword" type="password" autocomplete="new-password"></label>
+      <label class="field"><span id="lblCurrentPassword">Current password</span><input id="currentAccountPassword" type="password" autocomplete="off"></label>
+      <div id="accountChangeMessage" class="error" role="status"></div>
+      <button class="secondary" id="btnChangeAccount">Save sign-in details</button>
+    </div>
     <!-- ENHANCEMENT (outstanding item: "consolidate all profile-editing fields onto one page"): a
          single hub listing every profile on the account (you, Life Partner, Business Partner(s),
          children) with one tap straight to that profile's own edit form - instead of hunting through

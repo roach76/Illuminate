@@ -1,6 +1,8 @@
 # Illuminate — Update Notes & Instructions
 
-_Last updated: 2026-12-29 (PDF report redesigned: drawn, not screenshotted). **Requested:** a more professional PDF with cover page, headers and footers; generation was very slow with no
+_Last updated: 2026-12-29 (change sign-in email or password, keeping all profiles). **Requested:** "allow user option to change account while retaining the profile details", read as changing the signed-in account's email/password. **Built:** a "Sign-in details" box on the Account page (`changeAccountDetails` in `auth.js`): needs the current password; moves the whole account record to the new email, so profiles, people, favourites and saved results stay; refuses an email another account on the device uses; new passwords need 6 characters. Accounts are still local to the device. **Also found and fixed:** "Create account" with an email that already had a saved profile replaced it with an empty account; it is now refused. **Verified:** new `tests/test_change_account.js` (13 checks); phone-sized screen in Chrome; full suite has only the three older failures._
+
+_Earlier update, 2026-12-29 (PDF report redesigned: drawn, not screenshotted). **Requested:** a more professional PDF with cover page, headers and footers; generation was very slow with no
 visible progress bar; "change the design, not to use screenshot but to generate them"; screenshot files were too large.
 
 **Found:** every section was captured as a picture with html2canvas (about 200 captures), each cloning the

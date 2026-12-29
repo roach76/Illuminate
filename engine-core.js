@@ -563,6 +563,8 @@ const STATIC_UI_ZH = {
   txtAccountOccupantsHeader: '家庭住户', txtAccountOccupantsNote: '适用于尚未建立完整档案的家庭成员——您的生活伴侣与子女已自动纳入，请勿在此重复添加。',
   btnDismissStorageWarning: '关闭',
   txtPrivacyHeader: '隐私', signOut: '退出登录',
+  txtSignInDetailsHeader: '登录资料', txtSignInDetailsNote: '更改登录所用的电子邮箱或密码。所有档案、收藏号码与已保存的记录都会保留在账户中。',
+  lblNewEmail: '新电子邮箱', lblNewPassword: '新密码（留空则保持不变）', lblCurrentPassword: '当前密码', btnChangeAccount: '保存登录资料',
   navTodayText: '今日', navChartText: '命盘', navCompatText: '伴侣', navBizText: '事业', navChildrenText: '子女', navAccountText: '账户',
   txtChildrenHeader: '子女', txtChildrenSub: '最多添加5位子女档案，进行完整八字分析与家庭契合度评估。',
   optSelectGender: '请选择性别', optMale: '男 / Male', optFemale: '女 / Female',

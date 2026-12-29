@@ -9959,7 +9959,7 @@ function go(viewId) {
   if (viewId === 'childrenTab' && u?.profile) renderChildrenTab();
   if (viewId === 'hourlyTab' && u?.profile) renderHourlyTab();
   if (viewId === 'detailedReadingTab' && u?.profile) renderDetailedReadingTab();
-  if (viewId === 'account' && u?.profile) { renderExportCenterList(); renderExportReadinessChecklist(); renderManageProfilesList(); renderPeopleManagementList(); }
+  if (viewId === 'account' && u?.profile) { renderSignInDetails(); renderExportCenterList(); renderExportReadinessChecklist(); renderManageProfilesList(); renderPeopleManagementList(); }
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
