@@ -860,14 +860,47 @@ function rateBranchOnly(branchIdx, dmStemIdx, dayBranchIdx) {
   return { score, tierEN: tier.en, tierZH: tier.zh, tierColor: tier.color, tierAbbr: tier.abbr, tierAbbrZh: tier.abbrZh };
 }
 
-// Singapore and Peninsular Malaysia have not always been on GMT+8. If the person entered the modern default
-// (tz=8) for a birth there before 1982, the offset in force on that date is used instead. Source: the IANA time
-// zone database, zone Asia/Singapore (Asia/Kuala_Lumpur is a link to it): +7:00 from June 1905, +7:20 from 1933,
-// +7:30 from September 1941, +9:00 (Japanese occupation) 16 February 1942 to 11 September 1945, +7:30 again,
-// and +8:00 from 1982. Sabah and Sarawak kept different times and are not corrected.
+// CLOCK HISTORY. A birth time is what the clock said, and clocks have not always matched today's offset (summer
+// time, wartime changes, old local times). When the birth place is one chosen from the country and region lists,
+// the offset in force on that date and time comes from the browser's copy of the IANA time zone database. Before
+// 1970 that database records some places by a neighbouring city's history, so very old births may differ.
+// An offset that does not match the place's own (entered by hand) is left as it is.
+function birthPlaceZone(location, tz) {
+  const place = String(location || '').trim();
+  let entry = COUNTRY_LONGITUDE_TIMEZONE[place];
+  if (!entry) {
+    for (const [country, regions] of Object.entries(MULTI_TIMEZONE_COUNTRY_CITIES)) {
+      if (!place.endsWith(`, ${country}`)) continue;
+      const saved = place.slice(0, -country.length - 2), name = LEGACY_CITY_NAMES[saved] || saved;
+      entry = regions.find(r => r.city === name);
+      break;
+    }
+  }
+  return entry && entry.tz === tz ? entry.zone || null : null;
+}
+
+const zoneFormats = new Map();
+function zoneOffsetHours(zone, utcMs) {
+  if (!zoneFormats.has(zone)) zoneFormats.set(zone, new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }));
+  const p = {};
+  zoneFormats.get(zone).formatToParts(utcMs).forEach(x => { p[x.type] = Number(x.value); });
+  return (Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(utcMs / 1000) * 1000) / 3600000;
+}
+
+// Singapore and Peninsular Malaysia typed as free text (or an unknown browser zone) still follow their history:
+// IANA zone Asia/Singapore, +7:00 from June 1905, +7:20 from 1933, +7:30 from September 1941, +9:00 (Japanese
+// occupation) 16 February 1942 to 11 September 1945, +7:30 again, and +8:00 from 1982.
 const SINGAPORE_OFFSETS = [[19820101, 8], [19450912, 7.5], [19420216, 9], [19410901, 7.5], [19330101, 22 / 3], [19050601, 7]];
-function resolveHistoricalTz(yy, mm, dd, enteredTz, location) {
+function resolveHistoricalTz(yy, mm, dd, enteredTz, location, hh = 12, min = 0) {
   const tz = Number(enteredTz);
+  const zone = birthPlaceZone(location, tz);
+  if (zone) {
+    try {
+      const clock = Date.UTC(Number(yy), Number(mm) - 1, Number(dd), Number(hh) || 0, Number(min) || 0);
+      const first = zoneOffsetHours(zone, clock - tz * 3600000);
+      return zoneOffsetHours(zone, clock - first * 3600000);
+    } catch (e) { /* a zone this browser does not know: fall through */ }
+  }
   const isSGish = !location || /singapore|malaysia|kuala|johor|s'pore/i.test(location);
   if (tz !== 8 || !isSGish || /sabah|sarawak|kuching|kinabalu/i.test(location || '')) return tz;
   const date = Number(yy) * 10000 + Number(mm) * 100 + Number(dd);
@@ -2057,7 +2090,7 @@ function getProfileData(customProfile = null) {
   const hh = Number(timeParts[0]); const min = Number(timeParts[1]);
   const lon = numberOr(p.birthLongitude, 103.8);
   // BUG (Da Yun/QMDJ) FIX: auto-correct for Singapore/Malaysia's pre-1982 offsets
-  const tzOff = resolveHistoricalTz(yy, mm, dd, numberOr(p.birthTimezone, 8), p.birthLocation);
+  const tzOff = resolveHistoricalTz(yy, mm, dd, numberOr(p.birthTimezone, 8), p.birthLocation, hh, min);
 
   const bazi = getBaZiPillars(yy, mm, dd, hh, min, lon, tzOff);
   const isMale = p.gender === 'male'; const isYangYear = (bazi.yearStemIdx % 2) === 0;
@@ -2176,7 +2209,7 @@ const qmdj = castQmdjChart(bazi);
     // birth moment) and the raw profile's own `birthLatitude`/`birthLongitude` in scope together. Returns
     // null (handled honestly downstream) when this profile has no birth latitude on file yet.
     houses: computeNatalHouses({ bazi, birthLatitude: p.birthLatitude, birthLongitude: lon }),
-    bazi, daYunPillars, exactDaYunCalcStr: daYunCalc.exactStr, daYunStartYear, nominalStartAge, lunar: convertGregorianToLunar(yy, mm, dd, bazi.yearForPillar), astro: getAstrologySign(mm, dd),
+    bazi, clockOffset: tzOff, daYunPillars, exactDaYunCalcStr: daYunCalc.exactStr, daYunStartYear, nominalStartAge, lunar: convertGregorianToLunar(yy, mm, dd, bazi.yearForPillar), astro: getAstrologySign(mm, dd),
     luckyColor, avoidColor,
     tianGe: primaryNameGrids.tianGe, renGe: primaryNameGrids.renGe, diGe: primaryNameGrids.diGe, waiGe: primaryNameGrids.waiGe, zongGe: primaryNameGrids.zongGe,
     chineseNameCompat, englishNameCompat, westernNameNumerology,

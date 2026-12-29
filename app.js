@@ -4354,6 +4354,12 @@ function matchPersonLocationToCountry(person) {
   }
   return { country: '', cityIdx: '' };
 }
+// The offset from UTC that the clock showed at birth, which is what the calculations use.
+function birthClockLabel(p) {
+  const format = hours => { const m = Math.round(Math.abs(hours) * 60); return `UTC${hours < 0 ? '-' : '+'}${Math.floor(m / 60)}${m % 60 ? `:${String(m % 60).padStart(2, '0')}` : ''}`; };
+  const usual = Number(p.birthTimezone), then = typeof p.clockOffset === 'number' ? p.clockOffset : usual;
+  return then === usual ? format(usual) : `${format(usual)} ${bt(`(clock was ${format(then)} at birth)`, `（出生时钟为 ${format(then)}）`)}`;
+}
 function renderCountryOptionsHTML(selectedCountry) {
   return Object.keys(COUNTRY_LONGITUDE_TIMEZONE).sort().map(name =>
     `<option value="${escapeHtml(name)}" ${name === selectedCountry ? 'selected' : ''}>${escapeHtml(name)}</option>`
@@ -8342,7 +8348,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
              auto-populated from the selected birth country/city (see the country/city select wiring
              further down this file) and is folded into the Gregorian Birth tile instead, as a 3rd line,
              so anyone checking the True Solar Time basis of their chart can still see it at a glance. -->
-        ${overviewTile(bt('Gregorian Birth','阳历出生'), `${p.birthdate}<br>${p.birthtime}${p.birthLocation ? ` · ${p.birthLocation}` : ''}${typeof p.birthLongitude === 'number' ? `<br><span style="font-size:11px;font-weight:400;color:var(--muted)">${p.birthLongitude.toFixed(2)}°  ·  UTC${p.birthTimezone >= 0 ? '+' : ''}${p.birthTimezone}</span>` : ''}`)}
+        ${overviewTile(bt('Gregorian Birth','阳历出生'), `${p.birthdate}<br>${p.birthtime}${p.birthLocation ? ` · ${p.birthLocation}` : ''}${typeof p.birthLongitude === 'number' ? `<br><span style="font-size:11px;font-weight:400;color:var(--muted)">${p.birthLongitude.toFixed(2)}°  ·  ${birthClockLabel(p)}</span>` : ''}`)}
         ${overviewTile(bt('Lunar Birth','农历出生'), bt(p.lunar.fullLunarEN, p.lunar.fullLunarCN))}
         ${overviewTile(bt('Day Master','日主'), `${stems[p.bazi.dayStemIdx]} (${stemCN[p.bazi.dayStemIdx]})`)}
         ${overviewTile(bt('Bone Weight','骨重'), `${p.boneWeight.displayStr} (${p.boneWeight.total} ${bt('Liang','两')})`)}
@@ -9895,7 +9901,7 @@ function generateSummaryCardHTML(focusP, compareP, isBusiness, isZh, prefix = 'i
            rebuilt in a previous round to match that chart-level tile's SIZE and STYLING, but that one
            extra sub-line's actual content was missed. Reusing the exact same format string here so the
            two are now genuinely identical, not just visually similar. -->
-      ${keyFactsTile(keyFactsLabels[0], `${focusP.birthdate}<br>${focusP.birthtime}${focusP.birthLocation ? ` · ${focusP.birthLocation}` : ''}${typeof focusP.birthLongitude === 'number' ? `<br><span style="font-size:11px;font-weight:400;opacity:0.75">${focusP.birthLongitude.toFixed(2)}°  ·  UTC${focusP.birthTimezone >= 0 ? '+' : ''}${focusP.birthTimezone}</span>` : ''}`)}
+      ${keyFactsTile(keyFactsLabels[0], `${focusP.birthdate}<br>${focusP.birthtime}${focusP.birthLocation ? ` · ${focusP.birthLocation}` : ''}${typeof focusP.birthLongitude === 'number' ? `<br><span style="font-size:11px;font-weight:400;opacity:0.75">${focusP.birthLongitude.toFixed(2)}°  ·  ${birthClockLabel(focusP)}</span>` : ''}`)}
       ${keyFactsTile(keyFactsLabels[1], bt(focusP.lunar.fullLunarEN, focusP.lunar.fullLunarCN))}
       ${keyFactsTile(keyFactsLabels[2], `${stems[focusP.bazi.dayStemIdx]} (${stemCN[focusP.bazi.dayStemIdx]})`)}
       ${keyFactsTile(keyFactsLabels[3], focusP.boneWeight.displayStr)}

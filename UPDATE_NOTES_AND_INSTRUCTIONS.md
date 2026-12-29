@@ -1,6 +1,22 @@
 # Illuminate — Update Notes & Instructions
 
-_Last updated: 2026-12-29 (remaining review items and complete birth regions). **Requested:** "fix all", then "also for country of birth, those countries with sub regions have incomplete subregions"._
+_Last updated: 2026-12-29 (summer time, wider region lists, Chinese region names). **Requested:** "fix everything" (the three items listed as not handled)._
+
+- **Summer time and past clock changes** are applied to birth places chosen from the lists, using the browser's IANA
+  time zone database (for example US and UK summer time, British double summer time, China 1986-1991, wartime offsets).
+  The birth tile shows "clock was UTC+x at birth" when it differs from today's. An offset entered by hand is left alone.
+  Before 1970 the database records some places by a neighbouring city's history.
+- **Region lists** now also cover every country spanning more than 7.5 degrees of longitude (half an hour of sun
+  time), 38 countries and 1,050 regions in all, including China, India, Japan and Malaysia (so Sabah and Sarawak now
+  have their own clock history). Xinjiang appears twice, for Beijing time and local +6.
+- **Chinese region names** come from Wikidata and GeoNames, with well-established names entered by hand where neither
+  had one. 1,012 of 1,050 are fully Chinese; 38 keep a small town in its local spelling.
+- Readings can change for births in summer time or during past clock changes: the hour pillar and anything built on it.
+
+**Verified.** Full suite 2769 checks, 0 failed. Known clock changes checked in the tests; all places have a readable
+time zone agreeing with their standard offset; Chrome checks of region choice, Chinese mode, sign-in, backup and PDF.
+
+_Earlier update, 2026-12-29 (remaining review items and complete birth regions). **Requested:** "fix all", then "also for country of birth, those countries with sub regions have incomplete subregions"._
 
 - **Birth regions.** The lists held a few cities per time zone. Countries with more than one time now list every state,
   province or territory (United States, Canada, Russia, Australia, Indonesia, Mexico, Brazil, and newly Chile,
