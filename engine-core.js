@@ -562,6 +562,7 @@ const STATIC_UI_ZH = {
   txtManageProfilesHeader: '管理档案', txtManageProfilesNote: '在此直接跳转至任一档案的编辑页面。',
   txtAccountOccupantsHeader: '家庭住户', txtAccountOccupantsNote: '适用于尚未建立完整档案的家庭成员——您的生活伴侣与子女已自动纳入，请勿在此重复添加。',
   btnDismissStorageWarning: '关闭',
+  lblIntakeBusiness: '商务手机号码（选填）', lblPartnerBusiness: '商务手机号码（选填）', lblBizBusiness: '商务手机号码（选填）', lblBiz2Business: '商务手机号码（选填）', lblChildBusiness: '商务手机号码（选填）',
   txtPrivacyHeader: '隐私', signOut: '退出登录',
   txtSignInDetailsHeader: '登录资料', txtSignInDetailsNote: '更改登录所用的电子邮箱或密码。所有档案、收藏号码与已保存的记录都会保留在账户中。',
   lblNewEmail: '新电子邮箱', lblNewPassword: '新密码（留空则保持不变）', lblCurrentPassword: '当前密码', btnChangeAccount: '保存登录资料',

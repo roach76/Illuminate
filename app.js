@@ -260,26 +260,33 @@ function renderFlyingStarTemporalOverlay(p) {
 // only. Home Address/facing/construction year is a household-level concept, entered on the
 // individual's own profile, and its analysis (Ba Zhai, Flying Star) already extends to partner,
 // children, and household occupants via the existing household/occupants mechanisms.
+// Each profile can hold two numbers: the personal mobile and a business mobile (requested: "add another
+// entry for business mobile number for all profiles"). Both are scored by the same auditMobileScore.
 function renderMobileNumberBlock(prefix, p, prof) {
-  const mobileVal = prof?.mobileNumber || '';
-  const resultHTML = mobileVal ? computeMobileNumberDeepAnalysisHTML(mobileVal, prefix) : '';
-  return `
+  const card = (field, title, inputLabel, showBadge) => {
+    const value = prof?.[field] || '';
+    const resultHTML = value ? computeMobileNumberDeepAnalysisHTML(value, prefix, field) : '';
+    return `
     <article class="reading">
-      <span class="pill">${bt('Mobile Number','手机号码')}</span>${needsInputBadge(!!mobileVal)}
+      <span class="pill">${title}</span>${showBadge ? needsInputBadge(!!value) : ''}
       <div class="pdf-exclude">
-        <label class="field" style="margin-top:0"><span style="font-size:12px">${bt('Your Mobile Number (saved automatically)','您的手机号码（自动保存）')}</span>
-          <input type="tel" id="mobileNumberInput_${prefix}" name="mobileNumberInput_${prefix}" class="mobileNumberInput" data-prefix="${prefix}" value="${escapeHtml(mobileVal)}" maxlength="20" placeholder="${bt('e.g. 91234567','例如 91234567')}" style="width:100%; padding:10px; margin-top:5px; border:1px solid #ccc; border-radius:4px" autocomplete="off">
+        <label class="field" style="margin-top:0"><span style="font-size:12px">${inputLabel}</span>
+          <input type="tel" id="${field}Input_${prefix}" name="${field}Input_${prefix}" class="mobileNumberInput" data-prefix="${prefix}" data-field="${field}" value="${escapeHtml(value)}" maxlength="20" placeholder="${bt('e.g. 91234567','例如 91234567')}" style="width:100%; padding:10px; margin-top:5px; border:1px solid #ccc; border-radius:4px" autocomplete="off">
         </label>
       </div>
-      <div id="mobileNumberResult_${prefix}">${resultHTML}</div>
+      <div id="${field}Result_${prefix}">${resultHTML}</div>
     </article>
   `;
+  };
+  return card('mobileNumber', bt('Mobile Number','手机号码'), bt('Your Mobile Number (saved automatically)','您的手机号码（自动保存）'), true)
+    + card('businessMobileNumber', bt('Business Mobile Number','商务手机号码'), bt('Your Business Mobile Number (optional, saved automatically)','您的商务手机号码（选填，自动保存）'), false);
 }
-function computeMobileNumberDeepAnalysisHTML(mobileVal, prefix) {
+function computeMobileNumberDeepAnalysisHTML(mobileVal, prefix, field) {
   const prof = getProfileByPrefix(prefix);
   const p = prof ? getProfileData(prof) : getProfileData();
   const res = auditMobileScore(mobileVal, p, null);
-  return generateDeepAnalysisData('mobile_number', p, { title: 'Mobile Number Deep Elemental Analysis', number: escapeHtml(mobileVal), auditResult: res });
+  const title = field === 'businessMobileNumber' ? 'Business Mobile Number Deep Elemental Analysis' : 'Mobile Number Deep Elemental Analysis';
+  return generateDeepAnalysisData('mobile_number', p, { title, number: escapeHtml(mobileVal), auditResult: res });
 }
 function renderVehiclesBlock(prefix, p, prof) {
   // UPDATED (reported: "why does the profile data entry for business partner have vehicle plate number
@@ -807,6 +814,16 @@ function buildPersonalAssetsSummaryRows(prefix, p, prof, u) {
     ] });
   } else {
     rows.push({ ok: false, lines: [ `${bt('Mobile Number Compatibility', '手机号码契合度')}: ${bt('Not set yet', '尚未设置')}` ] });
+  }
+
+  // --- Business Mobile Number --- listed only once one is entered: it is optional.
+  const businessVal = prof?.businessMobileNumber || '';
+  if (businessVal) {
+    const res = auditMobileScore(businessVal, p, null);
+    rows.push({ ok: true, lines: [
+      `${bt('Business Mobile Compatibility', '商务手机号码契合度')}: ${res.score}%`,
+      escapeHtml(businessVal),
+    ] });
   }
 
   // --- Vehicle Number(s) --- scoped to Individual + Life Partner + Business Partner (see
@@ -4281,6 +4298,7 @@ function renderPersonFieldsForm(person, formIdPrefix) {
       <input type="hidden" id="${formIdPrefix}Timezone" value="${v('birthTimezone') || '8'}" autocomplete="off">
       <input type="hidden" id="${formIdPrefix}Latitude" value="${v('birthLatitude') || '1.35'}" autocomplete="off">
       <label class="field" style="margin:0;flex:1;min-width:120px"><span style="font-size:11px">${bt('Mobile Number','手机号码')}</span><input type="text" id="${formIdPrefix}-mobile" value="${v('mobileNumber')}" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px" autocomplete="off"></label>
+      <label class="field" style="margin:0;flex:1;min-width:120px"><span style="font-size:11px">${bt('Business Mobile Number','商务手机号码')}</span><input type="text" id="${formIdPrefix}-bizmobile" value="${v('businessMobileNumber')}" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px" autocomplete="off"></label>
       <label class="field" style="margin:0;flex:1;min-width:120px"><span style="font-size:11px">${bt('Vehicle Plate Number (Life/Business Partner only)','车牌号码（仅限生活伴侣/事业伙伴）')}</span><input type="text" id="${formIdPrefix}-vehicle" value="${(person.vehicles && person.vehicles.length === 1) ? escapeHtml(person.vehicles[0].number) : ''}" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px" autocomplete="off"></label>
       ${showApprox ? `<label style="display:flex;align-items:center;gap:6px;font-size:11px;margin-top:18px"><input type="checkbox" id="${formIdPrefix}-approx" ${person.approximateBirth ? 'checked' : ''} autocomplete="off"> ${bt('Approximate birth (exact date/time not known)','约略出生（不确定确实日期/时间）')}</label>` : ''}
     </div>
@@ -4323,6 +4341,7 @@ function readPersonFieldsFromForm(formIdPrefix) {
     // whether the user has actually made a birth-country selection yet.
     _countrySelected: !!(gLoc('CountrySelect')?.value),
     mobileNumber: (g('mobile')?.value || '').trim(),
+    businessMobileNumber: (g('bizmobile')?.value || '').trim(),
     approximateBirth: g('approx') ? !!g('approx').checked : false,
     includeHomeAddress: g('includeHomeAddr') ? !!g('includeHomeAddr').checked : false,
     // Raw vehicle-plate text from the form - NOT the final `vehicles` array shape. Applied by the
@@ -4847,6 +4866,7 @@ function trTitle(title) {
     const partnerZh = m[2] === 'Life Partner' ? '伴侣' : '事业伙伴';
     return `${m[1]} - ${partnerZh}`;
   }
+  if (title === 'Business Mobile Number Deep Elemental Analysis') return '商务手机号码五行深度分析';
   if ((m = title.match(/^Zodiac Deep Profile - (.+)$/))) return `生肖深度分析 - ${m[1]}`;
   if ((m = title.match(/^Household Ba Zhai Reading - You & (.+)$/))) return `家庭方位分析 - 您与${m[1]}`;
   if ((m = title.match(/^Advice for Today - (.+)$/))) return `今日建议 - ${m[1]}`;
@@ -10111,6 +10131,8 @@ function prefillPartnerForm(prefix) {
   // ENHANCEMENT: Personal Assets fields prefilled too, same rationale as prefillMainProfileForm above
   // (avoid a re-save silently blanking out what's already on file).
   if ($('#'+map.mobile)) $('#'+map.mobile).value = prof.mobileNumber || '';
+  const businessId = map.mobile.replace('MobileNumber', 'BusinessNumber');
+  if ($('#'+businessId)) $('#'+businessId).value = prof.businessMobileNumber || '';
   if (map.vehicle && $('#'+map.vehicle)) $('#'+map.vehicle).value = (prof.vehicles && prof.vehicles.length === 1) ? prof.vehicles[0].number : '';
   if (prefix === 'p' && $('#partnerVehicleShared')) $('#partnerVehicleShared').checked = !!(prof.vehicles && prof.vehicles.length === 1 && prof.vehicles[0].shared);
 }
@@ -10133,6 +10155,7 @@ function prefillMainProfileForm() {
   // vehicles already on file, it's left blank so the Personal Assets section (which lists every
   // vehicle individually) remains the place to review/edit the full list.
   if ($('#intakeMobileNumber')) $('#intakeMobileNumber').value = prof.mobileNumber || '';
+  if ($('#intakeBusinessNumber')) $('#intakeBusinessNumber').value = prof.businessMobileNumber || '';
   if ($('#intakeVehicleNumber')) $('#intakeVehicleNumber').value = (prof.vehicles && prof.vehicles.length === 1) ? prof.vehicles[0].number : '';
   if ($('#intakeVehicleShared')) $('#intakeVehicleShared').checked = !!(prof.vehicles && prof.vehicles.length === 1 && prof.vehicles[0].shared);
   // ENHANCEMENT: Home Address/Construction Year now collected on intake too (same u.home household
@@ -11960,6 +11983,7 @@ function initListeners() {
       birthLocation: $('#birthLocation') ? $('#birthLocation').value.trim() : 'Singapore',
       birthLongitude: lonTz.lon, birthTimezone: lonTz.tz, birthLatitude: readLatitude($('#birthLatitude')?.value),
       mobileNumber, vehicles,
+      businessMobileNumber: $('#intakeBusinessNumber') ? $('#intakeBusinessNumber').value.trim() : (existingProfile?.businessMobileNumber || ''),
       fsDir: intakeFsDirVal || (existingProfile ? existingProfile.fsDir : '') || ''
     };
     if (typeof rebuildLegacySlotsFromPeople === 'function') rebuildLegacySlotsFromPeople(u0);
@@ -12040,7 +12064,8 @@ function initListeners() {
       gender: g, birthdate: d, birthtime: t,
       birthLocation: $('#partnerLocation') ? $('#partnerLocation').value.trim() : 'Singapore',
       birthLongitude: lonTz.lon, birthTimezone: lonTz.tz, birthLatitude: readLatitude($('#partnerLatitude')?.value),
-      mobileNumber: partnerMobileNumber, vehicles: partnerVehicles
+      mobileNumber: partnerMobileNumber, vehicles: partnerVehicles,
+      businessMobileNumber: $('#partnerBusinessNumber') ? $('#partnerBusinessNumber').value.trim() : ''
     });
     saveState(); renderAllViews(); go('partnerView');
   });
@@ -12060,6 +12085,7 @@ function initListeners() {
       gender: g, birthdate: d, birthtime: t,
       birthLocation: $('#bizLocation') ? $('#bizLocation').value.trim() : 'Singapore',
       birthLongitude: lonTz.lon, birthTimezone: lonTz.tz, birthLatitude: readLatitude($('#bizLatitude')?.value),
+      businessMobileNumber: $('#bizBusinessNumber') ? $('#bizBusinessNumber').value.trim() : '',
       mobileNumber: $('#bizMobileNumber') ? $('#bizMobileNumber').value.trim() : '' // vehicle is added afterward from their own Personal Assets section - see renderVehiclesBlock's extended scope
     });
     saveState(); renderAllViews(); go('bizView');
@@ -12086,10 +12112,11 @@ function initListeners() {
       gender: g, birthdate: d, birthtime: t,
       birthLocation: $('#childLocation') ? $('#childLocation').value.trim() : 'Singapore',
       birthLongitude: lonTz.lon, birthTimezone: lonTz.tz, birthLatitude: readLatitude($('#childLatitude')?.value),
+      businessMobileNumber: $('#childBusinessNumber') ? $('#childBusinessNumber').value.trim() : '',
       mobileNumber: $('#childMobileNumber') ? $('#childMobileNumber').value.trim() : '' // scope: no vehicle for children
     });
     saveState();
-    ['childEnglishLastName','childEnglishFirstName','childChineseLastName','childChineseFirstName','childDate','childTime','childMobileNumber'].forEach(id => { if ($('#'+id)) $('#'+id).value = ''; });
+    ['childEnglishLastName','childEnglishFirstName','childChineseLastName','childChineseFirstName','childDate','childTime','childMobileNumber','childBusinessNumber'].forEach(id => { if ($('#'+id)) $('#'+id).value = ''; });
     if ($('#childGender')) $('#childGender').value = '';
     renderChildrenTab();
   });
@@ -12117,10 +12144,11 @@ function initListeners() {
       gender: g, birthdate: d, birthtime: t,
       birthLocation: $('#biz2Location') ? $('#biz2Location').value.trim() : 'Singapore',
       birthLongitude: lonTz.lon, birthTimezone: lonTz.tz, birthLatitude: readLatitude($('#biz2Latitude')?.value),
+      businessMobileNumber: $('#biz2BusinessNumber') ? $('#biz2BusinessNumber').value.trim() : '',
       mobileNumber: $('#biz2MobileNumber') ? $('#biz2MobileNumber').value.trim() : ''
     });
     saveState();
-    ['biz2EnglishLastName','biz2EnglishFirstName','biz2ChineseLastName','biz2ChineseFirstName','biz2Date','biz2Time','biz2MobileNumber'].forEach(id => { if ($('#'+id)) $('#'+id).value = ''; });
+    ['biz2EnglishLastName','biz2EnglishFirstName','biz2ChineseLastName','biz2ChineseFirstName','biz2Date','biz2Time','biz2MobileNumber','biz2BusinessNumber'].forEach(id => { if ($('#'+id)) $('#'+id).value = ''; });
     if ($('#biz2Gender')) $('#biz2Gender').value = '';
     renderAdditionalBizPartners();
   });
@@ -12265,10 +12293,11 @@ function initListeners() {
          const prefix = e.target.dataset.prefix;
          const prof = getProfileByPrefix(prefix);
          if (prof) {
-             prof.mobileNumber = e.target.value.trim();
+             const field = e.target.dataset.field || 'mobileNumber';
+             prof[field] = e.target.value.trim();
              saveState();
-             const resDiv = document.getElementById(`mobileNumberResult_${prefix}`);
-             if (resDiv) resDiv.innerHTML = prof.mobileNumber ? computeMobileNumberDeepAnalysisHTML(prof.mobileNumber, prefix) : '';
+             const resDiv = document.getElementById(`${field}Result_${prefix}`);
+             if (resDiv) resDiv.innerHTML = prof[field] ? computeMobileNumberDeepAnalysisHTML(prof[field], prefix, field) : '';
          }
       }
       if (e.target.classList.contains('vehicleSharedCheckbox')) {
