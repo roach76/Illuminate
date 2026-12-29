@@ -1858,6 +1858,103 @@ async function buildNativePdfDocument(prefix, onProgress) {
   return pdfDoc;
 }
 
+// REDESIGN (requested: "redesign the PDF to look more professional... headers, footers, cover page", "the
+// PDF generation is still very slow. There is no progress bar shown", "not to use screenshot but to
+// generate them", "the files become too large if screenshots are used"): every export now DRAWS the report
+// with jsPDF (real, selectable text and vector tables) from the same HTML buildProfilePdfHTML produces, so
+// a section added there appears in the PDF automatically. The drawing code, jsPDF and the Chinese font
+// (Noto Sans SC, SIL OFL) live in pdf/ and are loaded only when a PDF is made. The screenshot pipeline
+// below (captureChunksIntoPdf) stays in the file, switched off by this flag.
+const USE_DRAWN_PDF_EXPORT = true;
+const PDF_REPORT_ASSETS = ['pdf/jspdf.umd.min.js', 'pdf/font-regular.js', 'pdf/font-bold.js', 'pdf/report.js'];
+const __pdfAssetPromises = {};
+function loadPdfAsset(src) {
+  if (!__pdfAssetPromises[src]) {
+    __pdfAssetPromises[src] = new Promise((resolve, reject) => {
+      const el = document.createElement('script');
+      el.src = src;
+      el.onload = () => resolve();
+      el.onerror = () => { delete __pdfAssetPromises[src]; el.remove(); reject(new Error(`could not load ${src}`)); };
+      document.head.appendChild(el);
+    });
+  }
+  return __pdfAssetPromises[src];
+}
+// Lets the browser actually paint (the progress bar) before the next block of work starts.
+function paintPause() {
+  return new Promise(resolve => {
+    const fallback = setTimeout(resolve, 120);
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => setTimeout(() => { clearTimeout(fallback); resolve(); }, 0));
+  });
+}
+function pdfReportMeta(prefix, p) {
+  const chineseName = `${p.chineseLastName || ''}${p.chineseFirstName || ''}`;
+  const role = prefix === 'p' ? bt('Life Partner','生活伴侣')
+    : (prefix === 'b' || String(prefix).startsWith('b2_')) ? bt('Business Partner','事业伙伴')
+    : String(prefix).startsWith('c') ? bt('Child','子女') : '';
+  const today = new Date().toLocaleDateString(lang === 'zh' ? 'zh-CN' : 'en-SG', { day: 'numeric', month: 'long', year: 'numeric' });
+  return {
+    title: bt('Personal Destiny Report','个人命理报告'),
+    name: chineseName ? `${p.englishName}  ${chineseName}` : p.englishName,
+    subtitle: role,
+    details: [
+      [bt('Date of birth','出生日期'), `${p.birthdate}  ${p.birthtime || ''}`.trim()],
+      [bt('Place of birth','出生地点'), p.birthLocation || '—'],
+      [bt('Gender','性别'), p.isMale ? bt('Male','男') : bt('Female','女')],
+      [bt('Zodiac','生肖'), `${p.animal} (${p.animalCN})`],
+      [bt('Day Master','日主'), `${stems[p.bazi.dayStemIdx]} (${stemCN[p.bazi.dayStemIdx]})`],
+      [bt('Prepared on','生成日期'), today],
+    ],
+    disclaimer: bt('For reflection and entertainment; not scientific, financial, or medical advice.','仅供参考与娱乐；并非科学、财务或医疗建议。'),
+    footer: bt('For reflection and entertainment only. Private and confidential.','仅供参考与娱乐。私人机密文件。'),
+    contents: bt('Contents','目录'),
+    pageOf: (page, total) => bt(`Page ${page} of ${total}`, `第 ${page} 页，共 ${total} 页`),
+  };
+}
+async function buildDrawnPdfDocument(prefix, onProgress) {
+  const progress = onProgress || (() => {});
+  progress(bt('Loading report fonts...','正在载入报告字体……'), 4);
+  await paintPause();
+  for (const src of PDF_REPORT_ASSETS) await loadPdfAsset(src);
+  progress(bt('Preparing content...','正在准备内容……'), 8);
+  await paintPause();
+  const html = buildProfilePdfHTML(prefix);
+  if (!html) return null;
+  const prof = getProfileByPrefix(prefix);
+  const p = prof ? getProfileData(prof) : getProfileData();
+  const container = document.createElement('div');
+  // Laid out off screen at a fixed width, only so that colours and column layouts can be read from it.
+  container.style.cssText = 'position:absolute; left:-10000px; top:0; width:720px; background:#fff;';
+  container.setAttribute('aria-hidden', 'true');
+  container.innerHTML = html;
+  container.querySelectorAll('[id]').forEach(el => el.setAttribute('id', `pdf-export-main-${__pdfExportUidCounter++}`));
+  container.querySelectorAll('.pdf-exclude, .btnViewDeepAnalysis').forEach(el => el.remove());
+  try {
+    document.body.appendChild(container);
+    const root = container.firstElementChild;
+    if (!root) return null;
+    return await window.IlluminatePdfReport.build({
+      root,
+      meta: pdfReportMeta(prefix, p),
+      labels: {
+        parts: [bt('Overview','概览'), bt('Core Destiny','核心命格'), bt('Timing and Cycles','运势周期'), bt('Environment','环境风水'), bt('Numbers, Stars and Synthesis','数理星象与综合'), bt('Family, Fortune and Reading','家庭、财运与解读')],
+        summary: bt('Summary','摘要'),
+        overview: bt('Profile Overview','档案概览'),
+        finishing: bt('Adding contents and page numbers...','正在添加目录与页码……'),
+      },
+      onProgress: (title, pct, n, total) => progress(n ? `${bt('Writing','正在撰写')} ${n}/${total}: ${title}` : title, pct),
+    });
+  } finally {
+    container.remove();
+  }
+}
+function pdfFileName(prefix) {
+  const prof = getProfileByPrefix(prefix);
+  const p = prof ? getProfileData(prof) : getProfileData();
+  const safeName = (p?.englishName || 'profile').replace(/[^a-z0-9]+/gi, '_');
+  return `Illuminate_${safeName}_${new Date().toISOString().slice(0,10)}.pdf`;
+}
+
 // BUG FIX (found while investigating a reported "612 DevTools issues while generating PDF" -
 // this app had no guard against the export being triggered again while one was already running.
 // An impatient repeated click (a real, plausible user action on an export that takes many seconds
@@ -1911,8 +2008,9 @@ async function exportProfileToPdf(prefix) {
 async function exportProfileToPdfInner(prefix) {
   showPdfExportProgress();
   updatePdfExportProgress(bt('Preparing content...', '正在准备内容……'), 2);
+  await paintPause();
 
-  if (typeof html2pdf === 'undefined') {
+  if (!USE_DRAWN_PDF_EXPORT && typeof html2pdf === 'undefined') {
     console.error('[Illuminate PDF] html2pdf is undefined - the CDN script (html2pdf.bundle.min.js) failed to load. Check network tab for a blocked/failed request to cdnjs.cloudflare.com.');
     hidePdfExportProgress();
     alert(bt('PDF export is temporarily unavailable - please check your internet connection and try again.','PDF导出暂时无法使用——请检查网络连接后重试。'));
@@ -1949,6 +2047,23 @@ async function exportProfileToPdfInner(prefix) {
       setTimeout(hidePdfExportProgress, dupCheck.count === 0 ? 700 : 4000);
       return;
     }
+  }
+
+  if (USE_DRAWN_PDF_EXPORT) {
+    try {
+      const pdfDoc = await buildDrawnPdfDocument(prefix, updatePdfExportProgress);
+      if (!pdfDoc) throw new Error('No content was generated - nothing to save.');
+      updatePdfExportProgress(bt('Saving...', '正在保存……'), 97);
+      await paintPause();
+      pdfDoc.save(pdfFileName(prefix));
+      updatePdfExportProgress(bt('Done!', '完成！'), 100);
+      setTimeout(hidePdfExportProgress, 1200);
+    } catch (err) {
+      console.error('[Illuminate PDF] Error while drawing the report:', err);
+      hidePdfExportProgress();
+      alert(bt(`PDF export failed - please try again.\n\nDetail: ${err.message}`, `PDF导出失败——请重试。\n\n详情：${err.message}`));
+    }
+    return;
   }
 
   // See USE_NATIVE_PDF_EXPORT's own comment above buildNativePdfDocument - flip that one constant to
@@ -4352,6 +4467,11 @@ function renderPeopleManagementList() {
 // captureChunksIntoPdf helper, so the ZIP-all-profiles export path gets the same canvas-size-limit
 // fix rather than drifting out of sync with it over time.
 async function buildProfilePdfBlob(prefix) {
+  if (USE_DRAWN_PDF_EXPORT) {
+    const drawn = await buildDrawnPdfDocument(prefix);
+    if (!drawn) throw new Error('no content');
+    return drawn.output('blob');
+  }
   // See USE_NATIVE_PDF_EXPORT's own comment above buildNativePdfDocument.
   if (USE_NATIVE_PDF_EXPORT) {
     const pdfDoc = await buildNativePdfDocument(prefix);
@@ -4579,7 +4699,7 @@ function downloadPdfBlob(blob, filename) {
 }
 
 async function exportAllProfilesAsZip() {
-  if (typeof html2pdf === 'undefined' || typeof JSZip === 'undefined') {
+  if ((!USE_DRAWN_PDF_EXPORT && typeof html2pdf === 'undefined') || typeof JSZip === 'undefined') {
     alert(bt('Export is temporarily unavailable - please check your internet connection and try again.','导出功能暂时无法使用——请检查网络连接后重试。'));
     return;
   }
@@ -4590,11 +4710,15 @@ async function exportAllProfilesAsZip() {
   if (btn) { btn.disabled = true; btn.innerHTML = bt('⏳ Generating...','⏳ 生成中...'); }
   try {
     const zip = new JSZip();
-    for (const p of profiles) {
+    showPdfExportProgress();
+    for (const [n, p] of profiles.entries()) {
       const safeName = p.name.replace(/[^a-z0-9]+/gi, '_');
+      updatePdfExportProgress(`${bt('Report','报告')} ${n + 1}/${profiles.length}: ${p.name}`, (n / profiles.length) * 95);
+      await paintPause();
       const blob = await buildProfilePdfBlob(p.prefix);
       zip.file(`${safeName}_${p.prefix}.pdf`, blob);
     }
+    updatePdfExportProgress(bt('Saving...', '正在保存……'), 97);
     const zipBlob = await zip.generateAsync({ type: 'blob' });
     const url = URL.createObjectURL(zipBlob);
     const a = document.createElement('a');
@@ -4604,6 +4728,7 @@ async function exportAllProfilesAsZip() {
   } catch (e) {
     alert(bt('Export failed - please try again.','导出失败——请重试。'));
   } finally {
+    hidePdfExportProgress();
     if (btn) { btn.disabled = false; btn.innerHTML = originalText; }
   }
 }

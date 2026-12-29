@@ -1,6 +1,27 @@
 # Illuminate — Update Notes & Instructions
 
-_Last updated: 2026-12-24 (compatibility score on favourite numbers). **Requested:** show a % in brackets beside each favourite number, coloured by band. **Built:** each 4D and TOTO favourite shows the vehicle-plate number check score for the account owner; red below 50, orange 50 to under 70, teal 70 to 90, green above 90 (teal because purple and blue already mark winning matches). Draw results, history and predictions unchanged. **Observed:** on a sample profile no number scored below 50, so red will rarely if ever appear; the check has a floor of 40 and a high base. **Verified:** tests/test_favourite_scores.js, the lottery tests, and a phone-size screenshot._
+_Last updated: 2026-12-29 (PDF report redesigned: drawn, not screenshotted). **Requested:** a more professional PDF with cover page, headers and footers; generation was very slow with no
+visible progress bar; "change the design, not to use screenshot but to generate them"; screenshot files were too large.
+
+**Found:** every section was captured as a picture with html2canvas (about 200 captures), each cloning the
+whole page. A timed export of a made-up three-person family had not finished after several minutes. The progress
+bar existed but the heavy work began before the browser could paint it.
+
+**Built:** new `pdf/report.js` draws the report with jsPDF: real selectable text, vector tables, grids and
+charts. It reads the same HTML as before (`buildProfilePdfHTML`), so new sections appear automatically.
+Cover page, clickable contents grouped into parts, bookmarks, running header (brand, name, chapter), footer
+(disclaimer, "Page X of Y"), numbered chapters, repeated table headers. English and Chinese, using an embedded
+subset of Noto Sans SC (SIL OFL, `pdf/OFL.txt`); a character the font lacks is drawn as a small image.
+jsPDF 2.5.1 is kept in `pdf/`, so PDF export no longer needs the html2pdf CDN script. The files (about 6 MB)
+load only on the first export. The progress bar now paints first and names each chapter; "export all as ZIP"
+shows it too. The old screenshot pipeline is still in `app.js`, off (`USE_DRAWN_PDF_EXPORT`).
+
+**Verified:** real Chrome, made-up family: individual report 1.8 to 3.2 seconds, about 1.1 MB, 88 pages in
+English and 76 in Chinese; ZIP of all profiles 4.9 seconds, 3.4 MB; no page errors; pages inspected as images.
+New `tests/test_pdf_drawn_report.js`; two tests updated for the new default. Three older tests still fail as
+before (address optional Street Name, `canvasRowIsBlank` slice test, missing Playwright headless shell)._
+
+_Earlier update, 2026-12-24 (compatibility score on favourite numbers). **Requested:** show a % in brackets beside each favourite number, coloured by band. **Built:** each 4D and TOTO favourite shows the vehicle-plate number check score for the account owner; red below 50, orange 50 to under 70, teal 70 to 90, green above 90 (teal because purple and blue already mark winning matches). Draw results, history and predictions unchanged. **Observed:** on a sample profile no number scored below 50, so red will rarely if ever appear; the check has a floor of 40 and a high base. **Verified:** tests/test_favourite_scores.js, the lottery tests, and a phone-size screenshot._
 
 _Earlier update, 2026-12-24 (AM/PM selector, Lucky Numbers section, digit order in all number checks). **Requested:** make the chosen AM/PM obvious; a landing page summary of lucky numbers for each person and for couple, business, family and household combinations; take digit order and compatibility into account in every number check; make the generators skip unsuitable sequences. **Built:** AM/PM boxes under every time field; a Lucky Numbers card (also in the main PDF) using each person's Life Path code, with combinations reducing the sum of Life Path numbers to one digit; digit order by Eight Mansions digit pairs (5 and 0 read across); compatibility percentage per lucky number; mobile, vehicle and address checks now also use digit pairs, the 81-number table on the last four digits and Life Path fit (point sizes are this app's weighting); generators build only favourable pairs. Existing lucky numbers and number scores change as a result. **Fixed:** 24 of the 64 entries in the Ba Zhai direction table (all unfavourable stars) did not follow the trigram changing-lines rule, so some Feng Shui direction readings were wrong. **Verified:** every test file run with its exit code checked; new tests in tests/test_lucky_and_ampm.js; headless phone check. **Older failures, not fixed, same on the previous version:** test_address_mandatory_and_facing_direction (expects Street Name optional), test_backfill_chunked (6000-draw backfill does not finish), test_pdf_safe_slice_cut (canvasRowIsBlank not defined), test_toc_grouping_probe (needs a browser component not installed). run_all_tests.sh counts a crashed file as 0 failures. **4D/TOTO:** not changed._
 

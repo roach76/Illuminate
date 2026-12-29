@@ -12,8 +12,9 @@ files over `http://` instead of `file://` (service workers and some browser APIs
    verifying calculations across all systems (BaZi, Zi Wei Dou Shu, QMDJ, Western astrology, etc.).
 2. **After any bug fix or enhancement, run the full regression suite** (`bash tests/run_all_tests.sh` —
    see `tests/README.md`) to confirm nothing else broke, before considering the work done.
-3. **Every content update must be reflected in the PDF export.** This app has a live/screenshot PDF
-   export pipeline (`html2canvas`/`jsPDF`-based) built from the same tabbed section registry every chart
+3. **Every content update must be reflected in the PDF export.** This app draws its PDF with jsPDF (`pdf/report.js`, real text,
+   no screenshots; the older `html2canvas` pipeline is switched off by `USE_DRAWN_PDF_EXPORT`) from the
+   HTML of the same tabbed section registry every chart
    view renders from (`chartTabRegistry` in `app.js`) — so a new reading only needs to be wired into one
    of the 4 tab groups (`core`/`timing`/`environment`/`more`) to automatically appear in both the live
    view and the PDF. There is also a dormant native PDF pipeline (`buildNativePdfDocument`, gated behind
@@ -55,6 +56,7 @@ engine-metaphysics.js            Core metaphysics math (BaZi, Zi Wei Dou Shu, QM
                                   synastry, houses/Ascendant, compatibility scoring engines)
 engine-predictions.js            4D/TOTO lottery prediction + number-compatibility auditing
 auth.js                          Local auth/session wiring
+pdf/                             PDF report generator, jsPDF and Chinese font subsets; loaded on first export
 styles.css                       All styling
 manifest.webmanifest, sw.js      Installable phone app + offline fallback (icons in icons/); published by GitHub Pages from main
 serve_illuminate.py              Local static file server (python3 serve_illuminate.py)
