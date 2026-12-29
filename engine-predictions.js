@@ -372,16 +372,58 @@ function getLotteryLog(gameKey) {
   if (!Array.isArray(u.lotteryLog[gameKey])) u.lotteryLog[gameKey] = [];
   return u.lotteryLog[gameKey];
 }
-// Returns the SAVED sets for isoDate if a prediction already exists (never regenerating it), or
-// generates one exactly once via generatorFn and persists it permanently.
-function getOrCreatePrediction(gameKey, isoDate, generatorFn) {
+// A pick counts as a forecast only if it was made before its draw. Singapore Pools draws 4D and TOTO at about
+// 6.30pm; 6pm Singapore time is used as the close.
+function drawCloseMs(isoDate) { return Date.parse(`${isoDate}T18:00:00+08:00`); }
+function drawHasClosed(isoDate, nowMs = Date.now()) { return nowMs >= drawCloseMs(isoDate); }
+// The sets for one draw date, built from the results dated before it and nothing else. For a draw not yet held
+// that is the whole history; for a past draw it is the back-test.
+function buildSetsFromHistory(gameKey, isoDate, p, allDraws) {
+  const prior = (allDraws || []).filter(d => d.isoDate < isoDate).sort((a, b) => a.isoDate.localeCompare(b.isoDate));
+  if (prior.length < 5) return null;
+  const [y, m, d] = isoDate.split('-').map(Number);
+  const dayKey = y * 10000 + m * 100 + d;
+  const tier = (typeof classifyDateTier === 'function') ? classifyDateTier(new Date(y, m - 1, d), p) : 'Auspicious';
+  const correlation = computeMetaphysicsCorrelation({ fourD: gameKey === 'fourD' ? prior : [], toto: gameKey === 'toto' ? prior : [] }, gameKey);
+  const bonus = correlation ? Math.round(correlation.deviation) : 0;
+  return gameKey === 'fourD'
+    ? generate4DSetsFromModel(p, dayKey, tier, buildFourDFrequencyModel(prior), bonus)
+    : generateTotoSetsFromModel(p, dayKey, tier, buildTotoFrequencyModel(prior), bonus);
+}
+// Returns the SAVED sets for isoDate if there are any (never regenerating them). Otherwise makes them once from
+// the loaded results and saves them: as a forecast before the draw closes, as a back-test after it. With no
+// results loaded nothing is made or saved, and null is returned.
+function getOrCreatePrediction(gameKey, isoDate, p) {
   const log = getLotteryLog(gameKey);
   const existing = log.find(e => e.isoDate === isoDate);
   if (existing) return existing.sets;
-  const sets = generatorFn();
-  log.push({ isoDate, sets, generatedAt: new Date().toISOString(), checked: false, actual: null, hitSummary: null });
+  if (!liveLotteryHistory || !(liveLotteryHistory[gameKey] || []).length) return null;
+  const sets = buildSetsFromHistory(gameKey, isoDate, p, liveLotteryHistory[gameKey]);
+  if (!sets) return null;
+  const entry = { isoDate, sets, generatedAt: new Date().toISOString(), checked: false, actual: null, hitSummary: null };
+  if (drawHasClosed(isoDate)) entry.backtested = true; else entry.basis = 'history';
+  log.push(entry);
   saveState();
   return sets;
+}
+// One-time correction of picks saved by earlier versions, which could be made before the results had loaded or
+// after the draw. A pick made after its draw closed is replaced by a back-test; a pick for a draw still open
+// that was not built from the loaded history is rebuilt. The earlier numbers are kept in replacedSets.
+function repairPredictionLog(gameKey, p) {
+  if (!liveLotteryHistory || !(liveLotteryHistory[gameKey] || []).length) return;
+  let changed = false;
+  getLotteryLog(gameKey).forEach(entry => {
+    if (entry.backtested || entry.excluded) return;
+    const late = !(Date.parse(entry.generatedAt) < drawCloseMs(entry.isoDate));
+    const staleOpen = !late && entry.basis !== 'history' && !drawHasClosed(entry.isoDate);
+    if (!late && !staleOpen) return;
+    const sets = buildSetsFromHistory(gameKey, entry.isoDate, p, liveLotteryHistory[gameKey]);
+    changed = true;
+    if (!sets) { entry.excluded = true; return; }
+    Object.assign(entry, { replacedSets: entry.sets, sets, generatedAt: new Date().toISOString(), checked: false, actual: null, hitSummary: null });
+    if (late) entry.backtested = true; else entry.basis = 'history';
+  });
+  if (changed) saveState();
 }
 // ENHANCEMENT (this round): "last calculated on" timestamp for Upcoming Draw predictions. These are
 // persisted permanently and never regenerated (see getOrCreatePrediction above), so - unlike the
@@ -570,22 +612,7 @@ function backfillHistoricalAccuracy(gameKey, p, count = 50, onDone) {
     const priorDraws = allDraws.filter(d => d.isoDate < draw.isoDate);
     if (priorDraws.length < 5) { skippedCount++; return; }
 
-    const [y, m, d] = draw.isoDate.split('-').map(Number);
-    const dayKey = y * 10000 + m * 100 + d;
-    const dateObj = new Date(y, m - 1, d);
-    const tier = (typeof classifyDateTier === 'function') ? classifyDateTier(dateObj, p) : 'Auspicious';
-
-    // The correlation bonus is ALSO recomputed from only the prior draws (not the full current
-    // history), for the same point-in-time reason - otherwise this one small input would quietly
-    // reintroduce the exact look-ahead bias the rest of this function is designed to avoid.
-    const priorHistoryWrapper = { fourD: gameKey === 'fourD' ? priorDraws : [], toto: gameKey === 'toto' ? priorDraws : [] };
-    const priorCorrelation = computeMetaphysicsCorrelation(priorHistoryWrapper, gameKey);
-    const corrBonus = priorCorrelation ? Math.round(priorCorrelation.deviation) : 0;
-
-    const sets = gameKey === 'fourD'
-      ? generate4DSetsFromModel(p, dayKey, tier, buildFourDFrequencyModel(priorDraws), corrBonus)
-      : generateTotoSetsFromModel(p, dayKey, tier, buildTotoFrequencyModel(priorDraws), corrBonus);
-
+    const sets = buildSetsFromHistory(gameKey, draw.isoDate, p, allDraws);
     log.push({ isoDate: draw.isoDate, sets, generatedAt: new Date().toISOString(), checked: false, actual: null, hitSummary: null, backtested: true });
     backfilledCount++;
   };
@@ -610,7 +637,7 @@ function backfillHistoricalAccuracy(gameKey, p, count = 50, onDone) {
 // otherwise an aggregate accuracy summary across ALL checked draws.
 function computeHistoricalAccuracy(gameKey) {
   const log = getLotteryLog(gameKey);
-  const checked = log.filter(e => e.checked);
+  const checked = log.filter(e => e.checked && !e.excluded);
   if (checked.length < 10) return { ready: false, checkedCount: checked.length };
   // TRANSPARENCY: distinguish retroactively-backtested entries (generated via
   // backfillHistoricalAccuracy, using only data that predates each entry's own draw - see that
@@ -1115,6 +1142,7 @@ function generateTotoSetsFromModel(p, dayKey, tier, model, corrBonusToto) {
 // BUG 5 FIX: the refreshSeed parameter is no longer needed - predictions are permanent once
 // generated, so there is nothing left to "refresh" or reshuffle. Kept as an accepted (ignored) second
 // parameter rather than removed outright, so any lingering call site passing one doesn't error.
+function localIsoDate(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
 function renderLotteryPredictions(p, _unusedRefreshSeed) {
    if (!p) return;
    const isZh = lang === 'zh';
@@ -1157,8 +1185,8 @@ function renderLotteryPredictions(p, _unusedRefreshSeed) {
 
 
 
-   let up4D = []; let curr4D = new Date(); while(up4D.length < 3) { if([0,3,6].includes(curr4D.getDay())) up4D.push(new Date(curr4D)); curr4D.setDate(curr4D.getDate() + 1); }
-   let upToto = []; let currToto = new Date(); while(upToto.length < 3) { if([1,4].includes(currToto.getDay())) upToto.push(new Date(currToto)); currToto.setDate(currToto.getDate() + 1); }
+   let up4D = []; let curr4D = new Date(); while(up4D.length < 3) { if([0,3,6].includes(curr4D.getDay()) && !drawHasClosed(localIsoDate(curr4D))) up4D.push(new Date(curr4D)); curr4D.setDate(curr4D.getDate() + 1); }
+   let upToto = []; let currToto = new Date(); while(upToto.length < 3) { if([1,4].includes(currToto.getDay()) && !drawHasClosed(localIsoDate(currToto))) upToto.push(new Date(currToto)); currToto.setDate(currToto.getDate() + 1); }
 
    // ENHANCEMENT (this round): use the FULL accumulated historical repository (not just the 3 most
    // recent draws) for the frequency model feeding "next 3 draws" predictions, per the requirement
@@ -1186,29 +1214,19 @@ function renderLotteryPredictions(p, _unusedRefreshSeed) {
    const corrBonus4D = correlationFourD ? Math.round(correlationFourD.deviation) : 0;
    const corrBonusToto = correlationToto ? Math.round(correlationToto.deviation) : 0;
 
-   // BUG 5 FIX: applyRefresh/rSeed reshuffling removed entirely - these functions are now only ever
-   // called ONCE per draw date (as the generator passed to getOrCreatePrediction), so their output is
-   // fully deterministic given (dayKey, tier) and never needs a "refresh" variant.
-   const get4DSets = (dayKey, tier) => generate4DSetsFromModel(p, dayKey, tier, model4D, corrBonus4D);
-   const getTotoSets = (dayKey, tier) => generateTotoSetsFromModel(p, dayKey, tier, modelToto, corrBonusToto);
-   // BUG FIX (reported directly: "for 4D and toto, the suggested numbers should not change everytime
-   // it is loaded as this is statistically tracked"). Root cause: this only ever applied to the
-   // "Upcoming 3 Draws" section, which already goes through getOrCreatePrediction (BUG 5/6 FIX above) and
-   // is genuinely stable. The "Most Recent 3 Draws (Verified Results)" section below it - the "Your
-   // Suggested Numbers" shown alongside each already-happened draw - was NOT going through that same
-   // persistence: it called get4DSets/getTotoSets directly on every render, and since model4D/modelToto
-   // are built from whichever historical draw data happened to be available THIS load (the live fetch can
-   // succeed on one load and silently fall back to the static snapshot on the next, e.g. on a flaky
-   // connection), the resulting "suggested numbers" for the same already-verified draw could genuinely
-   // come out different from one page load to the next - exactly the reported symptom. Fixed by routing
-   // these through the identical getOrCreatePrediction cache, keyed by the draw's own isoDate: once
-   // generated (whichever data source was available that first time), a verified draw's suggested numbers
-   // are permanent from then on, in the same 'fourD'/'toto' log a draw already had an entry in if it was
-   // ever shown as an "Upcoming" prediction before it happened - so the two sections stay consistent with
-   // each other for the same date, not just stable within themselves.
+   // Picks are saved per draw date (see getOrCreatePrediction) and are only made from loaded results.
+   if (liveLotteryHistory) {
+     repairPredictionLog('fourD', p); repairPredictionLog('toto', p);
+     reconcilePredictions('fourD'); reconcilePredictions('toto');
+   }
    const dayKeyToIso = (dayKey) => { const s = String(dayKey); return `${s.slice(0,4)}-${s.slice(4,6)}-${s.slice(6,8)}`; };
-   const get4DSetsStable = (dayKey, tier) => getOrCreatePrediction('fourD', dayKeyToIso(dayKey), () => get4DSets(dayKey, tier));
-   const getTotoSetsStable = (dayKey, tier) => getOrCreatePrediction('toto', dayKeyToIso(dayKey), () => getTotoSets(dayKey, tier));
+   const waitingNote = () => `<div class="calc-box" style="font-size:11px">${lastLotteryFetchStatus === 'error'
+     ? bt('The latest results could not be loaded, so no new numbers are made. They are made once the results load.', '无法取得最新开奖结果，故暂不生成新号码；取得结果后即会生成。')
+     : bt('Numbers are made once the latest results have loaded.', '取得最新开奖结果后即会生成号码。')}</div>`;
+   const backtestNote = (gameKey, isoDate) => {
+     const e = getLotteryLog(gameKey).find(x => x.isoDate === isoDate);
+     return e && e.backtested ? `<div class="calculated-as-of">${bt('Back-test: worked out afterwards from earlier draws only.', '回测：事后仅依据此前各期推算。')}</div>` : '';
+   };
 
    function renderCorrelationBlock(correlation, drawCount) {
      if (!correlation) return '';
@@ -1237,7 +1255,8 @@ function renderLotteryPredictions(p, _unusedRefreshSeed) {
    factual4DDraws.forEach(draw => {
      const actual4D = draw.winning;
      const tier = drawDateTier(new Date(draw.dayKey.toString().slice(0,4), Number(draw.dayKey.toString().slice(4,6))-1, Number(draw.dayKey.toString().slice(6,8))));
-     const suggested4D = get4DSetsStable(draw.dayKey, tier);
+     const saved4D = getOrCreatePrediction('fourD', dayKeyToIso(draw.dayKey), p);
+     const suggested4D = saved4D || [];
      const prizeBlocks = fourDPrizeBlocks(actual4D);
      const noBlocksNote = bt('(not available yet - the results source is still updating)', '（暂无数据——数据源仍在更新）');
      let startersStr = prizeBlocks.starters.map(n => highlightWithFavourites4D(n, suggested4D, fav4D)).join(', ') || noBlocksNote;
@@ -1252,6 +1271,7 @@ function renderLotteryPredictions(p, _unusedRefreshSeed) {
         </div>
         <div style="font-size:12px;margin-bottom:4px;color:var(--plum)"><strong>${isZh ? '您的优选号码 (与事实数据核对):' : 'Your Suggested Numbers (Verified against actual results):'}</strong></div>
         <div class="prediction-row">${suggested4D.map(n => `<div class="prediction-item ${check4DHit(n, actual4D) === 'direct' ? 'direct-hit' : (check4DHit(n, actual4D) === 'box' ? 'box-hit' : '')}">${n}</div>`).join('')}</div>
+        ${saved4D ? backtestNote('fourD', dayKeyToIso(draw.dayKey)) : waitingNote()}
      </div>`;
    });
 
@@ -1266,12 +1286,10 @@ function renderLotteryPredictions(p, _unusedRefreshSeed) {
      const isoDate = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
      const tier = drawDateTier(d);
      const tierColor = (tierWeight[tier]||0) > 0 ? 'var(--success)' : (tierWeight[tier]||0) < 0 ? 'var(--danger)' : 'var(--muted)';
-     // BUG 5/6 FIX: predictions are now generated ONCE per draw date and persisted forever - no
-     // "refresh" reshuffling. get4DSets is only ever called here as the (one-time) generator function.
-     const suggested = getOrCreatePrediction('fourD', isoDate, () => get4DSets(dayKey, tier));
+     const suggested = getOrCreatePrediction('fourD', isoDate, p);
      const genAt = getPredictionGeneratedAt('fourD', isoDate);
      const genAtLine = genAt ? `<div class="calculated-as-of">${isZh ? `计算于：${genAt.slice(0,10)}` : `Calculated on: ${genAt.slice(0,10)}`}</div>` : '';
-     html4D += `<div class="draw-card"><div><span class="pill">${isZh ? '未来预测' : 'Upcoming Draw'}: ${formatDrawDate(d)}</span><div style="font-size:10px;font-weight:700;color:${tierColor};margin-top:5px">${isZh ? '当日五行' : 'Day Element Tier'}: ${tier}</div></div><div class="prediction-row" style="margin-top:8px">${suggested.map(n => `<div class="prediction-item">${n}</div>`).join('')}</div>${genAtLine}</div>`;
+     html4D += `<div class="draw-card"><div><span class="pill">${isZh ? '未来预测' : 'Upcoming Draw'}: ${formatDrawDate(d)}</span><div style="font-size:10px;font-weight:700;color:${tierColor};margin-top:5px">${isZh ? '当日五行' : 'Day Element Tier'}: ${tier}</div></div>${suggested ? `<div class="prediction-row" style="margin-top:8px">${suggested.map(n => `<div class="prediction-item">${n}</div>`).join('')}</div>` : waitingNote()}${genAtLine}</div>`;
    });
    
    html4D += renderPastDrawsBrowser('fourD', isZh);
@@ -1287,7 +1305,7 @@ function renderLotteryPredictions(p, _unusedRefreshSeed) {
    htmlToto += renderFavouriteInputBlock('toto', favToto, isZh);
    factualTotoDraws.forEach(draw => {
      const tier = drawDateTier(new Date(draw.dayKey.toString().slice(0,4), Number(draw.dayKey.toString().slice(4,6))-1, Number(draw.dayKey.toString().slice(6,8))));
-     const suggestedToto = getTotoSetsStable(draw.dayKey, tier);
+     const suggestedToto = getOrCreatePrediction('toto', dayKeyToIso(draw.dayKey), p) || [];
      let winStr = draw.winning.map(n => highlightWithFavouritesTOTO(n, suggestedToto, favToto, false)).join(', ');
      let addStr = highlightWithFavouritesTOTO(draw.additional, suggestedToto, favToto, true);
      const tierColor = (tierWeight[tier]||0) > 0 ? 'var(--success)' : (tierWeight[tier]||0) < 0 ? 'var(--danger)' : 'var(--muted)';
@@ -1307,6 +1325,7 @@ function renderLotteryPredictions(p, _unusedRefreshSeed) {
           const isEligible = setGroup !== 'none';
           return `<div class="toto-balls">${balls.map(n => `<div class="toto-ball ${isEligible && checkTOTOHit(n, draw) ? 'hit' : ''}">${n}</div>`).join('')}</div>`;
         }).join('')}
+        ${suggestedToto.length ? backtestNote('toto', dayKeyToIso(draw.dayKey)) : waitingNote()}
      </div>`;
    });
 
@@ -1321,11 +1340,10 @@ function renderLotteryPredictions(p, _unusedRefreshSeed) {
      const isoDate = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
      const tier = drawDateTier(d);
      const tierColor = (tierWeight[tier]||0) > 0 ? 'var(--success)' : (tierWeight[tier]||0) < 0 ? 'var(--danger)' : 'var(--muted)';
-     // BUG 5/6 FIX: predictions are now generated ONCE per draw date and persisted forever.
-     const suggested = getOrCreatePrediction('toto', isoDate, () => getTotoSets(dayKey, tier));
+     const suggested = getOrCreatePrediction('toto', isoDate, p);
      const genAt = getPredictionGeneratedAt('toto', isoDate);
      const genAtLine = genAt ? `<div class="calculated-as-of">${isZh ? `计算于：${genAt.slice(0,10)}` : `Calculated on: ${genAt.slice(0,10)}`}</div>` : '';
-     htmlToto += `<div class="draw-card"><div><span class="pill">${isZh ? '未来预测' : 'Upcoming Draw'}: ${formatDrawDate(d)}</span><div style="font-size:10px;font-weight:700;color:${tierColor};margin-top:5px">${isZh ? '当日五行' : 'Day Element Tier'}: ${tier}</div></div><div style="margin-top:8px">${suggested.map(balls => `<div class="toto-balls">${balls.map(n => `<div class="toto-ball">${n}</div>`).join('')}</div>`).join('')}</div>${genAtLine}</div>`;
+     htmlToto += `<div class="draw-card"><div><span class="pill">${isZh ? '未来预测' : 'Upcoming Draw'}: ${formatDrawDate(d)}</span><div style="font-size:10px;font-weight:700;color:${tierColor};margin-top:5px">${isZh ? '当日五行' : 'Day Element Tier'}: ${tier}</div></div><div style="margin-top:8px">${suggested ? suggested.map(balls => `<div class="toto-balls">${balls.map(n => `<div class="toto-ball">${n}</div>`).join('')}</div>`).join('') : waitingNote()}</div>${genAtLine}</div>`;
    });
    
    htmlToto += renderPastDrawsBrowser('toto', isZh);
