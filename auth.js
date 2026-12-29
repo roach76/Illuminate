@@ -14,8 +14,9 @@ function changeAccountDetails(newEmail, newPassword, currentPassword) {
     if (email !== oldEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: ['Enter a valid email address.', '请输入有效的电子邮箱。'] };
     if (newPassword && newPassword.length < 6) return { error: ['The new password needs at least 6 characters.', '新密码至少需要6个字符。'] };
     if (email === oldEmail && !newPassword) return { error: ['Enter a new email or a new password.', '请输入新的电子邮箱或新密码。'] };
-    // Never overwrite another account saved on this device.
-    if (email !== oldEmail && state.users[email]) return { error: ['Another account on this device already uses that email.', '此设备上已有其他账户使用该电子邮箱。'] };
+    // Never overwrite another account that holds anything. One created and never filled in may be replaced.
+    const taken = email !== oldEmail ? state.users[email] : null;
+    if (taken && (taken.profile || taken.partner || taken.businessPartner || taken.children?.length || taken.people?.length)) return { error: ['Another account on this device already uses that email.', '此设备上已有其他账户使用该电子邮箱。'] };
 
     const before = { email: account.email, name: account.name, password: account.password };
     if (newPassword) account.password = newPassword;
@@ -28,7 +29,7 @@ function changeAccountDetails(newEmail, newPassword, currentPassword) {
     }
     if (saveState() === false) { // storage full: put everything back rather than leave a half-made change
         Object.assign(account, before);
-        delete state.users[email];
+        if (taken) state.users[email] = taken; else delete state.users[email];
         state.users[oldEmail] = account;
         state.active = oldEmail;
         return { error: ['This device could not save the change. Nothing was altered.', '此设备无法保存更改，账户保持原样。'] };
