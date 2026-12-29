@@ -76,6 +76,7 @@
     <div class="eyebrow" id="txtFoundation">Your foundation</div>
     <h1 id="txtStoryBegin" style="font:500 41px/1.05 Georgia,serif;margin:10px 0 15px">When did your story begin?</h1>
     <p class="sub" id="txtGregorianNote">Enter your Gregorian birth details to derive your Lunar and BaZi profiles.</p>
+    <button type="button" class="linkbtn" id="btnIntakeSignOut" hidden>Not you? Sign out</button>
     <button type="button" class="linkbtn" id="btnIntakeRestore">Have a backup file? Restore it instead</button>
     <input type="file" id="intakeRestoreFile" accept="application/json,.json" autocomplete="off" hidden>
     <div id="intakeRestoreMessage" class="error" role="status"></div>
@@ -92,7 +93,7 @@
     <label class="field"><span id="lblCountryLookup">Birth Country *</span>
         <select id="birthCountrySelect" class="countrySelect" data-target="birth" required autocomplete="off"><option value="">-- Select Country --</option></select>
     </label>
-    <label class="field" id="birthCityWrap" style="display:none"><span>This country has multiple time zones - select the closest city</span>
+    <label class="field" id="birthCityWrap" style="display:none"><span>Select the state, province or region of birth</span>
       <select id="birthCitySelect" class="citySelect" data-target="birth" autocomplete="off"><option value="">-- Select City/Region --</option></select>
     </label>
     <input type="hidden" id="birthLongitude" value="103.8198" autocomplete="off">
@@ -284,7 +285,7 @@
     <label class="field"><span id="lblPartnerCountryLookup">Birth Country *</span>
         <select id="partnerCountrySelect" class="countrySelect" data-target="partner" required autocomplete="off"><option value="">-- Select Country --</option></select>
     </label>
-    <label class="field" id="partnerCityWrap" style="display:none"><span>This country has multiple time zones - select the closest city</span>
+    <label class="field" id="partnerCityWrap" style="display:none"><span>Select the state, province or region of birth</span>
       <select id="partnerCitySelect" class="citySelect" data-target="partner" autocomplete="off"><option value="">-- Select City/Region --</option></select>
     </label>
     <input type="hidden" id="partnerLongitude" value="103.8198" autocomplete="off">
@@ -315,7 +316,7 @@
     <label class="field"><span id="lblBizCountryLookup">Birth Country *</span>
         <select id="bizCountrySelect" class="countrySelect" data-target="biz" required autocomplete="off"><option value="">-- Select Country --</option></select>
     </label>
-    <label class="field" id="bizCityWrap" style="display:none"><span>This country has multiple time zones - select the closest city</span>
+    <label class="field" id="bizCityWrap" style="display:none"><span>Select the state, province or region of birth</span>
       <select id="bizCitySelect" class="citySelect" data-target="biz" autocomplete="off"><option value="">-- Select City/Region --</option></select>
     </label>
     <input type="hidden" id="bizLongitude" value="103.8198" autocomplete="off">
@@ -341,7 +342,7 @@
       <label class="field"><span id="lblBiz2CountryLookup">Birth Country *</span>
           <select id="biz2CountrySelect" class="countrySelect" data-target="biz2" required autocomplete="off"><option value="">-- Select Country --</option></select>
       </label>
-    <label class="field" id="biz2CityWrap" style="display:none"><span>This country has multiple time zones - select the closest city</span>
+    <label class="field" id="biz2CityWrap" style="display:none"><span>Select the state, province or region of birth</span>
       <select id="biz2CitySelect" class="citySelect" data-target="biz2" autocomplete="off"><option value="">-- Select City/Region --</option></select>
     </label>
       <input type="hidden" id="biz2Longitude" value="103.8198" autocomplete="off">
@@ -411,6 +412,7 @@
       <p class="note" id="txtManageProfilesNote">Jump straight to editing any profile from here.</p>
       <div id="manageProfilesList"></div>
     </div>
+    <p class="note" id="txtGeoCredit">Birth region data: GeoNames (geonames.org), CC BY 4.0.</p>
     <!-- REMOVED (reported: "household occupants should not be fixed. it should be flexible and framed
          as add profile... incorporate the household occupants into the add person option under people
          instead and remove the household occupants section"): the standalone, fixed "Household
@@ -465,7 +467,7 @@
       <label class="field"><span id="lblChildCountryLookup">Birth Country *</span>
           <select id="childCountrySelect" class="countrySelect" data-target="child" required autocomplete="off"><option value="">-- Select Country --</option></select>
       </label>
-    <label class="field" id="childCityWrap" style="display:none"><span>This country has multiple time zones - select the closest city</span>
+    <label class="field" id="childCityWrap" style="display:none"><span>Select the state, province or region of birth</span>
       <select id="childCitySelect" class="citySelect" data-target="child" autocomplete="off"><option value="">-- Select City/Region --</option></select>
     </label>
       <input type="hidden" id="childLongitude" value="103.8198" autocomplete="off">

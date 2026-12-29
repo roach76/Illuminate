@@ -113,7 +113,15 @@ async function restoreFromFile(input, message) {
     location.reload();
 }
 
+// A new account with no profile has no navigation bar; without this it could never be left.
+function leaveIntake() {
+    state.active = null;
+    saveState();
+    if (typeof go === 'function') go('welcome');
+}
+
 function initBackupListeners() {
+    if ($('#btnIntakeSignOut')) $('#btnIntakeSignOut').addEventListener('click', leaveIntake);
     if ($('#btnDownloadBackup')) $('#btnDownloadBackup').addEventListener('click', downloadBackup);
     [['#btnRestoreBackup', '#restoreFile', '#backupMessage'], ['#btnIntakeRestore', '#intakeRestoreFile', '#intakeRestoreMessage']].forEach(([button, input, message]) => {
         if (!$(button) || !$(input)) return;

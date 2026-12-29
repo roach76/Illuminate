@@ -1,6 +1,31 @@
 # Illuminate — Update Notes & Instructions
 
-_Last updated: 2026-12-29 (fixes from the full review: calendar accuracy, safety, backup). **Requested:** "verify all deeply and fix all the currently identified issues. highlight new issues from the verification"._
+_Last updated: 2026-12-29 (remaining review items and complete birth regions). **Requested:** "fix all", then "also for country of birth, those countries with sub regions have incomplete subregions"._
+
+- **Birth regions.** The lists held a few cities per time zone. Countries with more than one time now list every state,
+  province or territory (United States, Canada, Russia, Australia, Indonesia, Mexico, Brazil, and newly Chile,
+  Mongolia, New Zealand, Portugal, Spain), with the coordinates of the region's most populous city; a region split
+  between two offsets appears once for each. Source: GeoNames (CC BY 4.0, credited on the Account page), offsets from
+  IANA zones. Places saved under the old names still select the matching region.
+- **Time zone 0** (for example the United Kingdom) was silently treated as +8. Fixed.
+- **Singapore and Peninsular Malaysia** births now follow the IANA clock history: +7:00 from 1905, +7:20 from 1933,
+  +7:30 from September 1941, +9:00 in the occupation (16 February 1942 to 11 September 1945), +7:30 until 1981.
+- **Bone Weight** takes year, month and day from the lunar date (the traditional method), so the year weight of births
+  between Chinese New Year and Li Chun changes.
+- **Solar terms** now use VSOP87 with delta T. All 2,388 month-start terms of 1901-2099 fall on the Hong Kong
+  Observatory's dates (allowing for Beijing time, +7:45:40, in its 1914-1928 tables).
+- **A new account can leave the first screen** with "Not you? Sign out".
+- **Chinese mode:** remaining labels, placeholders, countries and regions are translated, and switching back to
+  English restores them. Names, initials and chart abbreviations stay as they are.
+
+**Verified.** Full suite 2763 checks, 0 failed. In Chrome: region chosen, saved and reopened; Chinese-mode sweep of
+every screen; sign-in, backup and restore, and PDF export with no page errors.
+
+**Known and not changed.** Summer (daylight saving) time and other countries' past clock changes are not applied to
+birth times outside Singapore/Malaysia. China keeps one entry (+8). Some Chinese region names are only partly
+translated. This replaces the matching "known" items in the entry below.
+
+_Earlier update, 2026-12-29 (fixes from the full review: calendar accuracy, safety, backup). **Requested:** "verify all deeply and fix all the currently identified issues. highlight new issues from the verification"._
 
 **Calendar calculations (some readings change).**
 - Lunar month and day came from an approximation that was often wrong (about 1 date in 5 since 1930, most dates before 1930).

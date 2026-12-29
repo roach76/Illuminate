@@ -860,44 +860,78 @@ function rateBranchOnly(branchIdx, dmStemIdx, dayBranchIdx) {
   return { score, tierEN: tier.en, tierZH: tier.zh, tierColor: tier.color, tierAbbr: tier.abbr, tierAbbrZh: tier.abbrZh };
 }
 
-// Singapore/Malaysia observed GMT+7:30 ("Singapore Standard Time"/Malayan Time) prior to 1 Jan 1982,
-// not today's GMT+8:00. If the person entered the modern default (tz=8) for an SG/Malaysia birth
-// before that date, correct it automatically for true-solar-time accuracy.
+// Singapore and Peninsular Malaysia have not always been on GMT+8. If the person entered the modern default
+// (tz=8) for a birth there before 1982, the offset in force on that date is used instead. Source: the IANA time
+// zone database, zone Asia/Singapore (Asia/Kuala_Lumpur is a link to it): +7:00 from June 1905, +7:20 from 1933,
+// +7:30 from September 1941, +9:00 (Japanese occupation) 16 February 1942 to 11 September 1945, +7:30 again,
+// and +8:00 from 1982. Sabah and Sarawak kept different times and are not corrected.
+const SINGAPORE_OFFSETS = [[19820101, 8], [19450912, 7.5], [19420216, 9], [19410901, 7.5], [19330101, 22 / 3], [19050601, 7]];
 function resolveHistoricalTz(yy, mm, dd, enteredTz, location) {
-  const beforeCutoff = (yy < 1982);
-  const isSGDefault = (Number(enteredTz) === 8);
+  const tz = Number(enteredTz);
   const isSGish = !location || /singapore|malaysia|kuala|johor|s'pore/i.test(location);
-  if (beforeCutoff && isSGDefault && isSGish) return 7.5;
-  return Number(enteredTz);
+  if (tz !== 8 || !isSGish || /sabah|sarawak|kuching|kinabalu/i.test(location || '')) return tz;
+  const date = Number(yy) * 10000 + Number(mm) * 100 + Number(dd);
+  const period = SINGAPORE_OFFSETS.find(p => date >= p[0]);
+  return period ? period[1] : tz;
+}
+
+// A blank or missing number falls back to the default; zero is a real value (GMT+0, the Greenwich meridian).
+function numberOr(value, fallback) {
+  return value === '' || value === null || value === undefined || !Number.isFinite(Number(value)) ? fallback : Number(value);
 }
 
 // ============================================================
 // PRECISION FIX: replaces multi-year AVERAGED solar term dates with a real astronomical calculation
-// of the Sun's apparent ecliptic longitude (Meeus low-precision solar position, accurate to ~0.01°),
+// of the Sun's apparent ecliptic longitude (VSOP87, below; solar terms come out to well within a minute),
 // root-found against each term's exact target longitude for the SPECIFIC birth year. This is what
 // actually fixes Da Yun / QMDJ / BaZi boundary precision - averaged tables can be off by up to ~1-2
 // days for any given year, which is large enough to flip a Da Yun start age or a Ju Shu lookup.
 // ============================================================
 function toJulianDay(utcMs) { return utcMs / 86400000 + 2440587.5; }
+// Earth's heliocentric longitude from VSOP87 (Bretagnon & Francou 1988, version D: ecliptic and equinox of
+// date), taken from the authors' file VSOP87D.ear at ftp.imcce.fr, keeping the terms of 1e-7 radian and more.
+// One row per power of t (Julian millennia from J2000); each term is amplitude * cos(phase + frequency * t).
+const VSOP87_EARTH_L = [
+  [[1.7534704567,0,0],[0.03341656456,4.6692568042,6283.07585],[0.00034894275,4.6261024176,12566.1517],[0.00003417571,2.8288657961,3.523118349],[0.00003497056,2.7441180097,5753.3848849],[0.00003135896,3.6276704176,77713.771468],[0.00002676218,4.418083514,7860.4193924],[0.00002342687,6.1351623763,3930.2096962],[0.00001273166,2.0370965577,529.69096509],[0.00001324292,0.74246356352,11506.76977],[0.00000901855,2.0450544351,26.2983198],[0.00001199167,1.1096294432,1577.3435424],[0.00000857223,3.5084915696,398.14900341],[0.00000779786,1.1788265211,5223.6939198],[0.0000099025,5.2326812959,5884.9268466],[0.00000753141,2.5333905382,5507.5532387],[0.00000505264,4.5829256305,18849.22755],[0.00000492379,4.2050663986,775.52261132],[0.00000356655,2.9195411687,0.0673103028],[0.00000284125,1.8986903419,796.29800682],[0.0000024281,0.34481140906,5486.7778432],[0.00000317087,5.8490195222,11790.629089],[0.00000271039,0.31488607649,10977.078805],[0.0000020616,4.8064660606,2544.3144199],[0.00000205385,1.8694781369,5573.1428014],[0.00000202261,2.4576779546,6069.7767546],[0.00000126184,1.0830263021,20.775395492],[0.00000155516,0.83306073807,213.29909544],[0.00000115132,0.64544911683,0.9803210682],[0.00000102851,0.63599846727,4694.0029547],[0.00000101724,4.2667982136,7.1135470008],[9.9206e-7,6.2099294026,2146.1654165],[0.00000132212,3.4111827556,2942.4634233],[9.7607e-7,0.6810127227,155.42039943],[8.5128e-7,1.2987074302,6275.962303],[7.4651e-7,1.7550891616,5088.6288398],[0.00000101895,0.97569221824,15720.838785],[8.4711e-7,3.6708009302,71430.695618],[7.3547e-7,4.6792656548,801.82093112],[7.3874e-7,3.5031944317,3154.6870849],[7.8756e-7,3.0369831314,12036.460735],[7.9637e-7,1.807913307,17260.154655],[8.5803e-7,5.9832263126,161000.68574],[5.6963e-7,2.7843039804,6286.5989683],[6.1148e-7,1.8183981102,7084.8967811],[6.9627e-7,0.83297596966,9437.7629349],[5.6116e-7,4.3869488078,14143.495242],[6.2449e-7,3.9776388059,8827.3902699],[5.1145e-7,0.28306864501,5856.4776591],[5.5577e-7,3.4700600906,6279.5527316],[4.1036e-7,5.368173514,8429.2412665],[5.1605e-7,1.3328274698,1748.0164131],[5.1992e-7,0.18914945834,12139.553509],[4.9e-7,0.48735065033,1194.4470102],[3.92e-7,6.1683299502,10447.38784],[3.5566e-7,1.7759731469,6812.7668151],[3.677e-7,6.0413385935,10213.285546],[3.6596e-7,2.5695523863,1059.3819302],[3.3291e-7,0.59309499459,17789.84562],[3.5954e-7,1.708761119,2352.8661538],[4.0938e-7,2.3985088171,19651.048481],[3.0047e-7,2.7397512393,1349.8674097],[3.0412e-7,0.44294464135,83996.847318],[2.3663e-7,0.48473567763,8031.0922631],[2.3574e-7,2.0652772005,3340.6124267],[2.1089e-7,4.148254641,951.71840625],[2.4738e-7,0.21484762138,3.5904286518],[2.5352e-7,3.164709534,4690.4798364],[2.282e-7,5.2219788803,4705.7323075],[2.1419e-7,1.4256373552,16730.46369],[2.1891e-7,5.5559430256,553.56940284],[1.7481e-7,4.5605290036,135.06508004],[1.9925e-7,5.2220847127,12168.002697],[1.986e-7,5.7747016765,6309.3741698],[2.03e-7,0.37133792946,283.85931887],[1.4421e-7,4.1931533255,242.72860397],[1.6225e-7,5.9883772256,11769.853693],[1.5077e-7,4.1956718107,6256.7775302],[1.9124e-7,3.8221999695,23581.258177],[1.8888e-7,5.3862688097,149854.40013],[1.4346e-7,3.7235508442,38.027672636],[1.7898e-7,2.2149073565,13367.972631],[1.2054e-7,2.6222958835,955.59974161],[1.1287e-7,0.17739328092,4164.3119896],[1.3971e-7,4.4013814,6681.2248534],[1.3621e-7,1.8893447141,7632.9432597],[1.2503e-7,1.1305241221,5.5229243074],[1.0498e-7,5.3590951867,1592.5960136],[1.0327e-7,6.1998256613,6438.4962494],[1.2003e-7,1.003514567,632.78373931],[1.0827e-7,0.32734520222,103.09277422],[1.0005e-7,6.0291496328,5746.2713379],[1.0523e-7,0.93871805506,11926.254414]],
+  [[6283.3196675,0,0],[0.00206058863,2.6782345558,6283.07585],[0.0000430343,2.6351265041,12566.1517],[0.00000425264,1.5904698073,3.523118349],[0.00000108977,2.9661800199,1577.3435424],[9.3478e-7,2.5921283537,18849.22755],[0.00000119261,5.795574878,26.2983198],[7.2122e-7,1.138461582,529.69096509],[6.7768e-7,1.8747230479,398.14900341],[6.7327e-7,4.4091823517,5507.5532387],[5.9027e-7,2.8879703846,5223.6939198],[5.5976e-7,2.1747168026,155.42039943],[4.5407e-7,0.39803079805,796.29800682],[3.6369e-7,0.46624739835,775.52261132],[2.8958e-7,2.6470738388,7.1135470008],[1.9097e-7,1.8462833258,5486.7778432],[2.0844e-7,5.3413827515,0.9803210682],[1.8508e-7,4.9685512458,213.29909544],[1.6233e-7,0.03216483047,2544.3144199],[1.7293e-7,2.9911686495,6275.962303],[1.5832e-7,1.4304928533,2146.1654165],[1.4615e-7,1.2053236632,10977.078805],[1.1877e-7,3.2580481561,5088.6288398],[1.1514e-7,2.0750241815,4694.0029547],[1.2461e-7,2.8343228551,1748.0164131],[1.1808e-7,5.2737979048,1194.4470102],[1.0641e-7,0.76614199202,553.56940284]],
+  [[0.0005291887,0,0],[0.00008719837,1.0720966524,6283.07585],[0.00000309125,0.86728818832,12566.1517],[2.7339e-7,0.05297871691,3.523118349],[1.6334e-7,5.1882669104,26.2983198],[1.5752e-7,3.6845788943,155.42039943]],
+  [[0.00000289226,5.8438419872,6283.07585],[3.4955e-7,0,0],[1.6819e-7,5.4876691235,12566.1517]],
+  [[0.00000114084,3.1415926536,0]]
+];
+
+// Seconds by which Terrestrial Time (which the theory uses) runs ahead of clock time (UT), from Espenak &
+// Meeus, "Five Millennium Canon of Solar Eclipses" (NASA), polynomial expressions for delta T.
+function deltaTSeconds(year) {
+  const poly = (t, c) => c.reduce((sum, k, i) => sum + k * Math.pow(t, i), 0);
+  if (year >= 1860 && year < 1900) return poly(year - 1860, [7.62, 0.5737, -0.251754, 0.01680668, -0.0004473624, 1 / 233174]);
+  if (year >= 1900 && year < 1920) return poly(year - 1900, [-2.79, 1.494119, -0.0598939, 0.0061966, -0.000197]);
+  if (year >= 1920 && year < 1941) return poly(year - 1920, [21.20, 0.84493, -0.076100, 0.0020936]);
+  if (year >= 1941 && year < 1961) return poly(year - 1950, [29.07, 0.407, -1 / 233, 1 / 2547]);
+  if (year >= 1961 && year < 1986) return poly(year - 1975, [45.45, 1.067, -1 / 260, -1 / 718]);
+  if (year >= 1986 && year < 2005) return poly(year - 2000, [63.86, 0.3345, -0.060374, 0.0017275, 0.000651814, 0.00002373599]);
+  if (year >= 2005 && year < 2050) return poly(year - 2000, [62.92, 0.32217, 0.005589]);
+  const u = (year - 1820) / 100;
+  if (year >= 2050 && year < 2150) return -20 + 32 * u * u - 0.5628 * (2150 - year);
+  return -20 + 32 * u * u;
+}
+
+// The Sun's apparent ecliptic longitude: the Earth's longitude turned half a circle, then the FK5, nutation and
+// aberration corrections (Meeus, "Astronomical Algorithms", ch.22 and ch.25). `jd` is in clock time (UT).
 function sunApparentLongitudeDeg(jd) {
-  const T = (jd - 2451545.0) / 36525;
-  const L0 = mod(280.46646 + 36000.76983 * T + 0.0003032 * T * T, 360);
-  const Mdeg = mod(357.52911 + 35999.05029 * T - 0.0001537 * T * T, 360);
-  const M = Mdeg * Math.PI / 180;
-  const C = (1.914602 - 0.004817 * T - 0.000014 * T * T) * Math.sin(M)
-          + (0.019993 - 0.000101 * T) * Math.sin(2 * M)
-          + 0.000289 * Math.sin(3 * M);
-  const trueLong = L0 + C;
-  const omega = (125.04 - 1934.136 * T) * Math.PI / 180;
-  // Perturbations by Venus, Jupiter and the Moon plus one long-period term (Meeus, "Astronomical Formulae for
-  // Calculators", ch.18; its T is counted from 1900 January 0.5). Without them the solar-term instants ran up
-  // to 10 minutes early against the Hong Kong Observatory's.
-  const T1 = (jd - 2415020.0) / 36525, rad = Math.PI / 180;
-  const planets = 0.00134 * Math.cos((153.23 + 22518.7541 * T1) * rad) + 0.00154 * Math.cos((216.57 + 45037.5082 * T1) * rad)
-    + 0.00200 * Math.cos((312.69 + 32964.3577 * T1) * rad) + 0.00179 * Math.sin((350.74 + 445267.1142 * T1 - 0.00144 * T1 * T1) * rad)
-    + 0.00178 * Math.sin((231.19 + 20.20 * T1) * rad);
-  const apparentLong = trueLong + planets - 0.00569 - 0.00478 * Math.sin(omega);
-  return mod(apparentLong, 360);
+  const jde = jd + deltaTSeconds(2000 + (jd - 2451545.0) / 365.25) / 86400;
+  const t = (jde - 2451545.0) / 365250, T = t * 10, rad = Math.PI / 180;
+  let L = 0, power = 1;
+  for (const terms of VSOP87_EARTH_L) {
+    let sum = 0;
+    for (const [amplitude, phase, frequency] of terms) sum += amplitude * Math.cos(phase + frequency * t);
+    L += sum * power;
+    power *= t;
+  }
+  const node = (125.04452 - 1934.136261 * T) * rad, sunLong = (280.4665 + 36000.7698 * T) * rad, moonLong = (218.3165 + 481267.8813 * T) * rad;
+  const nutation = -17.20 * Math.sin(node) - 1.32 * Math.sin(2 * sunLong) - 0.23 * Math.sin(2 * moonLong) + 0.21 * Math.sin(2 * node);
+  const anomaly = (357.52911 + 35999.05029 * T) * rad;
+  const distance = 1.00014 - 0.01671 * Math.cos(anomaly) - 0.00014 * Math.cos(2 * anomaly); // astronomical units
+  return mod(L / rad + 180 + (-0.09033 + nutation - 20.4898 / distance) / 3600, 360);
 }
 // Root-find the UTC instant nearest `approxUtcMs` where the Sun's longitude equals targetDeg.
 function findSolarLongitudeCrossing(approxUtcMs, targetDeg) {
@@ -2021,9 +2055,9 @@ function getProfileData(customProfile = null) {
   const [yy, mm, dd] = (p.birthdate || '1990-01-01').split('-').map(Number);
   const timeParts = (p.birthtime || '12:00').split(':');
   const hh = Number(timeParts[0]); const min = Number(timeParts[1]);
-  const lon = Number(p.birthLongitude) || 103.8;
-  // BUG (Da Yun/QMDJ) FIX: auto-correct for Singapore/Malaysia's pre-1982 GMT+7:30 offset
-  const tzOff = resolveHistoricalTz(yy, mm, dd, Number(p.birthTimezone) || 8, p.birthLocation);
+  const lon = numberOr(p.birthLongitude, 103.8);
+  // BUG (Da Yun/QMDJ) FIX: auto-correct for Singapore/Malaysia's pre-1982 offsets
+  const tzOff = resolveHistoricalTz(yy, mm, dd, numberOr(p.birthTimezone, 8), p.birthLocation);
 
   const bazi = getBaZiPillars(yy, mm, dd, hh, min, lon, tzOff);
   const isMale = p.gender === 'male'; const isYangYear = (bazi.yearStemIdx % 2) === 0;
@@ -2812,19 +2846,19 @@ function approximateLunarMonthDay(yy, mm, dd) {
 }
 
 function calculateBoneWeight(yy, mm, dd, hh, min, bazi) {
-  // BUG FIX: the Lunar Year weight lookup previously used mod(yy-4,60) with the RAW calendar year,
-  // while the displayed Year Stem-Branch used the Li Chun-corrected year (bazi.yearForPillar) - for
-  // anyone born between 1 Jan and Li Chun (~4 Feb), this silently pulled the WRONG year's weight
-  // while showing the correct-looking Stem-Branch text next to it. Both now use the exact same
-  // Li Chun-corrected year, so the displayed Stem-Branch and the weight used always agree.
+  // Cheng Gu (称骨) is reckoned wholly on the lunar calendar: the year, month and day weights all come from the
+  // lunar date, so the year changes at Chinese New Year, not at Li Chun as the BaZi Year Pillar does. The
+  // Stem-Branch shown beside the weight is that same lunar year.
   // ALSO FIX: per the traditional rule, a birth time in the 23:00-23:59 "late Zi" window counts
   // toward the FOLLOWING lunar day for weight purposes - previously not applied.
   const lateZi = hh === 23;
   const weightDate = lateZi ? new Date(Date.UTC(yy, mm - 1, dd + 1)) : new Date(Date.UTC(yy, mm - 1, dd));
   const wYY = weightDate.getUTCFullYear(), wMM = weightDate.getUTCMonth() + 1, wDD = weightDate.getUTCDate();
   const { lunarMonth, lunarDay } = approximateLunarMonthDay(wYY, wMM, wDD);
-  const jiaziIdx = mod(bazi.yearForPillar - 4, 60);
-  const lunarYearStemBranch = `${stemCN[bazi.yearStemIdx]}${branchCN[bazi.yearBranchIdx]}`;
+  const lunarDate = getLunarDate(wYY, wMM, wDD);
+  const lunarYear = lunarDate.outOfRange ? bazi.yearForPillar : lunarDate.year;
+  const jiaziIdx = mod(lunarYear - 4, 60);
+  const lunarYearStemBranch = `${stemCN[mod(lunarYear - 4, 10)]}${branchCN[mod(lunarYear - 4, 12)]}`;
   const yearW = BONE_YEAR_WEIGHTS[jiaziIdx];
   const monthW = BONE_MONTH_WEIGHTS[lunarMonth - 1];
   const dayW = BONE_DAY_WEIGHTS[lunarDay - 1];

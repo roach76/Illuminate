@@ -1906,15 +1906,23 @@ function zhTerms() {
   stems.forEach((s, i) => zhTermPairs.push([new RegExp(`(?<![A-Za-z])${s.split(' · ')[0]}(?= ·| [鼠牛虎兔龙蛇马羊猴鸡狗猪]])`, 'g'), stemCN[i]]));
   return zhTermPairs;
 }
-// Translates a piece of text only when it is Chinese text with terms in it, or nothing but terms, so that
-// English passages, headings and people's names are left as they are.
+// Translates a piece of screen text. A whole label listed in ZH_UI_PHRASES is replaced outright; otherwise terms
+// are replaced only in Chinese text, or where the text is nothing but terms, so that English passages and
+// people's names are left as they are.
 function zhTermText(text, names) {
   if (!/[A-Za-z]{2}/.test(text)) return text;
+  const trimmed = text.trim().replace(/\s+/g, ' '), icon = trimmed.startsWith('🔍 ') ? '🔍 ' : '';
+  const label = trimmed.slice(icon.length);
+  const pattern = ZH_UI_PATTERNS.find(([re]) => re.test(label));
+  const whole = ZH_UI_PHRASES[label] || (pattern && label.replace(pattern[0], pattern[1]));
+  if (whole && !(names || []).includes(trimmed)) return text.replace(text.trim(), () => icon + whole);
   const kept = [];
   let out = text;
   (names || []).forEach(n => { out = out.split(n).join(`\u0000${kept.push(n) - 1}\u0000`); });
+  Object.keys(ZH_UI_SENTENCES).forEach(k => { out = out.split(k).join(ZH_UI_SENTENCES[k]); });
   zhTerms().forEach(([re, zh]) => { out = out.replace(re, zh); });
-  if (!/[\u4e00-\u9fff]/.test(text) && /[A-Za-z]{2}/.test(out.replace(/\u0000\d+\u0000/g, 'x'))) return text;
+  // Chinese characters or Chinese punctuation in the original mark it as Chinese text.
+  if (!/[\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]/.test(text) && /[A-Za-z]{2}/.test(out.replace(/\u0000\d+\u0000/g, 'x'))) return text;
   return out.replace(/\u0000(\d+)\u0000/g, (m, i) => kept[i]);
 }
 function accountPersonNames() {
@@ -1923,6 +1931,15 @@ function accountPersonNames() {
   const all = [u.profile, u.partner, u.businessPartner, ...(u.additionalBizPartners || []), ...(u.children || []), ...(u.people || [])];
   return [...new Set(all.filter(Boolean).flatMap(p => [p.englishFirstName, p.englishLastName]).filter(Boolean))].sort((a, b) => b.length - a.length);
 }
+// What each translated text node or placeholder said before, so that switching back to English restores it.
+const termOriginals = new Map();
+function translateValue(node, key, names) {
+  const current = key === 'nodeValue' ? node.nodeValue : node.placeholder;
+  const next = zhTermText(current, names);
+  if (next === current) return;
+  termOriginals.set(node, { key, original: current, translated: next });
+  node[key] = next;
+}
 function localizeTerms(root) {
   if (lang !== 'zh' || !root) return;
   const names = accountPersonNames();
@@ -1930,15 +1947,24 @@ function localizeTerms(root) {
   if (root.nodeType === 3) nodes.push(root);
   else { const walker = document.createTreeWalker(root, 4 /* text nodes */); let n; while ((n = walker.nextNode())) nodes.push(n); }
   nodes.forEach(n => {
-    if (n.parentElement && n.parentElement.closest('script, style, option, textarea')) return;
-    const next = zhTermText(n.nodeValue, names);
-    if (next !== n.nodeValue) n.nodeValue = next;
+    const parent = n.parentElement;
+    if (parent && parent.closest('script, style, textarea')) return;
+    // An option without a value attribute submits its own text, so that text must stay as it is.
+    if (parent && parent.tagName === 'OPTION' && !parent.hasAttribute('value')) return;
+    translateValue(n, 'nodeValue', names);
   });
+  if (root.querySelectorAll) root.querySelectorAll('[placeholder]').forEach(el => translateValue(el, 'placeholder', names));
+}
+function applyTermLanguage() {
+  if (lang === 'zh') return localizeTerms(document.body);
+  termOriginals.forEach(({ key, original, translated }, node) => { if (node[key] === translated) node[key] = original; });
+  termOriginals.clear();
 }
 function watchForEnglishTerms() {
   if (typeof MutationObserver === 'undefined' || !document.body) return;
   new MutationObserver(changes => {
     if (lang !== 'zh') return;
+    termOriginals.forEach((value, node) => { if (!node.isConnected) termOriginals.delete(node); });
     changes.forEach(c => c.addedNodes.forEach(node => { if (node.nodeType === 1 || node.nodeType === 3) localizeTerms(node); }));
   }).observe(document.body, { childList: true, subtree: true });
 }
@@ -4321,7 +4347,9 @@ function matchPersonLocationToCountry(person) {
   const loc = (person.birthLocation || '').trim();
   if (loc && COUNTRY_LONGITUDE_TIMEZONE[loc]) return { country: loc, cityIdx: '' };
   for (const [country, cities] of Object.entries(MULTI_TIMEZONE_COUNTRY_CITIES)) {
-    const idx = cities.findIndex(c => loc === `${c.city}, ${country}` || loc === c.city);
+    const saved = loc.endsWith(`, ${country}`) ? loc.slice(0, -country.length - 2) : loc;
+    const name = LEGACY_CITY_NAMES[saved] || saved;
+    const idx = cities.findIndex(c => c.city === name);
     if (idx !== -1) return { country, cityIdx: String(idx) };
   }
   return { country: '', cityIdx: '' };
@@ -4353,7 +4381,7 @@ function renderPersonFieldsForm(person, formIdPrefix) {
       <label class="field" style="margin:0;flex:1;min-width:130px"><span style="font-size:11px">${bt('Birth Date *','出生日期 *')}</span><input type="date" id="${formIdPrefix}-d" value="${v('birthdate')}" min="1920-01-01" max="${new Date().toISOString().slice(0,10)}" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px" autocomplete="off"></label>
       <label class="field" style="margin:0;flex:1;min-width:100px"><span style="font-size:11px">${bt('Birth Time','出生时间')}</span><input type="time" id="${formIdPrefix}-t" value="${v('birthtime')}" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px" autocomplete="off"></label>
       <label class="field" style="margin:0;flex:1;min-width:110px"><span style="font-size:11px">${bt('Birth Country *','出生国家 *')}</span><select id="${formIdPrefix}CountrySelect" class="countrySelect" data-target="${formIdPrefix}" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px" autocomplete="off"><option value="">${bt('-- Select Country --','-- 请选择国家 --')}</option>${renderCountryOptionsHTML(matchedCountry)}</select></label>
-      <label class="field" id="${formIdPrefix}CityWrap" style="margin:0;flex:1;min-width:130px;${hasCities ? '' : 'display:none'}"><span style="font-size:11px">${bt('City/Region','城市／地区')}</span><select id="${formIdPrefix}CitySelect" class="citySelect" data-target="${formIdPrefix}" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px" autocomplete="off"><option value="">${bt('-- Select City/Region --','-- 请选择城市／地区 --')}</option>${renderCityOptionsHTML(matchedCountry, matchedCityIdx)}</select></label>
+      <label class="field" id="${formIdPrefix}CityWrap" style="margin:0;flex:1;min-width:130px;${hasCities ? '' : 'display:none'}"><span style="font-size:11px">${bt('State / Region','州／省／地区')}</span><select id="${formIdPrefix}CitySelect" class="citySelect" data-target="${formIdPrefix}" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px" autocomplete="off"><option value="">${bt('-- Select City/Region --','-- 请选择城市／地区 --')}</option>${renderCityOptionsHTML(matchedCountry, matchedCityIdx)}</select></label>
       <input type="hidden" id="${formIdPrefix}Location" value="${v('birthLocation') || 'Singapore'}" autocomplete="off">
       <input type="hidden" id="${formIdPrefix}Longitude" value="${v('birthLongitude') || '103.8198'}" autocomplete="off">
       <input type="hidden" id="${formIdPrefix}Timezone" value="${v('birthTimezone') || '8'}" autocomplete="off">
@@ -10036,6 +10064,7 @@ function go(viewId) {
   });
 
   if (u && !u.profile && viewId !== 'intake') return go('intake');
+  if (viewId === 'intake' && $('#btnIntakeSignOut')) $('#btnIntakeSignOut').hidden = !u || !!u.profile;
   if (['home','chart','partnerView','bizView'].includes(viewId) && u?.profile) renderAllViews();
   if (viewId === 'childrenTab' && u?.profile) renderChildrenTab();
   if (viewId === 'hourlyTab' && u?.profile) renderHourlyTab();
@@ -10057,7 +10086,7 @@ function renderAllViews() {
   if ($('#avatar')) $('#avatar').textContent = p.englishName.slice(0, 2).toUpperCase();
   // REMOVED (reported: "remove the 'Hello, XXX' and retain the day and date"): the #greeting h1 ("Hello,
   // {name}.") is gone from index.html; #todayDate below is now the landing page's sole heading.
-  if ($('#todayDate')) $('#todayDate').textContent = new Date().toLocaleDateString('en-SG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  if ($('#todayDate')) $('#todayDate').textContent = new Date().toLocaleDateString(lang === 'zh' ? 'zh-CN' : 'en-SG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   // ENHANCEMENT (reported: "attached can be removed for all profiles from landing page as this
   // information is already available in one of the summary cards" + "Chart and profiles shows a card
   // with name, gender, age, and chinese zodiac. This should show for the various profiles on the
@@ -10076,7 +10105,7 @@ function renderAllViews() {
   if (u.partner) {
     const partnerP = getProfileData(u.partner);
     if ($('#partnerSummaryCard')) $('#partnerSummaryCard').classList.remove('hidden');
-    if ($('#partnerSummaryTitle')) $('#partnerSummaryTitle').textContent = `${partnerP.displayName} (Life Partner) Synthesis`;
+    if ($('#partnerSummaryTitle')) $('#partnerSummaryTitle').textContent = bt(`${partnerP.displayName} (Life Partner) Synthesis`, `${partnerP.displayName}（生活伴侣）综合`);
     // See the matching comment on #individualLunarBadge above - same relocation (Lunar Birthdate,
     // already in the key-facts grid below, replaced by name/gender/age/zodiac; the name itself is
     // already carried by the title just above, so this line covers the remaining 3 facts).
@@ -10088,7 +10117,7 @@ function renderAllViews() {
   if (u.businessPartner) {
     const bizP = getProfileData(u.businessPartner);
     if ($('#bizSummaryCard')) $('#bizSummaryCard').classList.remove('hidden');
-    if ($('#bizSummaryTitle')) $('#bizSummaryTitle').textContent = `${bizP.displayName} (Business Partner) Alignment`;
+    if ($('#bizSummaryTitle')) $('#bizSummaryTitle').textContent = bt(`${bizP.displayName} (Business Partner) Alignment`, `${bizP.displayName}（事业伙伴）契合`);
     // See the matching comment on #individualLunarBadge above.
     if ($('#bizLunarBadge')) $('#bizLunarBadge').textContent = `${bt(bizP.isMale ? 'Male' : 'Female', bizP.isMale ? '男' : '女')} · ${bt('Age','年龄')} ${computeCurrentAge(bizP.birthdate)} · ${bizP.animal} (${bizP.animalCN})`;
     if ($('#landingBizCompatSection')) $('#landingBizCompatSection').innerHTML = generateSummaryCardHTML(bizP, p, true, isZh, 'b');
@@ -10168,8 +10197,8 @@ function prefillCountryCityFields(targetIdPrefix, prof) {
     if (cities) { cityWrap.style.display = 'block'; citySel.value = cityIdx; } else { cityWrap.style.display = 'none'; }
   }
   if (locField) locField.value = prof.birthLocation || 'Singapore';
-  if (lonField) lonField.value = prof.birthLongitude || 103.8198;
-  if (tzField) tzField.value = prof.birthTimezone || 8;
+  if (lonField) lonField.value = prof.birthLongitude ?? 103.8198;
+  if (tzField) tzField.value = prof.birthTimezone ?? 8;
   // ENHANCEMENT (requested directly: real Ascendant-based houses) - restores the profile's own already-
   // saved latitude directly (rather than re-deriving it from the country match, which may not be exact),
   // same round-trip principle as location/longitude/timezone above. Left blank (not defaulted) when the
