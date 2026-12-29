@@ -76,6 +76,9 @@
     <div class="eyebrow" id="txtFoundation">Your foundation</div>
     <h1 id="txtStoryBegin" style="font:500 41px/1.05 Georgia,serif;margin:10px 0 15px">When did your story begin?</h1>
     <p class="sub" id="txtGregorianNote">Enter your Gregorian birth details to derive your Lunar and BaZi profiles.</p>
+    <button type="button" class="linkbtn" id="btnIntakeRestore">Have a backup file? Restore it instead</button>
+    <input type="file" id="intakeRestoreFile" accept="application/json,.json" autocomplete="off" hidden>
+    <div id="intakeRestoreMessage" class="error" role="status"></div>
     <div class="field-row"><label class="field"><span id="lblEnglishLastName">English Surname (姓) *</span><input id="englishLastName" maxlength="100" placeholder="e.g. Tan" required autocomplete="off"></label><label class="field"><span id="lblEnglishFirstName">English Given Name (名) *</span><input id="englishFirstName" maxlength="100" placeholder="e.g. Ah Ming" required autocomplete="off"></label></div>
     <div class="field-row"><label class="field"><span id="lblChineseLastName">Chinese Surname (Optional)</span><input id="chineseLastName" maxlength="100" placeholder="e.g. 陈" autocomplete="off"></label><label class="field"><span id="lblChineseFirstName">Chinese Given Name (Optional)</span><input id="chineseFirstName" maxlength="100" placeholder="e.g. 明" autocomplete="off"></label></div>
     <label class="field"><span id="lblBirthGender">Gender (Mandatory) *</span><select id="gender" required autocomplete="off"><option value="" disabled selected id="optSelectGender">Select Gender</option><option value="male" id="optMale">Male / 男</option><option value="female" id="optFemale">Female / 女</option></select></label>
@@ -389,6 +392,14 @@
       <div id="accountChangeMessage" class="error" role="status"></div>
       <button class="secondary" id="btnChangeAccount">Save sign-in details</button>
     </div>
+    <div class="settings">
+      <h2 id="txtBackupHeader">Backup and restore</h2>
+      <p class="note" id="txtBackupNote">Your profiles are stored only in this browser. Clearing browsing data, or a phone removing unused site data, deletes them. Download a backup and keep it somewhere safe; it contains personal details and is not encrypted.</p>
+      <button class="secondary" id="btnDownloadBackup">Download backup</button>
+      <button class="secondary" id="btnRestoreBackup">Restore from a backup file</button>
+      <input type="file" id="restoreFile" accept="application/json,.json" autocomplete="off" hidden>
+      <div id="backupMessage" class="error" role="status"></div>
+    </div>
     <!-- ENHANCEMENT (outstanding item: "consolidate all profile-editing fields onto one page"): a
          single hub listing every profile on the account (you, Life Partner, Business Partner(s),
          children) with one tap straight to that profile's own edit form - instead of hunting through
@@ -541,7 +552,6 @@
   });
 })();
 </script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" async></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" async></script>
 </body>
 </html>

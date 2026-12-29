@@ -1883,6 +1883,66 @@ async function buildNativePdfDocument(prefix, onProgress) {
 // (Noto Sans SC, SIL OFL) live in pdf/ and are loaded only when a PDF is made. The screenshot pipeline
 // below (captureChunksIntoPdf) stays in the file, switched off by this flag.
 const USE_DRAWN_PDF_EXPORT = true;
+// CHINESE MODE (reported by review: some computed values still read in English). The engines keep these
+// values in English because they compare them; they are translated only where text is shown.
+let zhTermPairs = null;
+function zhTerms() {
+  if (zhTermPairs) return zhTermPairs;
+  const elementZh = { Wood: '木', Fire: '火', Earth: '土', Metal: '金', Water: '水' };
+  const animalZh = ['鼠','牛','虎','兔','龙','蛇','马','羊','猴','鸡','狗','猪'];
+  const palaceZh = { 'Kan (坎 / N)': '坎 / 北', 'Kun (坤 / SW)': '坤 / 西南', 'Zhen (震 / E)': '震 / 东', 'Xun (巽 / SE)': '巽 / 东南', 'Center (中)': '中宫', 'Qian (乾 / NW)': '乾 / 西北', 'Dui (兑 / W)': '兑 / 西', 'Gen (艮 / NE)': '艮 / 东北', 'Li (离 / S)': '离 / 南' };
+  const other = { 'Extremely Auspicious': '大吉', 'Highly Auspicious': '上吉', 'Extremely Inauspicious': '大凶', 'Highly Inauspicious': '很凶', 'Inauspicious': '凶', 'Auspicious': '吉',
+    'Northeast': '东北', 'Northwest': '西北', 'Southeast': '东南', 'Southwest': '西南', 'North': '北', 'South': '南', 'East': '东', 'West': '西' };
+  const pairs = [['East (东四命)', '东四命'], ['West (西四命)', '西四命']];
+  Object.keys(palaceZh).forEach(k => pairs.push([k, palaceZh[k]]));
+  stems.forEach((s, i) => { const zh = `${stemCN[i]} · ${elementZh[s.split(' · ')[1]]}`; pairs.push([`${s} (${stemCN[i]})`, zh], [s, zh]); });
+  branches.forEach((b, i) => pairs.push([`${b} (${branchCN[i]})`, `${animalZh[i]} (${branchCN[i]})`], [b, animalZh[i]]));
+  Object.keys(SIGN_NAME_ZH).forEach(k => pairs.push([k, SIGN_NAME_ZH[k]]));
+  Object.keys(elementZh).forEach(k => pairs.push([k, elementZh[k]]));
+  Object.keys(other).forEach(k => pairs.push([k, other[k]]));
+  zhTermPairs = pairs.filter(p => p[1]).sort((a, b) => b[0].length - a[0].length).map(([en, zh]) => [new RegExp((/^[A-Za-z]/.test(en) ? '(?<![A-Za-z])' : '') + en.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + (/[A-Za-z]$/.test(en) ? '(?![A-Za-z])' : ''), 'g'), zh]);
+  zhTermPairs.push([/(\d+) Liang (\d+) Qian/g, '$1两$2钱']); // bone weight, e.g. "3 Liang 4 Qian"
+  // A stem written on its own, e.g. "Geng · 金" or "[Geng 马]". Only there, as "Yi" is also part of other pinyin terms.
+  stems.forEach((s, i) => zhTermPairs.push([new RegExp(`(?<![A-Za-z])${s.split(' · ')[0]}(?= ·| [鼠牛虎兔龙蛇马羊猴鸡狗猪]])`, 'g'), stemCN[i]]));
+  return zhTermPairs;
+}
+// Translates a piece of text only when it is Chinese text with terms in it, or nothing but terms, so that
+// English passages, headings and people's names are left as they are.
+function zhTermText(text, names) {
+  if (!/[A-Za-z]{2}/.test(text)) return text;
+  const kept = [];
+  let out = text;
+  (names || []).forEach(n => { out = out.split(n).join(`\u0000${kept.push(n) - 1}\u0000`); });
+  zhTerms().forEach(([re, zh]) => { out = out.replace(re, zh); });
+  if (!/[\u4e00-\u9fff]/.test(text) && /[A-Za-z]{2}/.test(out.replace(/\u0000\d+\u0000/g, 'x'))) return text;
+  return out.replace(/\u0000(\d+)\u0000/g, (m, i) => kept[i]);
+}
+function accountPersonNames() {
+  const u = activeUser();
+  if (!u) return [];
+  const all = [u.profile, u.partner, u.businessPartner, ...(u.additionalBizPartners || []), ...(u.children || []), ...(u.people || [])];
+  return [...new Set(all.filter(Boolean).flatMap(p => [p.englishFirstName, p.englishLastName]).filter(Boolean))].sort((a, b) => b.length - a.length);
+}
+function localizeTerms(root) {
+  if (lang !== 'zh' || !root) return;
+  const names = accountPersonNames();
+  const nodes = [];
+  if (root.nodeType === 3) nodes.push(root);
+  else { const walker = document.createTreeWalker(root, 4 /* text nodes */); let n; while ((n = walker.nextNode())) nodes.push(n); }
+  nodes.forEach(n => {
+    if (n.parentElement && n.parentElement.closest('script, style, option, textarea')) return;
+    const next = zhTermText(n.nodeValue, names);
+    if (next !== n.nodeValue) n.nodeValue = next;
+  });
+}
+function watchForEnglishTerms() {
+  if (typeof MutationObserver === 'undefined' || !document.body) return;
+  new MutationObserver(changes => {
+    if (lang !== 'zh') return;
+    changes.forEach(c => c.addedNodes.forEach(node => { if (node.nodeType === 1 || node.nodeType === 3) localizeTerms(node); }));
+  }).observe(document.body, { childList: true, subtree: true });
+}
+
 const PDF_REPORT_ASSETS = ['pdf/jspdf.umd.min.js', 'pdf/font-regular.js', 'pdf/font-bold.js', 'pdf/report.js'];
 const __pdfAssetPromises = {};
 function loadPdfAsset(src) {
@@ -1918,8 +1978,8 @@ function pdfReportMeta(prefix, p) {
       [bt('Date of birth','出生日期'), `${p.birthdate}  ${p.birthtime || ''}`.trim()],
       [bt('Place of birth','出生地点'), p.birthLocation || '—'],
       [bt('Gender','性别'), p.isMale ? bt('Male','男') : bt('Female','女')],
-      [bt('Zodiac','生肖'), `${p.animal} (${p.animalCN})`],
-      [bt('Day Master','日主'), `${stems[p.bazi.dayStemIdx]} (${stemCN[p.bazi.dayStemIdx]})`],
+      [bt('Zodiac','生肖'), bt(`${p.animal} (${p.animalCN})`, zhTermText(`${p.animal} (${p.animalCN})`))],
+      [bt('Day Master','日主'), bt(`${stems[p.bazi.dayStemIdx]} (${stemCN[p.bazi.dayStemIdx]})`, zhTermText(`${stems[p.bazi.dayStemIdx]} (${stemCN[p.bazi.dayStemIdx]})`))],
       [bt('Prepared on','生成日期'), today],
     ],
     disclaimer: bt('For reflection and entertainment; not scientific, financial, or medical advice.','仅供参考与娱乐；并非科学、财务或医疗建议。'),
@@ -1948,6 +2008,7 @@ async function buildDrawnPdfDocument(prefix, onProgress) {
   container.querySelectorAll('.pdf-exclude, .btnViewDeepAnalysis').forEach(el => el.remove());
   try {
     document.body.appendChild(container);
+    localizeTerms(container);
     const root = container.firstElementChild;
     if (!root) return null;
     return await window.IlluminatePdfReport.build({
@@ -5818,7 +5879,7 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       chars = bt(`Macro structure across all Four Pillars: Year ${stemCN[p.bazi.yearStemIdx]}${branchCN[p.bazi.yearBranchIdx]}, Month ${stemCN[p.bazi.monthStemIdx]}${branchCN[p.bazi.monthBranchIdx]}, Day ${stemCN[p.bazi.dayStemIdx]}${branchCN[p.bazi.dayBranchIdx]}, Hour ${stemCN[p.bazi.hourStemIdx]}${branchCN[p.bazi.hourBranchIdx]} - a ${dmElem}-based Day Master chart.`, `四柱宏观结构：年柱${stemCN[p.bazi.yearStemIdx]}${branchCN[p.bazi.yearBranchIdx]}，月柱${stemCN[p.bazi.monthStemIdx]}${branchCN[p.bazi.monthBranchIdx]}，日柱${stemCN[p.bazi.dayStemIdx]}${branchCN[p.bazi.dayBranchIdx]}，时柱${stemCN[p.bazi.hourStemIdx]}${branchCN[p.bazi.hourBranchIdx]} —— 以${dmElemZH}为日主的命盘。`);
       exp = bt(`Reading the Four Pillars together (rather than any single pillar in isolation) reveals the overall balance of your chart: how much support your ${dmElem} Day Master receives from its surrounding stems and branches, versus how much it is challenged or drained.`, `将四柱合并解读（而非孤立看待任何一柱）可揭示命盘的整体平衡：您的${dmElemZH}日主从周围干支获得多少生扶，又受到多少克泄。`);
       traits = bt(`A well-balanced chart shows resource and output elements in reasonable proportion around the Day Master; a lopsided chart leans heavily toward support or heavily toward challenge, which shapes which Da Yun cycles will feel easiest.`, `平衡的命盘中，印星与食伤元素围绕日主保持合理比例；失衡的命盘则明显偏向生扶或明显偏向克泄，这决定了哪些大运周期会感觉更顺遂。`);
-      hl = [bt('Year Pillar frames your family/ancestral context and early conditioning.', '年柱framing您的家族背景与早年成长环境。'), bt('Month Pillar carries the most weight for career/social positioning.', '月柱在事业与社会定位上权重最大。'), bt('Hour Pillar reflects later-life outlook and inner world.', '时柱反映晚年境况与内心世界。')];
+      hl = [bt('Year Pillar frames your family/ancestral context and early conditioning.', '年柱反映您的家族背景与早年成长环境。'), bt('Month Pillar carries the most weight for career/social positioning.', '月柱在事业与社会定位上权重最大。'), bt('Hour Pillar reflects later-life outlook and inner world.', '时柱反映晚年境况与内心世界。')];
       pos = [bt('A full-chart view avoids over-reading any single pillar in isolation.', '整体命盘视角避免对单一柱位的过度解读。'), bt('Clarifies which Da Yun cycles will likely feel most supportive.', '明确哪些大运周期可能感觉最为顺遂。'), bt('Gives a consistent structural basis for every other reading in this app.', '为本应用中其他所有分析提供一致的结构基础。')];
       neg = [bt('A complete strength assessment also weighs seasonal timing (Month Branch) in more depth than shown here.', '完整的强弱评估还需更深入权衡季节时令（月支），本处未完全展开。'), bt('Interactions between pillars (combinations, clashes) add further nuance not fully expanded here.', '柱位之间的互动（合、冲）会带来更多细节，本处未完全展开。'), bt('Best treated as a structural overview, not a full professional BaZi consultation.', '此处应视为结构性概览，而非完整的专业八字咨询。')];
       cau = [bt('Use this as an orientation, not a final structural verdict.', '请将此作为方向性参考，而非最终结构定论。'), bt('A professional reading can go deeper into pillar-to-pillar interactions.', '专业解读可更深入分析柱位间的互动关系。'), bt('Recheck if birth time precision is ever improved (affects the Hour Pillar).', '若出生时间精度日后有所修正，应重新核算（会影响时柱）。')];
@@ -8532,7 +8593,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
     <article class="reading">
       <span class="pill" ${idAttr('boneweight')}>${trPill(`Cheng Gu Suan Ming`)}</span>
       <div class="calc-box">
-        • <strong>${bt('Approximate Lunar Basis','约略农历基准')}:</strong> ${bt('Year','年')} ${bwInline.lunarYearStemBranch}, ${bt('Month','月')} ${bwInline.lunarMonth}, ${bt('Day','日')} ${bwInline.lunarDay}, ${bt('Hour','时辰')} ${bwInline.shiChenLabel}<br>
+        • <strong>${bt('Lunar Basis','农历基准')}:</strong> ${bt('Year','年')} ${bwInline.lunarYearStemBranch}, ${bt('Month','月')} ${bwInline.lunarMonth}, ${bt('Day','日')} ${bwInline.lunarDay}, ${bt('Hour','时辰')} ${bwInline.shiChenLabel}<br>
         <span style="font-size:11px;color:var(--muted)">${bt('(Lunar Day computed via true synodic-month astronomy; Month/Year offset remains an algorithmic approximation - for ceremonial precision, cross-reference a Tong Sheng almanac)','（农历日期以真实朔望月天文算法推算；月／年份仍为演算法近似值 —— 如需礼俗级精确度，请查阅通胜历书）')}</span>
       </div>
       ${renderInfoRows([
@@ -8725,7 +8786,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
         { label: 'Exact Jiao Yun Moment (first cycle)', value: yiFmtY(Date.parse(p.daYunPillars[0].startISO)), color: '#1565c0', bg: '#e3f2fd' },
         { label: 'Current Age', value: `${currentAge}`, color: 'var(--success)', bg: '#e8f5e9' }
       ])}
-      <div class="calc-box" style="font-size:11px">Showing Da Yun cycles from the present cycle through age 100. Calculated from your true-solar-time birth moment (longitude + timezone corrected) and the nearest governing solar term - fully dynamic per profile.</div>
+      <div class="calc-box" style="font-size:11px">${bt('Showing Da Yun cycles from the present cycle through age 100. Calculated from your true-solar-time birth moment (longitude + timezone corrected) and the nearest governing solar term - fully dynamic per profile.', '显示由当前大运起至100岁的各步大运。依据您的真太阳时出生时刻（已作经度与时区校正）及最近的节气推算，每个档案独立计算。')}</div>
       ${daYunSummaryTable}
       ${daYunBreakdown}
     </article>
@@ -9015,7 +9076,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
             ${buildFavourableActivityPositions(q)}
           </div>
           <div style="margin-top:10px">${doorDeepDives}</div>
-          <div class="calc-box" style="font-size:11px">Day Pillar JiaZi Index #${p.bazi.dayGanzhi + 1} of 60 · Earth Plate cast from Ju ${q.ju} under ${p.dunType} · Heaven Plate (Deity/Star/Door) rotates with the same Luoshu stepping, so this entire matrix changes with your true-solar birth moment.</div>
+          <div class="calc-box" style="font-size:11px">${bt(`Day Pillar JiaZi Index #${p.bazi.dayGanzhi + 1} of 60 · Earth Plate cast from Ju ${q.ju} under ${p.dunType} · Heaven Plate (Deity/Star/Door) rotates with the same Luoshu stepping, so this entire matrix changes with your true-solar birth moment.`, `日柱为六十甲子第 ${p.bazi.dayGanzhi + 1} 位 · 地盘按 ${p.dunType} 第 ${q.ju} 局起 · 天盘（八神、九星、八门）依洛书次序同步转动，故整个盘式随您的真太阳时出生时刻而变。`)}</div>
         </div>
       </details>
       ${generateDeepAnalysisData('qmdj', p, {title: 'QMDJ Natal Palace Deep Profile'})}
@@ -13116,6 +13177,6 @@ function initListeners() {
 
 window.addEventListener('DOMContentLoaded', () => { 
   if(typeof initAuthListeners === 'function') initAuthListeners();
-  initListeners(); updateStaticLanguage(); 
+  initListeners(); updateStaticLanguage(); watchForEnglishTerms(); 
   if (activeUser()) go(activeUser().profile ? 'home' : 'intake'); else go('welcome'); 
 });

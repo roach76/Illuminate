@@ -889,7 +889,14 @@ function sunApparentLongitudeDeg(jd) {
           + 0.000289 * Math.sin(3 * M);
   const trueLong = L0 + C;
   const omega = (125.04 - 1934.136 * T) * Math.PI / 180;
-  const apparentLong = trueLong - 0.00569 - 0.00478 * Math.sin(omega);
+  // Perturbations by Venus, Jupiter and the Moon plus one long-period term (Meeus, "Astronomical Formulae for
+  // Calculators", ch.18; its T is counted from 1900 January 0.5). Without them the solar-term instants ran up
+  // to 10 minutes early against the Hong Kong Observatory's.
+  const T1 = (jd - 2415020.0) / 36525, rad = Math.PI / 180;
+  const planets = 0.00134 * Math.cos((153.23 + 22518.7541 * T1) * rad) + 0.00154 * Math.cos((216.57 + 45037.5082 * T1) * rad)
+    + 0.00200 * Math.cos((312.69 + 32964.3577 * T1) * rad) + 0.00179 * Math.sin((350.74 + 445267.1142 * T1 - 0.00144 * T1 * T1) * rad)
+    + 0.00178 * Math.sin((231.19 + 20.20 * T1) * rad);
+  const apparentLong = trueLong + planets - 0.00569 - 0.00478 * Math.sin(omega);
   return mod(apparentLong, 360);
 }
 // Root-find the UTC instant nearest `approxUtcMs` where the Sun's longitude equals targetDeg.
@@ -1631,18 +1638,22 @@ function getBaZiPillars(yy, mm, dd, hh, min, lon, tz) {
 
   let birthMoment = new Date(Date.UTC(y, m - 1, d, adjHh, adjMin));
   birthMoment.setUTCDate(birthMoment.getUTCDate() + dayOffset);
-  const by = birthMoment.getUTCFullYear(), bm = birthMoment.getUTCMonth() + 1;
+  // A solar term (jieMoment) is a real instant in UTC, so it must be compared with the real instant of birth.
+  // True solar time (birthMoment) still decides the Day and Hour pillars below. Comparing the two directly
+  // moved every year/month changeover early by the birthplace's UTC offset (8 hours for Singapore).
+  const realBirthMomentUTC = computeRealBirthUTCMoment(y, m, d, hh, min, tz);
+  const by = realBirthMomentUTC.getUTCFullYear(), bm = realBirthMomentUTC.getUTCMonth() + 1;
 
   // BUG (Year Pillar) FIX: the BaZi year switches at Li Chun (~Feb 4), not 1 January.
   const lichunThisY = jieMoment(by, 2);
-  const yearForPillar = (birthMoment < lichunThisY) ? by - 1 : by;
+  const yearForPillar = (realBirthMomentUTC < lichunThisY) ? by - 1 : by;
   const yearStemIdx = mod(yearForPillar - 4, 10); const yearBranchIdx = mod(yearForPillar - 4, 12);
 
   // BUG (Month Pillar) FIX: the BaZi month switches at each of the 12 Jie, not the 1st of the
   // Gregorian month. Find the most recent Jie at/before the true-solar birth moment.
   let candidateKey = bm;
   let candidateMoment = jieMoment(by, candidateKey);
-  if (birthMoment < candidateMoment) { candidateKey = bm - 1; candidateMoment = jieMoment(by, candidateKey); }
+  if (realBirthMomentUTC < candidateMoment) { candidateKey = bm - 1; candidateMoment = jieMoment(by, candidateKey); }
   const govKey = ((candidateKey - 1) % 12 + 12) % 12 + 1;
   const monthBranchIdx = JIE_MONTH_BRANCH[govKey];
   const solarMonthNumber = mod(monthBranchIdx - 2 + 12, 12) + 1; // 1 = Yin/Tiger month (starts at Lichun)
@@ -1656,17 +1667,10 @@ function getBaZiPillars(yy, mm, dd, hh, min, lon, tz) {
   const hourBranchIdx = mod(Math.floor(mod(adjHh + 1, 24) / 2), 12);
   const hourStemIdx = mod((dayStemIdx * 2) + hourBranchIdx, 10);
 
-  // ENHANCEMENT (requested directly: real Ascendant-based houses): `birthMoment` above is deliberately
-  // TRUE SOLAR TIME relabeled as UTC (see the totalMinutes calc above) - a fine simplification for the
-  // Sun/planet/BaZi calculations already using it, but WRONG for the Ascendant, which is extremely
-  // sensitive to genuine UTC (Local Sidereal Time advances ~15 degrees per hour, so even a 1-hour
-  // mislabeling would shift the Ascendant by ~15 degrees). `realBirthMomentUTC` is a SEPARATE, genuinely
-  // real UTC instant (local clock time minus the standard timezone offset only - no longitude/Equation-
-  // of-Time correction, which is specific to the true-solar-time convention above and must not leak in
-  // here), used ONLY by the Ascendant/house calculation.
-  const realBirthMomentUTC = computeRealBirthUTCMoment(y, m, d, hh, min, tz);
+  // birthMomentUTC is the real UTC instant: planets, the Ascendant and solar terms are all positioned by it.
+  // trueSolarMoment is the local true-solar clock reading written in UTC fields - for the calendar day/hour only.
 
-  return { dayGanzhi, dayStemIdx, dayBranchIdx, yearStemIdx, yearBranchIdx, yearForPillar, monthStemIdx, monthBranchIdx, hourStemIdx, hourBranchIdx, adjHh, birthMomentUTC: birthMoment, realBirthMomentUTC, solarMonthNumber };
+  return { dayGanzhi, dayStemIdx, dayBranchIdx, yearStemIdx, yearBranchIdx, yearForPillar, monthStemIdx, monthBranchIdx, hourStemIdx, hourBranchIdx, adjHh, birthMomentUTC: realBirthMomentUTC, trueSolarMoment: birthMoment, realBirthMomentUTC, solarMonthNumber };
 }
 
 // ENHANCEMENT (requested directly: real Ascendant-based houses) - see the note above getBaZiPillars'
@@ -1679,8 +1683,8 @@ function computeRealBirthUTCMoment(yy, mm, dd, hh, min, tz) {
 }
 
 // BUG (Da Yun) FIX: Exact Da Yun Calculation based on the 3-day time-scaling ratio, driven off the
-// nearest Jie (solar term) to the TRUE SOLAR TIME birth moment (longitude/timezone corrected,
-// consistent with the BaZi pillar engine), per the JiaZi-derived forward/backward direction.
+// nearest Jie (solar term) to the real instant of birth (consistent with the BaZi month pillar), per the
+// JiaZi-derived forward/backward direction.
 // Fully dynamic per-profile: every input (date, time, gender, longitude, timezone) changes the result.
 // Exact Jiao Yun (交运) instant from the REAL birth instant (realBirthMomentUTC) against the real astronomical Jie moments, with the
 // same 3-days-per-year / 1-hour-of-gap-per-5-days conversion used above. calculateExactDaYun above deliberately works on
@@ -1707,23 +1711,22 @@ function calculateExactDaYun(yy, mm, dd, hh, min, isMale, isYangYear, lon = 103.
     let dayOffset = 0;
     if (adjHh < 0) { adjHh += 24; dayOffset = -1; } else if (adjHh >= 24) { adjHh -= 24; dayOffset = 1; }
 
-    const birthMoment = new Date(Date.UTC(yy, mm - 1, dd, adjHh, adjMin));
-    birthMoment.setUTCDate(birthMoment.getUTCDate() + dayOffset);
-    // Use the (possibly rolled-over) month for locating the correct Jie window
-    const refY = birthMoment.getUTCFullYear(), refM = birthMoment.getUTCMonth() + 1;
+    // The gap to a solar term is measured between two real instants (see getBaZiPillars)
+    const realBirth = computeRealBirthUTCMoment(yy, mm, dd, hh, min, tz);
+    const refY = realBirth.getUTCFullYear(), refM = realBirth.getUTCMonth() + 1;
     const thisMonthJie = jieMoment(refY, refM);
 
     let targetMoment;
     if (forward) {
         // Next Jie at or after birth
-        targetMoment = (birthMoment <= thisMonthJie) ? thisMonthJie : jieMoment(refY, refM + 1);
+        targetMoment = (realBirth <= thisMonthJie) ? thisMonthJie : jieMoment(refY, refM + 1);
     } else {
         // Previous Jie at or before birth
-        targetMoment = (birthMoment >= thisMonthJie) ? thisMonthJie : jieMoment(refY, refM - 1);
+        targetMoment = (realBirth >= thisMonthJie) ? thisMonthJie : jieMoment(refY, refM - 1);
     }
 
     // Step A: Total Time Gap in Hours (Ghours)
-    const gapMs = Math.abs(targetMoment.getTime() - birthMoment.getTime());
+    const gapMs = Math.abs(targetMoment.getTime() - realBirth.getTime());
     const gapHours = gapMs / 3600000;
 
     // Step B: Convert Time Gap to "Life Days" (1 Hour of Gap = 5 Days of Life)
@@ -1910,21 +1913,16 @@ function suggestChineseGivenName(chineseLastName, dayStemIdx, retainChar, retain
 }
 
 
-function convertGregorianToLunar(yy, mm, dd, lunarYearForDisplay) {
-    // BUG FIX: previously displayed the raw Gregorian month/day mislabelled as "lunar" - now reuses
-    // the exact same approximate lunar month/day used by the Bone Weight section, so the "Lunar
-    // Birthdate" badge and the Bone Weight section never show conflicting lunar dates again.
-    // BUG FIX (reported: "Lunar birth does not show year value"): this always showed the 60-year
-    // cyclical Stem-Branch name (e.g. "Bing-Chen Year") but never the actual 4-digit lunar year number
-    // itself, unlike every other date shown in this app. `lunarYearForDisplay` - the Li Chun-corrected
-    // true lunar year (bazi.yearForPillar), already computed by the caller and consistent with the
-    // Year Pillar shown elsewhere in the chart - is now included alongside the Stem-Branch name.
-    const displayYear = lunarYearForDisplay ?? yy;
-    const yStem = stemCN[mod(displayYear - 4, 10)]; const yBranch = branchCN[mod(displayYear - 4, 12)];
-    const { lunarMonth, lunarDay } = approximateLunarMonthDay(yy, mm, dd);
+function convertGregorianToLunar(yy, mm, dd) {
+    const date = getLunarDate(yy, mm, dd);
+    const counted = approximateLunarMonthDay(yy, mm, dd).lunarMonth;
+    const yStem = stemCN[mod(date.year - 4, 10)]; const yBranch = branchCN[mod(date.year - 4, 12)];
+    const noteEN = counted !== date.month ? ` (counted as Month ${counted} in calculations)` : '';
+    const noteCN = counted !== date.month ? `（推算时作${counted}月）` : '';
     return {
-      fullLunarEN: `Lunar ${displayYear} (${yStem}-${yBranch} Year), Month ${lunarMonth}, Day ${lunarDay} (approx.)`,
-      fullLunarCN: `农历${displayYear}年（${yStem}${yBranch}年）${lunarMonth}月${lunarDay}日 (约)`
+      year: date.year, month: date.month, day: date.day, isLeap: date.isLeap,
+      fullLunarEN: `Lunar ${date.year} (${yStem}-${yBranch} Year), ${date.isLeap ? 'Leap Month' : 'Month'} ${date.month}, Day ${date.day}${noteEN}`,
+      fullLunarCN: `农历${date.year}年（${yStem}${yBranch}年）${date.isLeap ? '闰' : ''}${date.month}月${date.day}日${noteCN}`
     };
 }
 
@@ -2102,7 +2100,7 @@ const qmdj = castQmdjChart(bazi);
   // and Tai Yi Shen Shu (太乙神數) macro theme for the natal year.
   const natalZhongqi = findGoverningZhongqi(bazi.birthMomentUTC, bazi.dayGanzhi);
   const daLiuRen = castDaLiuRen(bazi, natalZhongqi);
-  const taiYi = { ...computeTaiYiMacroTheme(bazi.yearStemIdx, bazi.yearBranchIdx, bazi.dayStemIdx, bazi.dayBranchIdx), yearlyCast: computeTaiYiYearlyCast(bazi.birthMomentUTC.getUTCFullYear()) };
+  const taiYi = { ...computeTaiYiMacroTheme(bazi.yearStemIdx, bazi.yearBranchIdx, bazi.dayStemIdx, bazi.dayBranchIdx), yearlyCast: computeTaiYiYearlyCast(Number(yy)) };
 
   const numCompat = [1,5,9].map(n=>(mod((lifeNum+n),9))||9);
   const numAvoid = [4,8].map(n=>(mod((lifeNum+n),9))||9);
@@ -2739,96 +2737,78 @@ function getShiChenIndex(hh) {
   return mod(Math.floor((adjH + 1) / 2), 12);
 }
 
-// Approximate solar-to-lunar conversion for MONTH/DAY only. A fully precise lunisolar (with
-// leap-month) conversion requires a multi-century ephemeris table; LUNAR DAY is computed directly
-// from the true synodic month (29.530588853 days) against a known reference new moon (6 Jan 2000,
-// 18:14 UTC) - astronomically accurate for the day-of-month regardless of year/month. LUNAR MONTH
-// remains an algorithmic approximation of the Lunar New Year offset. For exact ceremonial use,
-// cross-reference a Tong Sheng almanac as per tradition.
-// BUG FIX: the Lunar YEAR (and the Hour) are NOT derived independently here anymore - they now
-// reuse the exact same yy-4 anchor and true-solar-time hour branch that the BaZi Year/Hour Pillars
-// use elsewhere in the app, so the Bone Weight section can never show a different Year/Hour than
-// the Ming Li section for the same person.
-// BUG FIX (this round): lunar DAY was computed via a pure linear synodic-month extrapolation from a
-// single reference new moon (6 Jan 2000). The true synodic month varies non-uniformly (elliptical
-// lunar/solar orbits), so this drifts by up to 1-2 days over multi-decade spans - confirmed wrong
-// against the authoritative test-data spreadsheet for a 1972 birth (gave day 28, real astronomy says
-// day 29 - verified by checking against 1972's actual new-moon sequence). Replaced with a proper
-// Meeus (Astronomical Algorithms, ch.49) new-moon finder including the primary periodic correction
-// terms, verified to reproduce the correct lunar day for 4 independently-confirmed test cases.
-// BUG FIX: Lunar MONTH previously used a smoothed CNY-offset formula that doesn't track the real
-// year-specific CNY date. This table holds the REAL Chinese New Year (month, day) for each year
-// 1930-2030, cross-verified against two independent sources.
-const CNY_TABLE = {
-  1930:[1,30],1931:[2,17],1932:[2,6],1933:[1,26],1934:[2,14],1935:[2,4],1936:[1,24],1937:[2,11],1938:[1,31],1939:[2,19],
-  1940:[2,8],1941:[1,27],1942:[2,15],1943:[2,4],1944:[1,25],1945:[2,13],1946:[2,1],1947:[1,22],1948:[2,10],1949:[1,29],
-  1950:[2,17],1951:[2,6],1952:[1,27],1953:[2,14],1954:[2,3],1955:[1,24],1956:[2,12],1957:[1,31],1958:[2,18],1959:[2,8],
-  1960:[1,28],1961:[2,15],1962:[2,5],1963:[1,25],1964:[2,13],1965:[2,2],1966:[1,21],1967:[2,9],1968:[1,30],1969:[2,17],
-  1970:[2,6],1971:[1,27],1972:[2,15],1973:[2,3],1974:[1,23],1975:[2,11],1976:[1,31],1977:[2,18],1978:[2,7],1979:[1,28],
-  1980:[2,16],1981:[2,5],1982:[1,25],1983:[2,13],1984:[2,2],1985:[2,20],1986:[2,9],1987:[1,29],1988:[2,17],1989:[2,6],
-  1990:[1,27],1991:[2,15],1992:[2,4],1993:[1,23],1994:[2,10],1995:[1,31],1996:[2,19],1997:[2,7],1998:[1,28],1999:[2,16],
-  2000:[2,5],2001:[1,24],2002:[2,12],2003:[2,1],2004:[1,22],2005:[2,9],2006:[1,29],2007:[2,18],2008:[2,7],2009:[1,26],
-  2010:[2,14],2011:[2,3],2012:[1,23],2013:[2,10],2014:[1,31],2015:[2,19],2016:[2,8],2017:[1,28],2018:[2,16],2019:[2,5],
-  2020:[1,25],2021:[2,12],2022:[2,1],2023:[1,22],2024:[2,10],2025:[1,29],2026:[2,17],2027:[2,6],2028:[1,26],2029:[2,13],
-  2030:[2,3],
-  // Extended to 2060 per user request - verified against chinesefortunecalendar.com's minute-precision
-  // "Time Zone CHINA" table (1924-2050, cross-checked against 3+ independent sources for spot years,
-  // e.g. 2038 confirmed Feb 4 by 4 sources after an earlier internal calculation attempt gave Feb 5),
-  // plus pinyin.info's continuous 2000-2099 list for 2051-2059 (cross-validated against the overlapping
-  // 2048-2050 years, exact match), plus 3 independent sources confirming 2060 = Feb 2.
-  2031:[1,23],2032:[2,11],2033:[1,31],2034:[2,19],2035:[2,8],2036:[1,28],2037:[2,15],2038:[2,4],2039:[1,24],2040:[2,12],
-  2041:[2,1],2042:[1,22],2043:[2,10],2044:[1,30],2045:[2,17],2046:[2,6],2047:[1,26],2048:[2,14],2049:[2,2],2050:[1,23],
-  2051:[2,11],2052:[2,1],2053:[2,19],2054:[2,8],2055:[1,28],2056:[2,15],2057:[2,4],2058:[1,24],2059:[2,12],2060:[2,2]
-};
-function newMoonJDE(k) {
-  const T = k / 1236.85, T2 = T*T, T3 = T2*T, T4 = T3*T;
-  const JDE0 = 2451550.09766 + 29.530588861*k + 0.00015437*T2 - 0.000000150*T3 + 0.00000000073*T4;
-  const E = 1 - 0.002516*T - 0.0000074*T2;
-  const rad = Math.PI/180;
-  const M  = (2.5534 + 29.10535669*k - 0.0000014*T2 - 0.00000011*T3) * rad;
-  const Mp = (201.5643 + 385.81693528*k + 0.0107582*T2 + 0.00001238*T3 - 0.000000058*T4) * rad;
-  const F  = (160.7108 + 390.67050284*k - 0.0016118*T2 - 0.00000227*T3 + 0.000000011*T4) * rad;
-  const Om = (124.7746 - 1.56375588*k + 0.0020672*T2 + 0.00000215*T3) * rad;
-  let corr = -0.40720*Math.sin(Mp) + 0.17241*E*Math.sin(M) + 0.01608*Math.sin(2*Mp) + 0.01039*Math.sin(2*F)
-    + 0.00739*E*Math.sin(Mp-M) - 0.00514*E*Math.sin(Mp+M) + 0.00208*E*E*Math.sin(2*M) - 0.00111*Math.sin(Mp-2*F)
-    - 0.00057*Math.sin(Mp+2*F) + 0.00056*E*Math.sin(2*Mp+M) - 0.00042*Math.sin(3*Mp) + 0.00042*E*Math.sin(M+2*F)
-    + 0.00038*E*Math.sin(M-2*F) - 0.00024*E*Math.sin(2*Mp-M) - 0.00017*Math.sin(Om);
-  return JDE0 + corr;
+// Gregorian -> Chinese lunar date, read from a table rather than approximated.
+// SOURCE: Hong Kong Observatory, "Gregorian-Lunar Calendar Conversion Table", 1901-2100
+// (https://www.hko.gov.hk/en/gts/time/calendar/text/files/T<year>e.txt). One row per lunar year from
+// 1901: [leap month number or 0, month-length bits (bit i set = the i-th month of that year has 30 days)].
+// The first row's Lunar New Year is 1901-02-19; every later one follows from the month lengths.
+const LUNAR_FIRST_YEAR = 1901, LUNAR_FIRST_DAY = -25153;
+const LUNAR_YEARS = [
+  [0,1874],[0,3749],[5,5706],[0,1611],[0,2715],[4,5462],[0,1386],[0,2905],[2,5970],[0,1874],
+  [6,6949],[0,2853],[0,2635],[5,5291],[0,685],[0,1387],[2,2921],[0,3497],[7,7570],[0,3730],
+  [0,3365],[5,6733],[0,2646],[0,694],[4,5557],[0,1748],[0,3753],[2,7826],[0,3730],[6,3366],
+  [0,1323],[0,2647],[5,4790],[0,2906],[0,1748],[3,3785],[0,1865],[7,5779],[0,2707],[0,1323],
+  [6,2651],[0,2733],[0,1386],[4,6997],[0,2980],[0,2889],[2,6803],[0,2709],[7,5421],[0,1334],
+  [0,2733],[5,5546],[0,1458],[0,3493],[3,7498],[0,3402],[8,2709],[0,2711],[0,1366],[6,2741],
+  [0,2773],[0,1746],[4,3749],[0,3749],[0,1610],[3,3223],[0,2715],[7,5466],[0,1386],[0,2921],
+  [5,5970],[0,2898],[0,2853],[4,5707],[0,2635],[8,5291],[0,685],[0,1389],[6,2921],[0,3497],
+  [0,3474],[4,7461],[0,3365],[10,6733],[0,2646],[0,694],[6,1461],[0,1749],[0,3753],[5,7826],
+  [0,3730],[0,3366],[3,2646],[0,2647],[8,5334],[0,858],[0,1749],[5,5833],[0,1865],[0,1683],
+  [4,5419],[0,1323],[0,2651],[2,5466],[0,1386],[7,6997],[0,2980],[0,2889],[5,6803],[0,2709],
+  [0,1325],[4,2733],[0,2741],[9,5546],[0,1490],[0,3493],[6,7498],[0,3402],[0,3221],[4,5422],
+  [0,1366],[0,2741],[2,5554],[0,1746],[6,3749],[0,1829],[0,1611],[5,3223],[0,3243],[0,1370],
+  [3,2774],[0,2921],[11,5970],[0,2898],[0,2853],[6,6731],[0,2635],[0,1195],[5,1371],[0,1453],
+  [0,2922],[2,6994],[0,3474],[7,7461],[0,3365],[0,2645],[5,5293],[0,1206],[0,1461],[3,3498],
+  [0,3785],[8,7826],[0,3730],[0,3366],[6,2646],[0,2647],[0,1366],[4,1749],[0,1877],[0,1865],
+  [3,3731],[0,1683],[7,5419],[0,1323],[0,2651],[5,5466],[0,1386],[0,2917],[4,5962],[0,2890],
+  [8,6805],[0,2709],[0,1325],[6,2733],[0,2741],[0,1450],[4,2981],[0,3493],[0,3402],[3,7317],
+  [0,3222],[7,6478],[0,1366],[0,2741],[5,5554],[0,1746],[0,3749],[4,3658],[0,1675],[8,3223],
+  [0,1195],[0,1371],[6,2774],[0,2922],[0,1874],[4,5925],[0,2885],[0,2699],[2,5275]
+];
+let lunarYearStartsCache = null;
+function lunarYearStarts() {
+  if (lunarYearStartsCache) return lunarYearStartsCache;
+  const starts = [LUNAR_FIRST_DAY];
+  LUNAR_YEARS.forEach(([leap, bits]) => {
+    let days = 0;
+    for (let i = 0; i < (leap ? 13 : 12); i++) days += (bits >> i) & 1 ? 30 : 29;
+    starts.push(starts[starts.length - 1] + days);
+  });
+  return (lunarYearStartsCache = starts);
 }
+// The calendar date as the calendar prints it: lunar year, month (1-12), day and whether it is a leap month.
+// Dates outside the table (before 1901-02-19 or after early 2100) are clamped to its edge and marked outOfRange.
+function getLunarDate(yy, mm, dd) {
+  const starts = lunarYearStarts();
+  const wanted = Math.round(Date.UTC(yy, mm - 1, dd) / 86400000);
+  const day = Math.max(starts[0], Math.min(starts[starts.length - 1] - 1, wanted));
+  let i = 0;
+  while (day >= starts[i + 1]) i++;
+  const [leap, bits] = LUNAR_YEARS[i];
+  let offset = day - starts[i], index = 0;
+  for (;;) {
+    const length = (bits >> index) & 1 ? 30 : 29;
+    if (offset < length) break;
+    offset -= length; index++;
+  }
+  // With a leap month L, the months run 1..L, leap L, L+1..12.
+  const isLeap = !!leap && index === leap;
+  const month = leap && index >= leap ? index : index + 1;
+  return { year: LUNAR_FIRST_YEAR + i, month, day: offset + 1, isLeap, outOfRange: day !== wanted };
+}
+
 function dateToJDN(y, m, d) {
   if (m <= 2) { y -= 1; m += 12; }
   const A = Math.floor(y/100), B = 2 - A + Math.floor(A/4);
   return Math.floor(365.25*(y+4716)) + Math.floor(30.6001*(m+1)) + d + B - 1524.5 + 0.5;
 }
-// Returns { dayNumber, k } for the new moon at or immediately before the given calendar date,
-// using China Standard Time (UTC+8) as the day-boundary reference (the traditional convention).
-function findPrecedingNewMoon(y, m, d) {
-  const targetDayNum = dateToJDN(y, m, d);
-  const kGuess = Math.floor((y + (m - 1) / 12 + d / 365.25 - 2000) * 12.3685);
-  let best = null, bestK = null;
-  for (let k = kGuess - 2; k <= kGuess + 2; k++) {
-    const dayNum = Math.floor(newMoonJDE(k) + 8/24 + 0.5);
-    if (dayNum <= targetDayNum && (best === null || dayNum > best)) { best = dayNum; bestK = k; }
-  }
-  return { dayNumber: best, k: bestK };
-}
+// Lunar month and day AS USED BY THE CALCULATIONS (Bone Weight, Zi Wei Dou Shu, Mei Hua hexagram).
+// LEAP-MONTH CONVENTION: days 1-15 of a leap month count as the month it repeats, day 16 onward counts as
+// the following month (闰月十五日前作本月，十六日起作下月). Schools differ on this; this is the one used here.
 function approximateLunarMonthDay(yy, mm, dd) {
-  const birthDayNum = dateToJDN(yy, mm, dd);
-  const thisMonthNM = findPrecedingNewMoon(yy, mm, dd);
-  const lunarDay = Math.min(30, (birthDayNum - thisMonthNM.dayNumber) + 1);
-
-  // Find the governing Chinese New Year (the new moon nearest the table's CNY date), then count
-  // new-moon steps (k difference) from there to the birth's governing new moon = lunar month number.
-  let cnyYear = yy;
-  if (!CNY_TABLE[cnyYear]) cnyYear = Math.max(1930, Math.min(2060, cnyYear));
-  let [cnyM, cnyD] = CNY_TABLE[cnyYear];
-  if (dateToJDN(yy, mm, dd) < dateToJDN(cnyYear, cnyM, cnyD)) {
-    cnyYear -= 1;
-    if (CNY_TABLE[cnyYear]) [cnyM, cnyD] = CNY_TABLE[cnyYear];
-  }
-  const cnyNM = findPrecedingNewMoon(cnyYear, cnyM, cnyD + 1); // +1 day guards against same-day rounding
-  const lunarMonth = Math.min(12, Math.max(1, (thisMonthNM.k - cnyNM.k) + 1));
-  return { lunarMonth, lunarDay };
+  const date = getLunarDate(yy, mm, dd);
+  const lunarMonth = date.isLeap && date.day >= 16 ? (date.month % 12) + 1 : date.month;
+  return { lunarMonth, lunarDay: date.day, calendarMonth: date.month, isLeap: date.isLeap };
 }
 
 function calculateBoneWeight(yy, mm, dd, hh, min, bazi) {

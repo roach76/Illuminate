@@ -1,6 +1,49 @@
 # Illuminate — Update Notes & Instructions
 
-_Last updated: 2026-12-29 (business mobile number for all profiles). **Requested:** "add another entry for business mobile number for all profiles". **Built:** optional `businessMobileNumber` on every profile: on the intake, Life Partner, Business Partner (all), child and People forms, and as a second card under Personal Assets; scored by the same `auditMobileScore` with its own deep analysis; a "Business Mobile Compatibility" line appears in summaries and the PDF once a number is entered. Not flagged as "needs setup" when empty. **Verified:** new `tests/test_business_mobile.js` (13 checks); entered and exported in Chrome at phone size; two source-matching tests updated; full suite has only the three older failures._
+_Last updated: 2026-12-29 (fixes from the full review: calendar accuracy, safety, backup). **Requested:** "verify all deeply and fix all the currently identified issues. highlight new issues from the verification"._
+
+**Calendar calculations (some readings change).**
+- Lunar month and day came from an approximation that was often wrong (about 1 date in 5 since 1930, most dates before 1930).
+  Now a table of lunar years 1901-2099 taken from the Hong Kong Observatory's Gregorian-lunar conversion tables. All
+  72,635 days reproduce the Observatory's dates.
+- **Convention chosen for leap months:** calculations count days 1-15 of a leap month as the repeated month and day 16
+  onward as the next month (閏月十五日前作本月，十六日起作下月). The date shown names the leap month and says which month was
+  counted. Other schools count the whole leap month as the repeated month.
+- Solar-term changeovers (month and year pillars, Da Yun start) compared local true solar time with UTC, so they fired
+  hours early. Both sides are now real instants, and the Sun's longitude includes Meeus' planetary perturbation terms.
+  Against the Observatory's 1,572 month-start terms of 1920-2050: 2 fall on a different date (1927-09-08 and 1948-03-05,
+  both within minutes of midnight); the sampled times are within 4 minutes.
+- Western astrology positions used the same shifted moment, so planets (and often the Moon sign) were about 8 hours off.
+- The lunar year no longer stays one year behind between Chinese New Year and Li Chun.
+- Where this can change a saved person's readings: Zi Wei Dou Shu, Bone Weight, I Ching, BaZi pillars for births near a
+  changeover, Da Yun start, and Western astrology.
+
+**Safety and data.**
+- A name containing markup was run as code. The characters < > " are now swapped for look-alikes when typed, loaded,
+  saved and restored.
+- Passwords are stored as a salted, repeated SHA-256, never as typed; older accounts are converted when the app opens.
+  Sign-up requires an email shape and at least 6 characters. This does not encrypt the profile data.
+- **Backup and restore** on the Account page, and restore on the first-profile screen. The file holds all profiles and
+  saved results, not the sign-in email or password. The browser is also asked to keep the app's storage.
+
+**Smaller fixes.** Partner and business screens fit a 360px phone. The lottery history is revalidated instead of
+downloaded again (about 440 KB on a first load, under 1 KB when unchanged; a new draw may take up to 5 minutes to show).
+Chinese mode translates sign, zodiac, day master, Kua, direction, rating and bone-weight values, plus two sentences.
+The unused html2pdf library is no longer downloaded. The test runner counts a crashed file as a failure; four
+out-of-date tests were updated (the old table-of-contents browser probe now reports itself skipped).
+
+**Verified.** Full suite: 2749 checks, 0 failed, including new `tests/test_review_fixes.js`. In Chrome: injected name
+does not run; old account converted and signs in; backup, then restore into a new account; rejected bad file; no page
+errors; no screen wider than 360px; PDF export in English (74 pages) and Chinese (64 pages) in under a second each.
+
+**Known and not changed.**
+- A newly created account with no profile cannot leave the first-profile screen to sign in as someone else.
+- Bone Weight takes the year weight from the Li Chun year but month and day from the lunar date; the traditional method
+  uses the lunar year.
+- Singapore/Malaysia births during the Japanese occupation (1942-45, UTC+9) are not handled.
+- Some labels are still English in Chinese mode (for example "Palace 6", "2 Yrs, 1 Mths", Mobile Number).
+
+_Earlier update, 2026-12-29 (business mobile number for all profiles). **Requested:** "add another entry for business mobile number for all profiles". **Built:** optional `businessMobileNumber` on every profile: on the intake, Life Partner, Business Partner (all), child and People forms, and as a second card under Personal Assets; scored by the same `auditMobileScore` with its own deep analysis; a "Business Mobile Compatibility" line appears in summaries and the PDF once a number is entered. Not flagged as "needs setup" when empty. **Verified:** new `tests/test_business_mobile.js` (13 checks); entered and exported in Chrome at phone size; two source-matching tests updated; full suite has only the three older failures._
 
 _Earlier update, 2026-12-29 (change sign-in email or password, keeping all profiles). **Requested:** "allow user option to change account while retaining the profile details", read as changing the signed-in account's email/password. **Built:** a "Sign-in details" box on the Account page (`changeAccountDetails` in `auth.js`): needs the current password; moves the whole account record to the new email, so profiles, people, favourites and saved results stay; refuses an email another account with saved details uses (an account never filled in is replaced, after a report that saving failed); new passwords need 6 characters. Accounts are still local to the device. **Also found and fixed:** "Create account" with an email that already had a saved profile replaced it with an empty account; it is now refused. **Verified:** new `tests/test_change_account.js` (13 checks); phone-sized screen in Chrome; full suite has only the three older failures._
 

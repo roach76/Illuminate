@@ -100,6 +100,89 @@ const HOT_4D_DIGITS = [0,1,2,3,4,5,6,7,8,9];
 const HOT_TOTO_NUMS = [1,3,5,7,9,11,13,17,19,21,23,27,29,31,33,37,39,41,43,47,49,2,4,6,8,10,12,14,18,22,26,30,34,38,42,46];
 
 
+// SECURITY (reported by review: a name containing markup was run as code). Most screens build HTML from
+// stored text, so the characters that can open a tag or close an attribute are swapped for look-alikes at
+// the three places text enters: typing (see the listener below), loading and saving.
+function cleanText(value) { return value.replace(/</g, '‹').replace(/>/g, '›').replace(/"/g, '”'); }
+function cleanDeep(value) {
+  if (typeof value === 'string') return cleanText(value);
+  if (Array.isArray(value)) { for (let i = 0; i < value.length; i++) value[i] = cleanDeep(value[i]); return value; }
+  if (value && typeof value === 'object') { Object.keys(value).forEach(k => { value[k] = cleanDeep(value[k]); }); }
+  return value;
+}
+const UNCLEANED_ACCOUNT_KEYS = ['password', 'passwordHash', 'passwordSalt', 'lotteryLog'];
+function cleanAccount(account) {
+  if (!account || typeof account !== 'object') return account;
+  Object.keys(account).forEach(k => { if (!UNCLEANED_ACCOUNT_KEYS.includes(k)) account[k] = cleanDeep(account[k]); });
+  return account;
+}
+if (typeof document !== 'undefined' && document.addEventListener) {
+  const cleanField = e => {
+    const el = e.target;
+    if (!el || !(el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && /^(text|tel|search)?$/i.test(el.getAttribute('type') || '')))) return;
+    if (!/[<>"]/.test(el.value)) return;
+    const at = el.selectionStart;
+    el.value = cleanText(el.value);
+    if (at !== null && el.setSelectionRange) el.setSelectionRange(at, at);
+  };
+  document.addEventListener('input', cleanField, true);
+  document.addEventListener('change', cleanField, true);
+}
+
+// PASSWORDS are stored only as a salted, repeated SHA-256 (FIPS 180-4), never as typed. This is a local,
+// single-device sign-in: it keeps the password itself from being read out of browser storage, but it does
+// not encrypt the profile data, which anyone with access to this browser can still read.
+function sha256Hex(text) {
+  const bytes = unescape(encodeURIComponent(text)).split('').map(c => c.charCodeAt(0));
+  const bitLength = bytes.length * 8;
+  bytes.push(0x80);
+  while (bytes.length % 64 !== 56) bytes.push(0);
+  for (let i = 7; i >= 0; i--) bytes.push(i > 3 ? 0 : (bitLength >>> (i * 8)) & 0xff);
+  const K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  const H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  const ror = (x, n) => (x >>> n) | (x << (32 - n));
+  const w = new Array(64);
+  for (let off = 0; off < bytes.length; off += 64) {
+    for (let i = 0; i < 16; i++) w[i] = (bytes[off + 4 * i] << 24) | (bytes[off + 4 * i + 1] << 16) | (bytes[off + 4 * i + 2] << 8) | bytes[off + 4 * i + 3];
+    for (let i = 16; i < 64; i++) {
+      const s0 = ror(w[i - 15], 7) ^ ror(w[i - 15], 18) ^ (w[i - 15] >>> 3), s1 = ror(w[i - 2], 17) ^ ror(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+    }
+    let [a, b, c, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i++) {
+      const t1 = (h + (ror(e, 6) ^ ror(e, 11) ^ ror(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0;
+      const t2 = ((ror(a, 2) ^ ror(a, 13) ^ ror(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+    }
+    [a, b, c, d, e, f, g, h].forEach((v, i) => { H[i] = (H[i] + v) | 0; });
+  }
+  return H.map(v => (v >>> 0).toString(16).padStart(8, '0')).join('');
+}
+function derivePasswordHash(password, salt) {
+  let h = sha256Hex(salt + ':' + password);
+  for (let i = 0; i < 5000; i++) h = sha256Hex(h + salt);
+  return h;
+}
+function setAccountPassword(account, password) {
+  const random = (typeof crypto !== 'undefined' && crypto.getRandomValues)
+    ? Array.from(crypto.getRandomValues(new Uint8Array(16)))
+    : Array.from({ length: 16 }, () => Math.floor(Math.random() * 256));
+  account.passwordSalt = random.map(b => b.toString(16).padStart(2, '0')).join('');
+  account.passwordHash = derivePasswordHash(password, account.passwordSalt);
+  delete account.password;
+}
+// Accounts saved before hashing still hold the typed password; the first successful check converts them.
+function checkAccountPassword(account, password) {
+  if (!account) return false;
+  if (account.passwordHash) return derivePasswordHash(password, account.passwordSalt) === account.passwordHash;
+  if (account.password !== password) return false;
+  setAccountPassword(account, password);
+  return true;
+}
+
 function loadState() {
    let raw = localStorage.getItem(STORAGE_KEY);
    if (!raw) { for (let oldKey of OLD_KEYS) { raw = localStorage.getItem(oldKey); if (raw) break; } }
@@ -126,6 +209,16 @@ function cleanupOldStorageKeys() {
 }
 state = loadState();
 cleanupOldStorageKeys();
+// Clean stored text and convert any password still held as typed (saved straight back, so it does not linger).
+(function upgradeStoredAccounts() {
+  let changed = false;
+  Object.values(state.users || {}).forEach(account => {
+    if (!account) return;
+    cleanAccount(account);
+    if (typeof account.password === 'string') { setAccountPassword(account, account.password); changed = true; }
+  });
+  if (changed) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* kept in memory; saved with the next change */ } }
+})();
 
 // BUG FIX (reported: "sign out link is not working" / "the links work intermittently" - confirmed
 // via the user's own Console tab, showing an uncaught QuotaExceededError thrown from this exact line
@@ -206,6 +299,7 @@ function showStorageWarning() {
 // loading (in response to a real user edit), so the forward reference is safe - the typeof guard just
 // keeps this file standalone-safe (e.g. under a test harness that loads engine-core.js without app.js).
 const saveState = () => {
+  Object.values(state.users || {}).forEach(cleanAccount);
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     if (typeof schedulePdfPreRender === 'function') schedulePdfPreRender();
@@ -566,6 +660,8 @@ const STATIC_UI_ZH = {
   txtPrivacyHeader: '隐私', signOut: '退出登录',
   txtSignInDetailsHeader: '登录资料', txtSignInDetailsNote: '更改登录所用的电子邮箱或密码。所有档案、收藏号码与已保存的记录都会保留在账户中。',
   lblNewEmail: '新电子邮箱', lblNewPassword: '新密码（留空则保持不变）', lblCurrentPassword: '当前密码', btnChangeAccount: '保存登录资料',
+  txtBackupHeader: '备份与恢复', txtBackupNote: '您的档案只保存在此浏览器中。清除浏览数据，或手机清理长期未使用的网站资料，都会将其删除。请下载备份并妥善保存；备份含个人资料，且未加密。',
+  btnDownloadBackup: '下载备份', btnRestoreBackup: '从备份文件恢复', btnIntakeRestore: '已有备份文件？直接恢复',
   navTodayText: '今日', navChartText: '命盘', navCompatText: '伴侣', navBizText: '事业', navChildrenText: '子女', navAccountText: '账户',
   txtChildrenHeader: '子女', txtChildrenSub: '最多添加5位子女档案，进行完整八字分析与家庭契合度评估。',
   optSelectGender: '请选择性别', optMale: '男 / Male', optFemale: '女 / Female',

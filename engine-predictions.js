@@ -982,9 +982,10 @@ let lastLotteryFetchStatus = null; // 'success' | 'error' | 'not_configured' | n
 async function fetchLatestLotteryResults() {
   if (!LOTTERY_JSON_URL) { lastLotteryFetchStatus = 'not_configured'; return false; }
   try {
-    // The "?t=" makes every load a distinct URL: raw.githubusercontent.com otherwise serves a CDN-cached copy for up to ~5 minutes
-    // after each push (and "cache: no-store" only bypasses the BROWSER cache), which is how a repaired file kept looking unrepaired.
-    const res = await fetch(LOTTERY_JSON_URL + (LOTTERY_JSON_URL.indexOf('?') === -1 ? '?' : '&') + 't=' + Date.now(), { cache: 'no-store' });
+    // "no-cache" asks the server whether the file has changed (ETag) and downloads it only if it has. The URL
+    // used to carry "?t=<now>", which made every load fetch the whole multi-megabyte history again. The cost:
+    // the file's CDN may serve a copy up to about 5 minutes old just after a new draw is published.
+    const res = await fetch(LOTTERY_JSON_URL, { cache: 'no-cache' });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
     // BUG FIX: this used to require BOTH fourD AND toto to be non-empty, rejecting the entire file

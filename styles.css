@@ -66,7 +66,8 @@ button:disabled { opacity: 0.5; cursor: not-allowed; background: var(--muted) !i
 .nav button span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .nav i { font-style: normal; font-size: 16px; }
 
-.detail { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.detail { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.detail > div + div { margin-left: auto; }
 .detail h1 { font-size: 26px; margin: 0; }
 .back { width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--sand); cursor: pointer; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 16px; }
