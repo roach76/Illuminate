@@ -140,11 +140,11 @@ function initTooltips() {
 function refreshStaticTips() {
   if (typeof document === 'undefined') return;
   const set = (sel, en, zh) => document.querySelectorAll(sel).forEach(el => { el.setAttribute('data-tip', bt(en, zh)); el.setAttribute('tabindex', '0'); });
-  set('.btnExportPdf', 'Export this profile\'s full reading as a PDF.', '将此档案的完整解读导出为PDF。');
+  set('.btnExportPdf', 'Export this profile as two PDF files: a short summary and the full report.', '将此档案导出为两份PDF：简短摘要与完整报告。');
   set('#langToggle', 'Switch the whole app between English and Chinese.', '在英文与中文之间切换整个应用。');
   set('#btnEditPartner, #btnEditBiz', 'Edit this person\'s birth details and assets.', '编辑此人的出生资料与资产。');
   set('#btnRemovePartner, #btnRemoveBiz', 'Remove this profile from your account (asks for confirmation).', '从您的账户移除此档案（会先要求确认）。');
-  set('#btnExportAllZip', 'Download every profile\'s PDF together as one ZIP file.', '将所有档案的PDF打包成一个ZIP文件下载。');
+  set('#btnExportAllZip', 'Download the summary and full report of every profile together as one ZIP file.', '将所有档案的摘要与完整报告打包成一个ZIP文件下载。');
 }
 
 // ENHANCEMENT (this round): Flying Star (玄空飞星) result renderer - builds a 3x3 grid showing the
@@ -2014,7 +2014,140 @@ function pdfReportMeta(prefix, p) {
     pageOf: (page, total) => bt(`Page ${page} of ${total}`, `第 ${page} 页，共 ${total} 页`),
   };
 }
+// The short report that every export saves next to the full one. It works nothing out for itself in a new
+// way: blocks are copied from the full report already laid out for this export, and the rest comes from the
+// same functions the full report calls (integrated signals, compatibility, Ba Zhai table, number checks).
+// A page with nothing to show is left out. Returns HTML in the section shape pdf/report.js draws.
+function buildSummaryPdfHTML(prefix, fullRoot) {
+  const u = activeUser();
+  const prof = getProfileByPrefix(prefix);
+  const p = prof ? getProfileData(prof) : getProfileData();
+  if (!p || !fullRoot) return null;
+  const parts = [];
+  const page = (title, body) => {
+    if (body) parts.push(`<div class="section-details" data-new-page="1"><div class="section-summary">${title}</div><div class="section-details-body">${body}</div></div>`);
+  };
+  const block = (title, body) => body ? `<article class="reading"><span class="pill">${title}</span>${body}</article>` : '';
+  const list = items => items.length ? `<ul style="margin:6px 0 0;padding-left:20px">${items.map(i => `<li style="margin-bottom:4px">${i}</li>`).join('')}</ul>` : '';
+  const text = html => `<div style="font-size:13px;line-height:1.7">${html}</div>`;
+  const has = (el, re) => re.test(el.textContent || '');
+
+  // One numbered part of the Detailed Reading, without its long cross-system boxes.
+  const reading = num => {
+    const h = [...fullRoot.querySelectorAll('h4')].find(e => e.textContent.trim().startsWith(num + ')'));
+    if (!h || !h.nextElementSibling) return null;
+    const body = h.nextElementSibling.cloneNode(true);
+    body.querySelectorAll('.calc-box').forEach(e => e.remove());
+    return { title: h.textContent.replace(/^\s*\d+\)\s*/, ''), html: body.innerHTML };
+  };
+
+  let signals = [];
+  try { signals = buildIntegratedSignals(p, prefix).signals; } catch (e) { console.warn('Summary report: signals unavailable:', e); }
+  // At most `max` findings of one tone for the given life areas, spread across systems before repeating one.
+  const findings = (pol, doms, max) => {
+    const hits = signals.filter(s => Math.sign(s.pol) === pol && s.doms.some(d => doms.includes(d)));
+    const first = hits.filter((s, i) => hits.findIndex(t => t.sys === s.sys) === i);
+    return [...new Set([...first, ...hits])].slice(0, max).map(s => {
+      const sys = INTEG_SYSTEMS.find(x => x.key === s.sys);
+      return `<strong>${sys ? bt(sys.en, sys.zh) : s.sys}:</strong> ${s.text}`;
+    });
+  };
+  const toned = (doms, max) => {
+    const good = findings(1, doms, max), care = findings(-1, doms, max);
+    return (good.length ? `<div data-keep="1" style="margin-top:10px;font-weight:700;color:#2e7d32">${bt('Working for you', '有利之处')}</div>${list(good)}` : '')
+      + (care.length ? `<div data-keep="1" style="margin-top:10px;font-weight:700;color:#b3261e">${bt('Needs care', '需要留意')}</div>${list(care)}` : '');
+  };
+
+  // 1) At a glance: the profile card that opens the full report.
+  const overview = [...fullRoot.children].find(n => n.tagName === 'ARTICLE' && n.querySelector('[style*="#292c44"]'));
+  if (overview) {
+    const card = overview.cloneNode(true);
+    card.querySelector('[style*="#292c44"]').remove();
+    page(bt('At a Glance', '速览'), card.outerHTML);
+  }
+
+  // 2) Four pillars, then the main strengths and cautions.
+  const natalPill = [...fullRoot.querySelectorAll('.pill')].find(e => has(e, /BaZi Natal Chart|八字本?命盘/));
+  const natal = natalPill ? [...natalPill.parentElement.children].slice(1, 4).map(e => e.outerHTML).join('') : '';
+  page(bt('Four Pillars, Strengths and Cautions', '四柱、优势与注意事项'),
+    block(bt('BaZi Natal Chart', '八字命盘'), natal)
+    + block(bt('Main strengths and cautions', '主要优势与注意事项'), toned(['life', 'career', 'wealth', 'love', 'health'], 5)));
+
+  // 3) Where things stand now.
+  const period = (num, dom) => { const x = reading(num); return x ? block(x.title, text(x.html) + toned([dom], 3)) : ''; };
+  page(bt('Current Cycle, This Year and Next', '当前大运、今年与明年'),
+    period(8, 'thisCycle') + period(7, 'thisYear') + period(9, 'nextYear'));
+
+  // 4) Favourable directions and the home.
+  const assets = (() => { try { return buildPersonalAssetsSummaryRows(prefix, p, prof, u); } catch (e) { console.warn('Summary report: number checks unavailable:', e); return []; } })();
+  const isAddress = row => /Address|地址/.test(row.lines[0]);
+  const rowsHTML = rows => rows.map(row => `<div class="calc-box" style="margin-bottom:6px"><strong>${row.lines[0]}</strong>${row.lines.slice(1).map(l => `<br>${l}`).join('')}</div>`).join('');
+  const stars = typeof BAZHAI_STARS !== 'undefined' && BAZHAI_STARS[p.kuaNum];
+  if (stars) {
+    const facing = (prefix === 'i' || prefix === 'p') ? (prof?.fsDir || u?.profile?.fsDir || '') : '';
+    const directions = (good) => BAZHAI_DIR_OPTIONS.filter(d => BAZHAI_STAR_INFO[stars[d]].rating.includes('Inauspicious') !== good)
+      .sort((a, b) => BAZHAI_RATING_TO_SCORE[BAZHAI_STAR_INFO[stars[b]].rating] - BAZHAI_RATING_TO_SCORE[BAZHAI_STAR_INFO[stars[a]].rating])
+      .map(d => {
+        const info = BAZHAI_STAR_INFO[stars[d]];
+        return `<strong>${bt(d, DIR_LABEL_ZH[d])}</strong> — ${bt(stars[d], info.zh)} (${bt(info.rating, zhTermText(info.rating))}): ${bt(info.desc, zhTermText(info.desc))}`;
+      });
+    page(bt('Favourable Directions and Home Feng Shui', '吉方与家居风水'),
+      block(bt('Favourable directions', '吉利方位'), `<div class="calc-box"><strong>${bt('Ba Zhai Kua', '八宅命卦')}:</strong> ${p.kuaNum} (${p.kuaGroup})</div>${list(directions(true))}`)
+      + block(bt('Directions to use with care', '需慎用的方位'), list(directions(false)))
+      + block(bt('Your home', '住家'), (facing && stars[facing]
+          ? `<div class="calc-box">${bt('Home facing direction', '住家朝向')}: <strong>${bt(facing, DIR_LABEL_ZH[facing])}</strong> — ${bt(stars[facing], BAZHAI_STAR_INFO[stars[facing]].zh)}</div>`
+          : '') + rowsHTML(assets.filter(row => row.ok && isAddress(row)))));
+  }
+
+  // 5) Compatibility with the life partner and business partners.
+  const pairs = [];
+  const pair = (role, other, isBusiness, first, second) => pairs.push({ role, name: other.displayName, result: calculateTrueCompatibility(first, second, isBusiness) });
+  if (prefix === 'i') {
+    if (u?.partner) { const o = getProfileData(u.partner); pair(bt('Life Partner', '生活伴侣'), o, false, p, o); }
+    [u?.businessPartner, ...(u?.additionalBizPartners || [])].filter(Boolean).forEach(raw => { const o = getProfileData(raw); pair(bt('Business Partner', '事业伙伴'), o, true, p, o); });
+  } else if (prefix === 'p' || prefix === 'b' || String(prefix).startsWith('b2_')) {
+    const main = getProfileData();
+    const isBusiness = prefix !== 'p';
+    if (main) pair(isBusiness ? bt('Business Partner', '事业伙伴') : bt('Life Partner', '生活伴侣'), main, isBusiness, main, p);
+  }
+  page(bt('Compatibility', '契合度'), pairs.map(x => block(`${x.role}: ${x.name}`,
+    `<div style="font-size:26px;font-weight:700;color:#5c345b">${x.result.score}%</div>${list(x.result.breakdown || [])}`)).join(''));
+
+  // 6) Lucky numbers and the number checks. Another person's summary carries only the rows they are part of.
+  let lucky = renderLuckyNumberSummaryHTML(u);
+  if (lucky && prefix !== 'i') {
+    const data = buildLuckyNumberSummary(u);
+    const me = data.people.findIndex(m => m.profile && m.profile.englishName === p.englishName && m.profile.birthdate === p.birthdate);
+    const holder = document.createElement('div');
+    holder.innerHTML = lucky;
+    const rows = [...holder.querySelectorAll('.lucky-row')];
+    const mine = me < 0 ? [] : rows.filter((row, i) => i === me || data.combined[i - data.people.length]?.members.includes(data.people[me]));
+    lucky = mine.map(row => row.outerHTML).join('') + (mine.length ? holder.querySelector('p.lucky-note').outerHTML : '');
+  }
+  const numbers = assets.filter(row => row.ok && !isAddress(row));
+  page(bt('Lucky Numbers and Number Checks', '幸运号码与号码检测'),
+    block(bt('Lucky Numbers', '幸运号码'), lucky) + block(bt('Your mobile and vehicle numbers', '您的手机与车牌号码'), rowsHTML(numbers)));
+
+  // 7) What to carry away.
+  const total = reading(12), health = reading(6);
+  page(bt('What to Focus On and Watch', '重点与留意事项'),
+    (total ? block(bt('In short', '总括'), text(total.html)) : '') + (health ? block(health.title, text(health.html)) : ''));
+
+  // 8) Where the detail is.
+  const titles = [...new Set([...fullRoot.children].map(n => n.querySelector(':scope > .section-summary')?.textContent.replace(/[▸▶▼⭐]/g, '').trim()).filter(Boolean))]
+    .filter(t => !/^(Details Summary|详细摘要|详情摘要|详细总结)$/.test(t));
+  page(bt('Where to Find the Detail', '详情查阅指南'),
+    titles.length ? block(bt('Sections of your full report', '完整报告章节'), `<div style="font-size:13px">${bt('The full report was saved together with this summary. It covers:', '完整报告已与本摘要一同保存，内容包括：')}</div>${list(titles)}`) : '');
+
+  return `<div style="font-family:Georgia,serif;color:#182030">${parts.join('')}</div>`;
+}
+
 async function buildDrawnPdfDocument(prefix, onProgress) {
+  const set = await buildDrawnPdfSet(prefix, onProgress, { fullOnly: true });
+  return set && set.full;
+}
+// Both reports of one profile, laid out from the same content: { summary, full }.
+async function buildDrawnPdfSet(prefix, onProgress, options = {}) {
   const progress = onProgress || (() => {});
   progress(bt('Loading report fonts...','正在载入报告字体……'), 4);
   await paintPause();
@@ -2032,31 +2165,48 @@ async function buildDrawnPdfDocument(prefix, onProgress) {
   container.innerHTML = html;
   container.querySelectorAll('[id]').forEach(el => el.setAttribute('id', `pdf-export-main-${__pdfExportUidCounter++}`));
   container.querySelectorAll('.pdf-exclude, .btnViewDeepAnalysis').forEach(el => el.remove());
+  const summaryBox = container.cloneNode(false);
   try {
     document.body.appendChild(container);
     localizeTerms(container);
     const root = container.firstElementChild;
     if (!root) return null;
-    return await window.IlluminatePdfReport.build({
-      root,
-      meta: pdfReportMeta(prefix, p),
+    const meta = pdfReportMeta(prefix, p);
+    const draw = (part, extra, from, to) => window.IlluminatePdfReport.build({
+      root: part,
+      meta,
+      ...extra,
       labels: {
         parts: [bt('Overview','概览'), bt('Core Destiny','核心命格'), bt('Timing and Cycles','运势周期'), bt('Environment','环境风水'), bt('Numbers, Stars and Synthesis','数理星象与综合'), bt('Family, Fortune and Reading','家庭、财运与解读')],
         summary: bt('Summary','摘要'),
         overview: bt('Profile Overview','档案概览'),
         finishing: bt('Adding contents and page numbers...','正在添加目录与页码……'),
       },
-      onProgress: (title, pct, n, total) => progress(n ? `${bt('Writing','正在撰写')} ${n}/${total}: ${title}` : title, pct),
+      onProgress: (title, pct, n, total) => progress(n ? `${bt('Writing','正在撰写')} ${n}/${total}: ${title}` : title, from + (pct / 100) * (to - from)),
     });
+    // The summary is taken first: drawing the full report hides headings in the content it was copied from.
+    let summary = null;
+    if (!options.fullOnly) {
+      summaryBox.innerHTML = buildSummaryPdfHTML(prefix, root) || '';
+      document.body.appendChild(summaryBox);
+      localizeTerms(summaryBox);
+      if (summaryBox.firstElementChild?.children.length) {
+        summary = await draw(summaryBox.firstElementChild,
+          { contents: false, meta: { ...meta, title: bt('Personal Destiny Summary', '个人命理摘要') } }, 8, 24);
+      }
+    }
+    const full = await draw(root, {}, options.fullOnly ? 0 : 24, 97);
+    return { summary, full };
   } finally {
+    summaryBox.remove();
     container.remove();
   }
 }
-function pdfFileName(prefix) {
+function pdfFileName(prefix, kind) {
   const prof = getProfileByPrefix(prefix);
   const p = prof ? getProfileData(prof) : getProfileData();
   const safeName = (p?.englishName || 'profile').replace(/[^a-z0-9]+/gi, '_');
-  return `Illuminate_${safeName}_${new Date().toISOString().slice(0,10)}.pdf`;
+  return `Illuminate_${safeName}_${new Date().toISOString().slice(0,10)}${kind ? '_' + kind : ''}.pdf`;
 }
 
 // BUG FIX (found while investigating a reported "612 DevTools issues while generating PDF" -
@@ -2155,11 +2305,17 @@ async function exportProfileToPdfInner(prefix) {
 
   if (USE_DRAWN_PDF_EXPORT) {
     try {
-      const pdfDoc = await buildDrawnPdfDocument(prefix, updatePdfExportProgress);
-      if (!pdfDoc) throw new Error('No content was generated - nothing to save.');
+      // One click saves two files: the summary first, then the full report.
+      const set = await buildDrawnPdfSet(prefix, updatePdfExportProgress);
+      if (!set || !set.full) throw new Error('No content was generated - nothing to save.');
       updatePdfExportProgress(bt('Saving...', '正在保存……'), 97);
       await paintPause();
-      pdfDoc.save(pdfFileName(prefix));
+      if (set.summary) {
+        set.summary.save(pdfFileName(prefix, 'Summary'));
+        // Browsers can drop a second download that starts in the same instant as the first.
+        await new Promise(resolve => setTimeout(resolve, 600));
+      }
+      set.full.save(pdfFileName(prefix, 'Full_Report'));
       updatePdfExportProgress(bt('Done!', '完成！'), 100);
       setTimeout(hidePdfExportProgress, 1200);
     } catch (err) {
@@ -4829,8 +4985,14 @@ async function exportAllProfilesAsZip() {
       const safeName = p.name.replace(/[^a-z0-9]+/gi, '_');
       updatePdfExportProgress(`${bt('Report','报告')} ${n + 1}/${profiles.length}: ${p.name}`, (n / profiles.length) * 95);
       await paintPause();
-      const blob = await buildProfilePdfBlob(p.prefix);
-      zip.file(`${safeName}_${p.prefix}.pdf`, blob);
+      if (USE_DRAWN_PDF_EXPORT) {
+        const set = await buildDrawnPdfSet(p.prefix);
+        if (!set || !set.full) throw new Error('no content');
+        if (set.summary) zip.file(`${safeName}_${p.prefix}_Summary.pdf`, set.summary.output('blob'));
+        zip.file(`${safeName}_${p.prefix}_Full_Report.pdf`, set.full.output('blob'));
+      } else {
+        zip.file(`${safeName}_${p.prefix}.pdf`, await buildProfilePdfBlob(p.prefix));
+      }
     }
     updatePdfExportProgress(bt('Saving...', '正在保存……'), 97);
     const zipBlob = await zip.generateAsync({ type: 'blob' });
@@ -4875,13 +5037,13 @@ function buildDeepAnalysisContentHTML(title, chars, exp, traits, hl, pos, neg, c
   return `
     <div style="padding:15px;font-size:12px;line-height:1.6">
       <h4 style="color:var(--plum);margin:0 0 10px 0;font-size:15px;border-bottom:2px solid var(--sand);padding-bottom:6px">${title || L.title_fallback}</h4>
-      <div style="color:var(--ink)"><strong>1. ${L.characteristics}:</strong> ${chars}</div>
-      <div style="color:var(--ink);margin-top:6px"><strong>2. ${L.explanation}:</strong> ${exp}</div>
-      <div style="color:var(--ink);margin-top:6px;margin-bottom:10px"><strong>3. ${L.traits}:</strong> ${traits}</div>
-      <div style="color:var(--plum);margin-bottom:10px"><strong>4. ${L.highlights}:</strong><ul style="margin:4px 0 0;padding-left:20px">${listToLi(hl)}</ul></div>
-      <div style="color:var(--success);margin-bottom:10px"><strong>5. ${L.positives}:</strong><ul style="margin:4px 0 0;padding-left:20px">${listToLi(pos)}</ul></div>
-      <div style="color:var(--warning);margin-bottom:10px"><strong>6. ${L.negatives}:</strong><ul style="margin:4px 0 0;padding-left:20px">${listToLi(neg)}</ul></div>
-      <div style="color:var(--danger)"><strong>7. ${L.cautions}:</strong><ul style="margin:4px 0 0;padding-left:20px">${listToLi(cau)}</ul></div>
+      ${chars ? `<div style="color:var(--ink)"><strong>1. ${L.characteristics}:</strong> ${chars}</div>` : ''}
+      ${exp ? `<div style="color:var(--ink);margin-top:6px"><strong>2. ${L.explanation}:</strong> ${exp}</div>` : ''}
+      ${traits ? `<div style="color:var(--ink);margin-top:6px;margin-bottom:10px"><strong>3. ${L.traits}:</strong> ${traits}</div>` : ''}
+      ${hl.length ? `<div style="color:var(--plum);margin-bottom:10px"><strong>4. ${L.highlights}:</strong><ul style="margin:4px 0 0;padding-left:20px">${listToLi(hl)}</ul></div>` : ''}
+      ${pos.length ? `<div style="color:var(--success);margin-bottom:10px"><strong>5. ${L.positives}:</strong><ul style="margin:4px 0 0;padding-left:20px">${listToLi(pos)}</ul></div>` : ''}
+      ${neg.length ? `<div style="color:var(--warning);margin-bottom:10px"><strong>6. ${L.negatives}:</strong><ul style="margin:4px 0 0;padding-left:20px">${listToLi(neg)}</ul></div>` : ''}
+      ${cau.length ? `<div style="color:var(--danger)"><strong>7. ${L.cautions}:</strong><ul style="margin:4px 0 0;padding-left:20px">${listToLi(cau)}</ul></div>` : ''}
       ${extraHTML}
     </div>
   `;
@@ -5218,6 +5380,17 @@ function bt(en, zh) { return (lang === 'zh' && zh) ? zh : en; }
 // which sections still need setup"). One tiny helper, one consistent badge - used wherever a pill's
 // real content is gated behind a field a person hasn't filled in yet, rather than each call site
 // inventing its own wording for the same idea.
+// The stars placed in the Palace of Karma by the same full chart shown in the Zi Wei section.
+function fudeStarsHTML(p, branchIdx) {
+  const keys = (p.ziwei.starsByBranch && p.ziwei.starsByBranch[branchIdx]) || [];
+  const items = keys.map(key => {
+    const info = ZWDS_MAJOR_STARS[key] || ZWDS_MINOR_STARS[key], meaning = ZWDS_STAR_MEANING[key] || ZWDS_MINOR_STAR_MEANING[key];
+    return info && meaning ? `<li><strong>${bt(info.en.split(' (')[0], info.cn)}</strong>${bt(': ', '：')}${bt(meaning.en, meaning.zh)}</li>` : '';
+  }).filter(Boolean).join('');
+  return items ? `<div style="margin-top:6px">${bt('Stars in this palace:', '此宫星曜：')}<ul style="margin:4px 0 0;padding-left:20px">${items}</ul></div>`
+    : `<div style="margin-top:6px">${bt('None of the 14 major or 14 minor stars in the full chart falls in this palace.', '全盘十四主星与十四辅星均未落入此宫。')}</div>`;
+}
+
 function needsInputBadge(isReady) {
   if (isReady) return '';
   return `<span class="needs-input-badge">${bt('Needs setup', '待设置')}</span>`;
@@ -5408,13 +5581,9 @@ function buildFavourableActivityPositions(qmdjObj) {
 
 // Data generator providing strict Arrays for the 7 parameters across all required modules
 function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
-  let chars = bt(`Identified fundamental structure based on ${type} parameters.`, `根据${type}参数识别出的基本结构。`);
-  let exp = bt(`This finding reveals the underlying dynamics of your energetic alignment.`, `此发现揭示了您能量对齐背后的深层机制。`);
-  let traits = bt(`Demonstrates consistent resilience and adaptability in key areas.`, `在关键领域展现出稳定的韧性与适应力。`);
-  let hl = [bt('High ceiling for growth.','成长空间大。'), bt('Favorable elemental balance.','五行平衡有利。'), bt('Strong internal logic.','内在逻辑清晰。')];
-  let pos = [bt('Excellent resource utilization.','资源运用能力强。'), bt('Natural intuition.','天生直觉敏锐。'), bt('Quick recovery from setbacks.','逆境恢复力强。')];
-  let neg = [bt('Prone to overthinking.','容易过度思虑。'), bt('May attract unnecessary envy.','可能招致不必要的嫉妒。'), bt('Energy fluctuations.','能量起伏不定。')];
-  let cau = [bt('Maintain clear boundaries.','保持清晰的界限。'), bt('Do not rush critical decisions.','切勿仓促做重大决定。'), bt('Monitor burnout.','留意过度消耗的迹象。')];
+  // Every part starts empty and is left out of the card unless a branch below fills it from real data. There is
+  // no stand-in wording: a generic sentence would read as a finding about this person.
+  let chars = '', exp = '', traits = '', hl = [], pos = [], neg = [], cau = [];
   let opts = null; // optional { remedies, frictions, summary } - rendered as extra sections when set
 
   if (type === 'qmdj') {
@@ -5557,20 +5726,33 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       if (full && full.flyingStar) hl.push(bt(`Flying Star: Facing Star ${full.flyingStar.facingStarNum}, Mountain Star ${full.flyingStar.mountainStarNum} (Period ${full.flyingStar.period}).`, `飞星：向星${full.flyingStar.facingStarNum}，山星${full.flyingStar.mountainStarNum}（第${full.flyingStar.period}运）。`));
       pos = res.pos; neg = res.neg; cau = res.cau;
   } else if (type === 'physiognomy') {
-      chars = bt(`Consolidated Xiang Shu (相术) reading across the Face and both Palms, cross-referencing congenital (Left Palm), acquired (Right Palm), and expressed (Face) markers.`,
-        `综合面相与左右手相分析，交叉比对先天（左手）、后天（右手）与外显（面部）三方特征。`);
-      exp = bt(`The face maps how inner character is projected outward; the left palm records congenital genetic deposition and subconscious tendencies; the right palm records acquired willpower and actualized results. Read together, they triangulate a single consistent life narrative.`,
-        `面相反映内在性格如何外显；左手记录先天禀赋与潜意识倾向；右手记录后天意志与实际成果。三者合参，可勾勒出一致的人生脉络。`);
-      traits = bt(`Shows strong alignment between innate disposition (left palm) and outward expression (face), with the right palm indicating steady conversion of potential into results.`,
-        `先天性情（左手）与外在表现（面相）高度一致，右手则显示潜力持续转化为成果的过程。`);
-      hl = bt(['Facial features indicate clear decision-making capacity.', 'Left palm shows strong congenital resource lines.', 'Right palm confirms consistent follow-through on goals.'],
-        ['面部特征显示清晰的决策能力。', '左手显示先天资源线强旺。', '右手印证目标执行的一贯性。']);
-      pos = bt(['Three independent readings (face, left palm, right palm) reinforce each other for a more reliable overall picture.', 'Highlights where innate potential has been successfully converted into results.', 'Useful cross-check against the BaZi and Zi Wei readings.'],
-        ['面相、左手、右手三项独立分析相互印证，整体判断更可靠。', '突显先天潜力成功转化为成果之处。', '可作为八字与紫微斗数分析的有效交叉核实。']);
-      neg = bt(['Physiognomy is observational and qualitative, not a precise measurement.', 'Findings can shift subtly with age, health, and major life events.', 'Best treated as a supporting read, not a standalone verdict.'],
-        ['相术属观察性、定性分析，并非精确量度。', '结果会随年龄、健康及人生重大事件而微妙变化。', '宜作为辅助参考，而非独立定论。']);
-      cau = bt(['Revisit this reading periodically rather than treating it as fixed for life.', 'Use alongside, not instead of, the BaZi and Zi Wei charts.', 'Avoid over-interpreting any single feature in isolation.'],
-        ['宜定期重新解读，不应视为终身不变。', '请与八字、紫微斗数搭配使用，而非取代。', '避免脱离整体、过度解读单一特征。']);
+      // Findings come only from what this person entered in the Face and Palm calculators. This app cannot see a face
+      // or a hand, so with nothing on file it describes the method and states no finding.
+      const face = computeXiangShuReading((extraData && extraData.face) || {});
+      const palm = computePalmReading(extraData && extraData.palm);
+      const domHand = palm ? palm.hands[palm.dominant] : null;
+      const onFile = !!(face || palm);
+      const missing = [!face ? bt('face features', '面部特征') : '', !palm ? bt('palm features', '掌纹特征') : ''].filter(Boolean).join(bt(' and ', '及'));
+      chars = onFile
+        ? bt(`Xiang Shu (相术) reading built from the ${face && palm ? 'face and palm features' : face ? 'face features' : 'palm features'} entered for this person.`, `依据此人所填报的${face && palm ? '面部与掌纹特征' : face ? '面部特征' : '掌纹特征'}而成的相术解读。`)
+        : bt('No face or palm features are on file for this person, so no Xiang Shu finding is given.', '此人尚未填报面部或掌纹特征，故不作任何相术结论。');
+      exp = bt('The face is read for how character is projected outward; the non-dominant palm for what you were born with; the dominant palm for what has been made of it.', '面相看性格如何外显；非惯用手看先天禀赋；惯用手看后天造化。');
+      const found = [];
+      if (face) found.push(
+        [bt('Face shape', '脸型'), bt(face.face.en, face.face.zh)], [bt('Eyes', '眼睛'), bt(face.eyes.en, face.eyes.zh)], [bt('Nose', '鼻'), bt(face.nose.en, face.nose.zh)],
+        [bt('Mouth', '嘴'), bt(face.mouth.en, face.mouth.zh)], [bt('Chin', '下巴'), bt(face.chin.en, face.chin.zh)]);
+      if (palm) PALM_LINE_ORDER.forEach(ln => found.push([bt(XIANG_SHU_PALM_LINES[ln].label.en.split(' (')[0], XIANG_SHU_PALM_LINES[ln].label.zh), bt(domHand[ln].trait.en, domHand[ln].trait.zh)]));
+      traits = onFile
+        ? bt('Each entry below is read in full in the individual face and palm cards and in the Detailed Reading.', '下列各项的完整解读见面相与手相个别分析及详细解读。')
+        : bt('Enter the features in the Xiang Shu calculators in the app and export again to include a personal reading.', '请在应用的相术计算器中填报特征后重新导出，即可纳入个人解读。');
+      hl = onFile ? found.map(([k, v]) => `${k}${bt(': ', '：')}${v}`)
+        : [bt('Face: not on file.', '面相：未记录。'), bt('Palms: not on file.', '手相：未记录。')];
+      pos = onFile
+        ? [bt('Built from features you reported yourself, not a generic template.', '依据您本人所报告的特征生成，而非通用模板。'), bt('A second view to set beside the BaZi and Zi Wei readings.', '可与八字、紫微斗数解读互相参照。')]
+        : [bt('Once entered, the features are saved with this person and used in the Detailed Reading.', '填报后会随此人保存，并纳入详细解读。')];
+      neg = [bt('Physiognomy is observational and qualitative, not a measurement.', '相术属观察性、定性分析，并非量度。'), bt('Self-reported features are only as accurate as the comparison with the pictures.', '自报特征的准确度取决于与图示比对的仔细程度。')]
+        .concat(onFile && missing ? [bt(`Not yet on file: ${missing}.`, `尚未记录：${missing}。`)] : []);
+      cau = [bt('Use alongside, not instead of, the BaZi and Zi Wei charts.', '请与八字、紫微斗数搭配使用，而非取代。'), bt('Never medical, legal or financial advice.', '绝非医疗、法律或财务建议。')];
   } else if (type === 'astro') {
       const compZh = translateSignList(p.astro.comp), incompZh = translateSignList(p.astro.incomp);
       // ENHANCEMENT (continuing the Western Astrology chart enrichment): the natal outer-planet
@@ -5754,7 +5936,7 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
           bt('The best/most-cautious months are picked from genuine score differences across the window, not evenly spaced for appearance.', '最佳／最宜谨慎月份取自窗口内真实的评分差异，而非为求美观而均匀分布。')
         ];
         neg = [
-          bt('The monthly Sun-sign layer is a sign-level (not exact-degree) approximation - see the honesty note on compute3YearAstroMonthly\'s own scope for what this deliberately does and does not capture.', '月度太阳星座层面为星座层级（非精确度数）的近似值——具体涵盖范围请参见compute3YearAstroMonthly的诚实说明。'),
+          bt('The monthly Sun-sign layer is a sign-level (not exact-degree) approximation - see the note on scope beside the 36-month Sun-sign forecast.', '月度太阳星座层面为星座层级（非精确度数）的近似值——具体涵盖范围请参见36个月太阳星座预测旁的说明。'),
           bt('Mercury/Venus/Mars transits (which change sign multiple times a year) are not tracked monthly here - only their NATAL positions feed into the weighting.', '水星／金星／火星的行运（每年多次换座）未在此逐月追踪——仅其本命位置纳入加权计算。'),
           bt('A single month\'s tier can shift quickly if read too literally - treat the tier as a general lean, not a precise daily forecast.', '若过度按字面解读，单月评级可能显得起伏较大——请将其视为大致倾向，而非精确的每日预测。'),
           forecast.houses
@@ -5798,7 +5980,7 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
         ];
         neg = [
           bt('This is a side-by-side presentation, not a blended score - if you want one number, use this app\'s own dedicated compatibility/rating readings for each system instead (BaZi Day Master analysis, Zi Wei Life Palace reading, QMDJ Life Door reading, Western Sun Sign profile).', '这是并列呈现，而非混合评分——若需要单一数值，请改用本应用中各体系自身专属的评分／解读（八字日主分析、紫微命宫解读、奇门命门解读、西方太阳星座分析）。'),
-          bt('The Qi Men Dun Jia Life Door only maps cleanly onto Career or Relationships for 3 of its 6 possible doors (Kai Men/Xiu Men respectively) - for the other 3, no QMDJ signal is shown under that domain, which is an honest gap, not an error.', '奇门遁甲命宫之门仅在6个门中的3个（分别对应开门／休门）能明确对应事业或人际关系——其余3个门于该领域下不显示QMDJ信号，此为如实呈现的缺口，而非错误。'),
+          bt('The Qi Men Dun Jia Life Door speaks to Career only when it is Kai Men, to Wealth when it is Sheng Men and to Relationships when it is Xiu Men; with any other door, no Life Door signal is shown under that heading, which is an honest gap, not an error.', '奇门遁甲命宫之门仅在为开门时对应事业、生门时对应财富、休门时对应人际关系；若为其他门，该领域不显示命门信号，此为如实呈现的缺口，而非错误。'),
           bt('The Western Wealth signal uses natal Venus\'s Element only (no house system) unless this profile has a birth latitude on file - see the Full Natal Chart section for whether houses are available for you.', '西方财富信号（除非此档案已记录出生纬度）仅采用本命金星之元素，未涉及宫位系统——本命档案是否已启用宫位功能，请见「完整本命盘」章节。')
         ];
         cau = [
@@ -6014,9 +6196,12 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
           bt('Re-assess this roster whenever occupancy changes - the door itself does not need to change for the verdict to shift.', '住户变动时应重新评估此名单 —— 即使门位不变，结论也可能随之改变。')
         ]};
       } else {
-        chars = bt(`Add occupants and select a main door facing direction above to generate the full household roster reading.`, `请在上方添加住户并选择大门朝向，以生成完整的家庭名单解读。`);
+        chars = dir
+          ? bt('No additional household occupants are on file, so there is no roster reading.', '尚未记录其他住户，故无家庭名单解读。')
+          : bt(`Add occupants and select a main door facing direction above to generate the full household roster reading.`, `请在上方添加住户并选择大门朝向，以生成完整的家庭名单解读。`);
         exp = bt(`This reading factors in every added occupant's own Kua Number (up to 10) alongside yours and your Life Partner's (if added), showing what share of the household is favoured by the current door.`, `此解读将纳入每位已添加住户（最多10人）各自的命卦，连同您及生活伴侣（如已添加），显示当前门位对整个家庭的受益比例。`);
-        traits = bt(`Fully dynamic - regenerates whenever occupants or the direction change.`, `完全动态生成 —— 住户或方位一经更改即会重新生成。`);
+        if (dir) exp = traits = '';
+        else traits = bt(`Fully dynamic - regenerates whenever occupants or the direction change.`, `完全动态生成 —— 住户或方位一经更改即会重新生成。`);
       }
   } else if (type === 'household_compat' && extraData && Array.isArray(extraData.roster)) {
       // ENHANCEMENT (Phase 2 - "Household compatibility: a compatibility-score table plus an overall
@@ -6059,13 +6244,18 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
         traits = bt(`Fully dynamic - regenerates whenever household membership changes.`, `完全动态生成 —— 家庭成员变动即会重新生成。`);
       }
   } else if (type === 'face') {
-      chars = bt(`Facial physiognomy reading of the Three Court divisions (Upper/Middle/Lower) and Five Features (eyes, eyebrows, nose, mouth, ears).`, `面相三停（上停／中停／下停）及五官（眼、眉、鼻、口、耳）解读。`);
-      exp = bt(`Facial structure reflects how inner character and life force are outwardly expressed and perceived by others, and is read independently of the palm lines.`, `面部结构反映内在性格与生命力如何向外表达并被他人感知，其解读独立于掌纹。`);
-      traits = bt(`Balanced facial proportions suggest steady public perception and consistent first impressions across social and professional settings.`, `匀称的面部比例意味着稳定的公众形象，以及在社交与职场中一致的第一印象。`);
-      hl = [bt('Upper court indicates early-life foundation strength.', '上停体现早年根基强弱。'), bt('Middle court reflects current career/status momentum.', '中停反映当前事业／地位的势头。'), bt('Lower court points to later-life stability.', '下停预示晚年的稳定性。')];
-      pos = [bt('First impressions tend to be consistent and reliable.', '第一印象往往一致且可靠。'), bt('Clear read on how you are perceived in professional settings.', '清楚呈现您在职场中被感知的方式。'), bt('Complements the palm readings with an outward-facing perspective.', '以外在视角补充掌纹解读。')];
-      neg = [bt('Facial reading is qualitative and observer-dependent.', '面相解读具主观性，因观察者而异。'), bt('Expression and grooming can temporarily mask underlying structure.', '表情与仪容可能暂时掩盖底层结构。'), bt('Should not be used to make snap judgements about others.', '不应用于对他人做出草率判断。')];
-      cau = [bt('Treat as a reflective tool for self-awareness, not a way to judge others.', '请将此视为自我认知的反思工具，而非评判他人的方式。'), bt('Revisit periodically - perceived expression can shift with life stage.', '应定期重新检视 —— 面部表情感知会随人生阶段变化。'), bt('Combine with the palm readings for a fuller picture.', '请结合掌纹解读以获得更完整的图景。')];
+      const face = computeXiangShuReading((extraData && extraData.face) || {});
+      const part = (en, zh, o) => [`${bt(en, zh)}${bt(': ', '：')}${bt(o.en, o.zh)}`, bt(o.reading.en, o.reading.zh)];
+      const parts = face ? [part('Face shape', '脸型', face.face), part('Eyes', '眼睛', face.eyes), part('Nose (Wealth Palace 财帛宫)', '鼻（财帛宫）', face.nose), part('Mouth', '嘴', face.mouth), part('Chin', '下巴', face.chin)] : [];
+      chars = face ? bt('Face reading built from the five features entered for this person.', '依据此人所填报的五项面部特征解读。')
+        : bt('No face features are on file for this person, so no face reading is given.', '此人尚未填报面部特征，故不作面相结论。');
+      exp = bt('Face reading looks at face shape, eyes, nose, mouth and chin for how character is expressed outwardly. It is read separately from the palm lines.', '面相从脸型、眼、鼻、口、下巴观察性格的外在表现，与掌纹分开解读。');
+      traits = face ? parts.map(x => `<strong>${x[0]}</strong> - ${x[1]}`).join('<br>')
+        : bt('Enter the five features in the Face Reading calculator in the app to add a personal reading.', '请在应用的面相计算器中填报五项特征，以加入个人解读。');
+      hl = face ? parts.slice(0, 3).map(x => x[0]) : [bt('Face: not on file.', '面相：未记录。')];
+      pos = face ? [bt('Built from features you reported yourself, not a generic template.', '依据您本人所报告的特征生成，而非通用模板。')] : [bt('Once entered, the features are saved with this person.', '填报后会随此人保存。')];
+      neg = [bt('Facial reading is qualitative and observer-dependent.', '面相解读具主观性，因观察者而异。'), bt('Should not be used to make snap judgements about others.', '不应用于对他人妄下判断。')];
+      cau = [bt('Treat as a reflective tool for self-awareness, not a way to judge others.', '请将此视为自我认知的反思工具，而非评判他人的方式。')];
   } else if ((type === 'palm_left_deep' || type === 'palm_right_deep') && computePalmReading(extraData && extraData.palm)) {
       // ENHANCEMENT (reported: "for xiang shu, add in the left and right palm deep analysis"): the personalised version
       // of the palm cards - built from the four line descriptors this person chose for THIS hand (see
@@ -6116,22 +6306,15 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
         bt('Lines can look different with time and with how you hold your hand - revisit if you re-check.', '纹路会随时间及手势不同而看似不同——重新检视时请重新输入。'),
         bt('Never medical, legal or financial advice.', '绝非医疗、法律或财务建议。')
       ];
-  } else if (type === 'palm_left_deep') {
-      chars = bt(`Left palm (non-dominant, congenital) reading of the major lines - Life, Head, Heart, and Fate.`, `左手（非惯用手，先天）主要纹路解读 —— 生命线、智慧线、感情线与事业线。`);
-      exp = bt(`The left palm records inherited, congenital tendencies - the potential and disposition you were born with, largely fixed rather than shaped by later choices.`, `左手记录先天遗传倾向 —— 您与生俱来的潜能与性情，主要是固定的，较少受后天选择塑造。`);
-      traits = bt(`Line depth and clarity suggest a well-defined inherited temperament with clear emotional and intellectual tendencies.`, `纹路的深浅与清晰度显示出明确的先天性情，情感与智性倾向清晰可辨。`);
-      hl = [bt('Life line indicates baseline vitality.', '生命线体现基础活力。'), bt('Head line shows natural thinking style.', '智慧线展现天生的思维方式。'), bt('Heart line reveals innate emotional disposition.', '感情线揭示天生的情感特质。')];
-      pos = [bt('Gives a stable baseline temperament reference.', '提供稳定的基础性情参照。'), bt('Useful for understanding your starting point before conscious shaping.', '有助理解您在后天塑造之前的起点。'), bt('A consistent counterpart to compare against the right palm.', '可作为与右手对照比较的稳定基准。')];
-      neg = [bt('Congenital tendencies are a starting point, not a ceiling.', '先天倾向是起点，而非上限。'), bt('Line reading is qualitative and skill-dependent.', '掌纹解读具主观性，取决于解读者的功力。'), bt('Should not be treated as a fixed, unchangeable verdict.', '不应视为固定不变的定论。')];
-      cau = [bt('Read alongside the right palm to see how much has already shifted.', '应结合右手一同解读，以了解已发生多少改变。'), bt('Avoid using congenital traits as an excuse to not develop new skills.', '切勿以先天特质为借口而不发展新技能。'), bt('Best treated as self-awareness input, not a fixed label.', '最好将其视为自我认知的参考，而非固定标签。')];
-  } else if (type === 'palm_right_deep') {
-      chars = bt(`Right palm (dominant, acquired) reading of the major lines - Life, Head, Heart, and Fate - as they have developed through lived experience.`, `右手（惯用手，后天）主要纹路解读 —— 生命线、智慧线、感情线与事业线，呈现其透过人生历练发展的状态。`);
-      exp = bt(`The right palm records acquired willpower and actualized results - how choices, effort, and experience have reshaped the congenital potential recorded on the left palm.`, `右手记录后天意志力与已实现的成果 —— 选择、努力与经历如何重塑左手所记录的先天潜能。`);
-      traits = bt(`Comparing right against left palm reveals how much of your innate potential has been actively converted into real-world outcomes.`, `比较左右手可揭示您有多少天生潜能已被主动转化为现实成果。`);
-      hl = [bt('Fate line shows career trajectory shifts.', '事业线显示职业轨迹的变化。'), bt('Head line reflects developed decision-making patterns.', '智慧线反映后天发展出的决策模式。'), bt('Heart line shows relationship experience impact.', '感情线体现感情经历的影响。')];
-      pos = [bt('Highlights how much lived effort has reshaped your starting potential.', '突显后天努力对起点潜能的重塑程度。'), bt('A useful morale check on progress made so far.', '有助检视目前已取得的进展，提振士气。'), bt('Complements the left palm for a before/after view.', '与左手互补，呈现前后对比。')];
-      neg = [bt('Reflects the past, not a guarantee of future trajectory.', '反映过去，不保证未来轨迹。'), bt('Line reading is qualitative and skill-dependent.', '掌纹解读具主观性，取决于解读者的功力。'), bt('Can be over-interpreted if read without the left palm for context.', '若脱离左手对照，容易过度解读。')];
-      cau = [bt('Read alongside the left palm, not in isolation.', '应结合左手一同解读，不宜单独判断。'), bt('Use as encouragement/awareness, not a fixed verdict.', '请将其作为激励／自我认知，而非固定定论。'), bt('Revisit periodically as lines can appear to shift with life changes.', '应定期重新检视，因为纹路可能随人生变化而看似改变。')];
+  } else if (type === 'palm_left_deep' || type === 'palm_right_deep') {
+      const left = type === 'palm_left_deep';
+      chars = bt(`No palm features are on file, so no ${left ? 'left' : 'right'} palm reading is given.`, `尚未填报掌纹特征，故不作${left ? '左' : '右'}手解读。`);
+      exp = bt('Palm reading compares the four main lines (life, head, heart and fate). The non-dominant hand is read as what you were born with and the dominant hand as what you have made of it.', '手相比较四条主要掌纹（生命、智慧、感情、事业）。非惯用手看先天，惯用手看后天。');
+      traits = bt('Enter your dominant hand and the four lines on each hand in the Palm Reading calculator in the app to add a personal reading.', '请在应用的手相计算器中填报惯用手及双手四条掌纹，以加入个人解读。');
+      hl = [bt('Palms: not on file.', '手相：未记录。')];
+      pos = [bt('Once entered, the features are saved with this person and used in the Detailed Reading.', '填报后会随此人保存，并纳入详细解读。')];
+      neg = [bt('Line reading is qualitative and skill-dependent.', '掌纹解读具主观性，取决于解读者的功力。')];
+      cau = [bt('A reflective tool, not a prediction.', '此为反思工具而非预测。')];
   } else if (type === 'boneWeight') {
       const bw = p.boneWeight; const tier = getBoneWeightTier(bw.total);
       chars = bt(`Total Bone Weight: ${bw.displayStr} (${bw.total} Liang), derived from Lunar Year ${bw.lunarYearStemBranch}, Month ${bw.lunarMonth}, Day ${bw.lunarDay}, and the ${bw.shiChenLabel} birth hour.`, `总骨重：${bw.displayStr}（${bw.total} 两），源自农历${bw.lunarYearStemBranch}年、${bw.lunarMonth}月、${bw.lunarDay}日，及${bw.shiChenLabel}出生时辰。`);
@@ -6399,15 +6582,15 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
         [`命宫落于${z.lifePalaceName}。`, `身宫落于${z.bodyPalaceName}。`, z.lifePalaceBranchIdx === z.bodyPalaceBranchIdx ? '命宫与身宫同宫——命运与实际经历高度一致。' : '命宫与身宫分立——实际经历正在积极重塑您的命运轴线。']);
       pos = bt(['Clear anchor point for interpreting the other eleven palaces.', 'Provides a stable reference axis across Da Yun cycles.', 'Complements the BaZi Day Master reading with a second independent framework.'],
         ['为解读其余十一宫提供明确的定位基点。', '在各个大运周期中提供稳定的参考轴线。', '以另一套独立体系补充八字日主分析。']);
-      neg = bt(['A full 14-star placement would refine this considerably.', 'Palace cusps near a branch boundary are sensitive to exact birth time accuracy.', 'Best read as a complement to, not a replacement for, the BaZi chart.'],
-        ['完整十四主星排列可大幅细化本分析。', '宫位交界处对出生时间的精确度较为敏感。', '宜作为八字命盘的补充参考，而非取代。']);
-      cau = bt(['Treat as a simplified overview pending a full star chart.', 'Cross-check against a professional Zi Wei chart for major decisions.', 'Keep birth time as precise as possible - this palace calculation is time-sensitive.'],
-        ['请视为简化概览，完整星盘可作进一步参考。', '重大决策请以专业紫微命盘复核。', '出生时间宜尽量精确——宫位推算对时间十分敏感。']);
+      neg = bt(['This reading covers the Life and Body Palaces; read it with the Full Star Chart, which places the stars in all 12 palaces.', 'Palace cusps near a branch boundary are sensitive to exact birth time accuracy.', 'Best read as a complement to, not a replacement for, the BaZi chart.'],
+        ['本分析仅涵盖命宫与身宫；请与列出十二宫星曜的全盘一并参阅。', '宫位交界处对出生时间的精确度较为敏感。', '宜作为八字命盘的补充参考，而非取代。']);
+      cau = bt(['Treat this as an overview of two palaces, not the whole chart.', 'Cross-check against a professional Zi Wei chart for major decisions.', 'Keep birth time as precise as possible - this palace calculation is time-sensitive.'],
+        ['此为两宫概览，并非全盘解读。', '重大决策请以专业紫微命盘复核。', '出生时间宜尽量精确——宫位推算对时间十分敏感。']);
   } else if (type === 'tai_yi') {
       const ty = p.taiYi; const yc = ty.yearlyCast;
       chars = bt(`Your natal-year Tai Yi Yearly Cast: Accumulated Years ${yc.accumulatedYears.toLocaleString()}, ${yc.dun === 'yang' ? 'Yang' : 'Yin'} Dun Bureau ${yc.bureauNumber}, Tai Yi resting in the ${yc.palace.name} (${yc.palace.cn}) palace, in its Year ${yc.yearInPalace} (${yc.phase.en}) phase, with Ji Shen at ${yc.jiShen.name}, Wen Chang (Host Eye) at ${yc.wenChang.sector.sector}, Shi Ji (Guest Eye) at ${yc.shiJi.sector.sector}, Host Count ${yc.hostCount} (${yc.hostHarmony ? yc.hostHarmony.en : ''}) with Primary General ${yc.hostGeneral.primary.name}/Vice General ${yc.hostGeneral.vice.name}, and Guest Count ${yc.guestCount} (${yc.guestHarmony ? yc.guestHarmony.en : ''}) with Primary General ${yc.guestGeneral.primary.name}/Vice General ${yc.guestGeneral.vice.name}. Supplementary macro theme: ${ty.tierEN}, derived from your Year Pillar's elemental relationship to your Day Master.`,
         `您本命太乙年计：积年${yc.accumulatedYears.toLocaleString()}，${yc.dun === 'yang' ? '阳' : '阴'}遁${yc.bureauNumber}局，太乙落于${yc.palace.cn}宫，正值第${yc.yearInPalace}年（${yc.phase.zh}），计神位于${yc.jiShen.cn}，天目文昌位于${yc.wenChang.sector.cn}，地目始击位于${yc.shiJi.sector.cn}，主算${yc.hostCount}（${yc.hostHarmony ? yc.hostHarmony.zh : ''}），大将${yc.hostGeneral.primary.cn}／参将${yc.hostGeneral.vice.cn}；客算${yc.guestCount}（${yc.guestHarmony ? yc.guestHarmony.zh : ''}），大将${yc.guestGeneral.primary.cn}／参将${yc.guestGeneral.vice.cn}。辅助宏观主题评级为${ty.tierZH}，依据年柱与日主的五行关系推算。`);
-      exp = bt(`Tai Yi Shen Shu traditionally tracks the Supreme One celestial reference through 16 palaces to read macro/collective-scale conditions (state affairs, large-scale timing) rather than personal day-to-day matters. Following the Tai Yi Jin Jing (太乙金鏡) yearly-cast mechanics you sourced, the full classical cast above - Accumulated Years epoch, Bureau, Tai Yi's own real Palace position, Ji Shen, the Three Foundations, Wen Chang/Shi Ji (Host/Guest Eyes), "the palace behind Tai Yi," the Host/Guest Counts (with their Harmony/Discordant verdicts), and the Primary/Vice Generals - is now genuinely calculated from your birth year, not a proxy. The supplementary macro theme below reuses the same elemental-relationship scoring as your Da Yun rating, applied to your Year Pillar, as a secondary "large-scale environment" signal alongside the real palace cast.`,
+      exp = bt(`Tai Yi Shen Shu traditionally tracks the Supreme One celestial reference through 16 palaces to read macro/collective-scale conditions (state affairs, large-scale timing) rather than personal day-to-day matters. Following the Tai Yi Jin Jing (太乙金鏡) yearly-cast mechanics, the full classical cast above - Accumulated Years epoch, Bureau, Tai Yi's own real Palace position, Ji Shen, the Three Foundations, Wen Chang/Shi Ji (Host/Guest Eyes), "the palace behind Tai Yi," the Host/Guest Counts (with their Harmony/Discordant verdicts), and the Primary/Vice Generals - is now genuinely calculated from your birth year, not a proxy. The supplementary macro theme below reuses the same elemental-relationship scoring as your Da Yun rating, applied to your Year Pillar, as a secondary "large-scale environment" signal alongside the real palace cast.`,
         `太乙神数传统上追踪「太乙」游历十六宫，以占测宏观／集体层面的状况（国家大事、大局时机），而非个人日常事务。依你提供的《太乙金镜》年计排演法，上方完整的古法排盘——积年、局数、太乙本身的真实落宫、计神、三基、文昌／始击（天目／地目）、「太乙落后一宫」、主算／客算（含和／不和判断）及大将／参将——现已全数依您的出生年份据实推算，不再是替代方案。下方辅助宏观主题则沿用与大运评级相同的五行关系算法，套用于您的年柱，作为搭配真实排盘的次要「大环境」参考。`);
       traits = bt(`Tai Yi is currently in its Year ${yc.yearInPalace} (${yc.phase.en}) phase within the ${yc.palace.name} palace - a full 24-year cycle across all 8 palaces, 3 years each. Your Host Count (${yc.hostCount}) reads as ${yc.hostHarmony ? yc.hostHarmony.en : 'unclassified'}, commanded by Primary General ${yc.hostGeneral.primary.name}${yc.hostGeneral.besieged ? ' (besieged in the Center)' : ''} and Vice General ${yc.hostGeneral.vice.name}; your Guest Count (${yc.guestCount}) reads as ${yc.guestHarmony ? yc.guestHarmony.en : 'unclassified'}, commanded by Primary General ${yc.guestGeneral.primary.name}${yc.guestGeneral.besieged ? ' (besieged in the Center)' : ''} and Vice General ${yc.guestGeneral.vice.name}. The supplementary ${ty.tierEN} rating suggests the broader Day-Master-based environment leans ${ty.tierEN.includes('Good') ? 'supportive' : ty.tierEN === 'Neutral' ? 'neutral' : 'more effortful'} for you at a macro level.`,
         `太乙目前于${yc.palace.cn}宫，正值第${yc.yearInPalace}年（${yc.phase.zh}）——完整周期为24年，历经全部8宫，每宫3年。您的主算（${yc.hostCount}）判为${yc.hostHarmony ? yc.hostHarmony.zh : '未判定'}，由大将${yc.hostGeneral.primary.cn}${yc.hostGeneral.besieged ? '（入中）' : ''}、参将${yc.hostGeneral.vice.cn}统领；客算（${yc.guestCount}）判为${yc.guestHarmony ? yc.guestHarmony.zh : '未判定'}，由大将${yc.guestGeneral.primary.cn}${yc.guestGeneral.besieged ? '（入中）' : ''}、参将${yc.guestGeneral.vice.cn}统领。辅助评级${ty.tierZH}显示，以日主为基准的大环境偏向${ty.tierEN.includes('Good') ? '有利' : ty.tierEN === 'Neutral' ? '中性' : '较为费力'}。`);
@@ -6581,8 +6764,8 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
              ['若重大转折点同时出现，压力可能相互叠加。', '重大决策上天然的视角多样性较低。', '存在共同强化同一盲点的风险。'])
         : bt(['Independent tracks require more deliberate effort to stay in sync on major life planning.', 'Less natural intuitive understanding of each other\'s big-picture timing.', 'Joint long-term planning needs more explicit conversation.'],
              ['独立的运行轨迹需要更刻意的努力才能在重大人生规划上保持同步。', '对彼此大方向时机的天然默契较低。', '共同长期规划需要更明确的沟通。']);
-      cau = bt(['Treat as a life-stage/destiny-axis lens, not a standalone relationship verdict.', 'A full 14-star chart would refine this considerably - this is the Life/Body Palace layer only.', `Revisit if either party's birth time is corrected, since palace placement is time-sensitive.`],
-        ['请将此视为人生阶段／命运轴线的参考角度，而非独立的关系定论。', '完整十四主星命盘可大幅细化本分析——此处仅为命宫／身宫层面。', '若任一方出生时间有更正，请重新查阅，因宫位推算对时间敏感。']);
+      cau = bt(['Treat as a life-stage/destiny-axis lens, not a standalone relationship verdict.', 'This compares the Life and Body Palaces only, not the stars in every palace.', `Revisit if either party's birth time is corrected, since palace placement is time-sensitive.`],
+        ['请将此视为人生阶段／命运轴线的参考角度，而非独立的关系定论。', '此处仅比较命宫与身宫，并非各宫星曜。', '若任一方出生时间有更正，请重新查阅，因宫位推算对时间敏感。']);
       opts = { remedies: relation === 'complementary-opposite'
         ? bt([`Explicitly divide domains where each of you naturally leads, rather than defaulting to competing over the same ground.`, `Schedule regular check-ins during major life-stage transitions, since your timing may not naturally align.`, `Use the difference deliberately - assign decisions to whichever partner's Life Palace domain fits best.`],
              ['明确划分各自天然擅长的领域，避免默认在同一领域竞争。', '在重大人生阶段转折期间定期沟通，因二人时机未必天然一致。', '刻意善用差异——将决策交由命宫领域较适合的一方主导。'])
@@ -6803,8 +6986,8 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       const good = yd.months.filter(m => m.score >= 1.5).length, caution = yd.months.filter(m => m.score < -1.5).length;
       chars = bt(`${yd.year} (${d.pillar}): ${yd.tier.en} overall - ${good} of 12 months favourable or better, ${caution} cautionary or worse. The year's stem is ${yd.god.en} to your Day Master.`,
         `${yd.year}年（${d.pillar}）：整体评级${yd.tier.zh}——12个月中${good}个吉月以上、${caution}个慎月以下。流年天干相对您的日主为「${yd.god.cn}」。`);
-      exp = bt(`Built from your own BaZi chart, not a generic yearly template: the Liu Nian (flowing year) pillar's Ten God relative to your Day Master and its hidden stems, whether its element is favourable per your Useful God (用神) verdict, the Da Yun pillar governing the year, and whether the year's branch clashes or combines (Six Clash 六冲 / Six Harmony 六合) with each of your four natal branches and the Da Yun branch. The overall tier is the average of all 12 calendar months of the year, each scored by the same Day Master - Da Yun - Liu Nian - Liu Yue cascade as the 36-month table above, so the two can never disagree.`,
-        `依据您本人的八字命盘，而非通用的年度模板：流年柱相对日主的十神及其藏干、其五行依您的用神判断是否有利、当年当令的大运柱，以及流年地支与您本命四支及大运地支是否相冲（六冲）或相合（六合）。整体评级取该年12个公历月份的平均，各月以与上方36个月表格相同的「日主—大运—流年—流月」连锁方式评分，因此两者不会互相矛盾。`);
+      exp = bt(`Built from your own BaZi chart, not a generic yearly template: the Liu Nian (flowing year) pillar's Ten God relative to your Day Master and its hidden stems, whether its element is favourable per your Useful God (用神) verdict, the Da Yun pillar governing the year, and whether the year's branch clashes or combines (Six Clash 六冲 / Six Harmony 六合) with each of your four natal branches and the Da Yun branch. The overall tier is the average of all 12 calendar months of the year, each scored by the same Day Master - Da Yun - Liu Nian - Liu Yue cascade as the 36-month forecast in this section, so the two can never disagree.`,
+        `依据您本人的八字命盘，而非通用的年度模板：流年柱相对日主的十神及其藏干、其五行依您的用神判断是否有利、当年当令的大运柱，以及流年地支与您本命四支及大运地支是否相冲（六冲）或相合（六合）。整体评级取该年12个公历月份的平均，各月以与本节36个月表格相同的「日主—大运—流年—流月」连锁方式评分，因此两者不会互相矛盾。`);
       const L = (en, zh, text) => `<strong>${bt(en, zh)}:</strong> ${text}`;
       traits = [
         L('Year theme', '年度主题', d.theme),
@@ -6875,7 +7058,7 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       const elemNames = ['Wood','Fire','Earth','Metal','Water'];
       const dmElemIdx = Math.floor(p.bazi.dayStemIdx / 2);
       const dyElemIdx = Math.floor(extraData.dyStemIdx / 2);
-      const rel = dmElemIdx === dyElemIdx ? 'same' : (mod(dmElemIdx + 1, 5) === dyElemIdx ? 'generates' : (mod(dyElemIdx + 1, 5) === dmElemIdx ? 'drains' : (mod(dmElemIdx + 2, 5) === dyElemIdx ? 'controls' : 'clashed_by')));
+      const rel = dmElemIdx === dyElemIdx ? 'same' : (mod(dyElemIdx + 1, 5) === dmElemIdx ? 'generates' : (mod(dmElemIdx + 1, 5) === dyElemIdx ? 'drains' : (mod(dmElemIdx + 2, 5) === dyElemIdx ? 'controls' : 'clashed_by')));
       const dyStemCN = stemCN[extraData.dyStemIdx], dyBranchCN = branchCN[extraData.dyBranchIdx];
       const dyElem = elemNames[dyElemIdx]; const dmElem = elemNames[dmElemIdx];
       chars = bt(`Da Yun cycle ${extraData.ageStart}-${extraData.ageEnd} (calendar years ${extraData.calendarYearStart}-${extraData.calendarYearStart+9}) runs under the ${dyStemCN}${dyBranchCN} (${dyElem}) pillar.`,
@@ -6915,26 +7098,29 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       }[rel]);
       hl = bt([`Cycle element: ${dyElem} (relationship to Day Master: ${rel.replace('_',' ')}).`, `Active calendar years: ${extraData.calendarYearStart}-${extraData.calendarYearStart+9}.`, `Pillar: ${dyStemCN}${dyBranchCN}.`],
         [`周期五行：${dyElemZH}（与日主关系：${relLabelZH}）。`, `实际公历年份：${extraData.calendarYearStart}至${extraData.calendarYearStart+9}年。`, `干支：${dyStemCN}${dyBranchCN}。`]);
-      pos = bt((rel === 'same' || rel === 'generates')
-        ? ['Naturally supportive decade for taking initiative.', 'Easier access to resources, allies, and opportunities.', 'Good window for starting new ventures.']
-        : (rel === 'drains')
-        ? ['Strong decade for visible output and creative work.', 'Achievements from this decade tend to be tangible.', 'Good window for building a public track record.']
-        : ['Builds leadership and structural discipline.', 'Effective decade for taking on authority or management roles.', 'Develops resilience that compounds into later cycles.'],
-        (rel === 'same' || rel === 'generates')
-        ? ['本十年天然利于主动出击。', '更容易获得资源、盟友与机遇。', '适合开创新事业的窗口期。']
-        : (rel === 'drains')
-        ? ['本十年适合产出与创意工作，成就显著。', '此十年的成果往往看得见、摸得着。', '适合建立公众口碑与业绩记录的窗口期。']
-        : ['有助建立领导力与组织纪律。', '适合承担权威或管理职责的十年。', '培养的韧性将在后续周期持续发挥作用。']);
-      neg = bt((rel === 'same' || rel === 'generates')
-        ? ['Support can occasionally tip into over-reliance on others.', 'Ease may reduce urgency to build independent skills.', 'Still requires follow-through to convert opportunity into results.']
-        : (rel === 'drains')
-        ? ['High output can lead to burnout without proper pacing.', 'Energy expenditure needs matching recovery time.', 'Risk of overcommitting during a naturally productive window.']
-        : ['Can feel more effortful than adjacent cycles.', 'Requires more conscious energy management.', 'Benefits from extra support structures during this decade.'],
-        (rel === 'same' || rel === 'generates')
-        ? ['助力有时可能演变为对他人的过度依赖。', '顺遂可能降低培养独立能力的紧迫感。', '仍需切实执行，才能将机遇转化为成果。']
-        : (rel === 'drains')
-        ? ['若不善加调节，高产出容易导致过度消耗。', '精力付出需搭配相应的休养恢复。', '在天然高产的窗口期，有过度承诺的风险。']
-        : ['相较其他周期可能感觉更费力。', '需要更主动、更有意识地管理精力。', '本十年若有额外支持系统，将大有裨益。']);
+      // The table's rating also weighs the cycle's branch and any Six Clash/Harmony, so it can differ from what
+      // the stem element alone suggests. Say so, and never call a cycle rated Bad "supportive".
+      const cycleRating = rateDaYunCycle(extraData.dyStemIdx, extraData.dyBranchIdx, p.bazi.dayStemIdx, p.bazi.dayBranchIdx);
+      const ratedBad = cycleRating.tierEN.includes('Bad'), ratedGood = cycleRating.tierEN.includes('Good');
+      const leansSupport = rel === 'same' || rel === 'generates';
+      hl.push(bt(`Overall table rating: ${cycleRating.tierEN}. It weighs the cycle's branch and any Six Clash or Harmony as well as the stem element described above.`, `评级表整体评级：${cycleRating.tierZH}。除上述天干五行外，亦计入地支五行与六冲、六合。`));
+      const kind = leansSupport ? (ratedBad ? 'mixed' : 'support') : rel === 'drains' ? 'output' : rel === 'controls' ? 'lead' : (ratedGood ? 'lead' : 'pressure');
+      const POS = {
+        support: [['Naturally supportive decade for taking initiative.', 'Easier access to resources, allies, and opportunities.', 'Good window for starting new ventures.'], ['本十年天然利于主动出击。', '更容易获得资源、盟友与机遇。', '适合开创新事业的窗口期。']],
+        mixed: [['The stem element is on your side.', 'Familiar strengths and allies remain available.', 'Steady preparation in this decade carries into later cycles.'], ['天干五行对您有利。', '固有优势与人脉仍可运用。', '本十年的踏实准备可延续至后续周期。']],
+        output: [['Strong decade for visible output and creative work.', 'Achievements from this decade tend to be tangible.', 'Good window for building a public track record.'], ['本十年适合产出与创意工作，成就显著。', '此十年的成果往往看得见、摸得着。', '适合建立公众口碑与业绩记录的窗口期。']],
+        lead: [['Builds leadership and structural discipline.', 'Effective decade for taking on authority or management roles.', 'Develops resilience that compounds into later cycles.'], ['有助建立领导力与组织纪律。', '适合承担权威或管理职责的十年。', '培养的韧性将在后续周期持续发挥作用。']],
+        pressure: [['Pressure can build discipline and clearer priorities.', 'Careful, well-prepared moves still make progress.', 'Develops resilience that compounds into later cycles.'], ['压力可磨炼纪律、理清轻重。', '谨慎而有准备的行动仍可取得进展。', '培养的韧性将在后续周期持续发挥作用。']]
+      };
+      const NEG = {
+        support: [['Support can occasionally tip into over-reliance on others.', 'Ease may reduce urgency to build independent skills.', 'Still requires follow-through to convert opportunity into results.'], ['助力有时可能演变为对他人的过度依赖。', '顺遂可能降低培养独立能力的紧迫感。', '仍需切实执行，才能将机遇转化为成果。']],
+        mixed: [['The branch or a clash works against the decade, so results can come more slowly.', 'Plans may need more margin and fallback options.', 'Avoid overextending on the strength of early ease.'], ['地支或冲克对本十年不利，成果可能来得较慢。', '计划宜预留更多余地与后备方案。', '勿因初期顺利而过度扩张。']],
+        output: [['High output can lead to burnout without proper pacing.', 'Energy expenditure needs matching recovery time.', 'Risk of overcommitting during a naturally productive window.'], ['若不善加调节，高产出容易导致过度消耗。', '精力付出需搭配相应的休养恢复。', '在天然高产的窗口期，有过度承诺的风险。']],
+        lead: [['Can feel more effortful than adjacent cycles.', 'Requires more conscious energy management.', 'Benefits from extra support structures during this decade.'], ['相较其他周期可能感觉更费力。', '需要更主动、更有意识地管理精力。', '本十年若有额外支持系统，将大有裨益。']],
+        pressure: [['Can feel more effortful than adjacent cycles.', 'Requires more conscious energy management.', 'Benefits from extra support structures during this decade.'], ['相较其他周期可能感觉更费力。', '需要更主动、更有意识地管理精力。', '本十年若有额外支持系统，将大有裨益。']]
+      };
+      pos = bt(POS[kind][0], POS[kind][1]);
+      neg = bt(NEG[kind][0], NEG[kind][1]);
       cau = bt(['Pace major decisions to this cycle\'s natural rhythm rather than forcing an unrelated timeline.', 'Revisit this reading if birth time precision is ever refined.', 'Use alongside the surrounding cycles for a fuller decade-by-decade trajectory.'],
         ['重大决策宜配合本周期的自然节奏，不宜强行套用不相关的时间表。', '若出生时间日后有更精确的修正，建议重新解读此分析。', '宜结合前后周期一并参考，方能掌握完整的十年运势脉络。']);
   } else if (type === 'family_compat') {
@@ -7507,7 +7693,7 @@ function generateYearlyInsightsOne(p, y) {
       <span style="font-size:12px"><strong>${g(`${animal} year`, `${branchCN[y.liuNian.branchIdx]}年`)}</strong> · ${yiFmtY(y.startMs)} – ${yiFmtY(y.endMs)} <span style="color:var(--muted)">(${g('from one Start of Spring to the next, GMT+8', '立春至立春，GMT+8')})</span></span>
     </div>
     <div class="calc-box" style="font-size:11px;line-height:1.6">${cycleLine}<br><strong>${g('The year in a line', '年读')}:</strong> ${yiPhaseHTML(y.phase)}<br>${g('Tai Sui (the Grand Duke) is in the', '太岁在')} <strong>${g(FLYING_STAR_DIR_LABEL_EN[y.guardians.taiSui], FLYING_STAR_DIR_LABEL_ZH[y.guardians.taiSui])}</strong>${g(', the Year Breaker in the', '，岁破在')} <strong>${g(FLYING_STAR_DIR_LABEL_EN[y.guardians.suiPo], FLYING_STAR_DIR_LABEL_ZH[y.guardians.suiPo])}</strong>${g(' and the Three Killings in the', '，三煞在')} <strong>${g(FLYING_STAR_DIR_LABEL_EN[y.guardians.sanSha], FLYING_STAR_DIR_LABEL_ZH[y.guardians.sanSha])}</strong> - ${g('see the Sector Guide in the Environment tab.', '详见「环境」分页的九宫方位指南。')}</div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:3px;margin:8px 0">${strip}</div>
+    <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:3px;margin:8px 0">${strip}</div>
     <div style="font-size:10px;color:var(--muted);margin-bottom:6px">${g('Each cell is one real solar month (it opens at the Jie solar term shown, not on the 1st). Colour = the element of the month stem; the label is that element\'s verdict against your Useful God (用神). Nothing here is scored.', '每格为一个真实节气月（于所示的「节」开始，而非每月一日）。颜色为月干五行；标示为该五行相对您用神的判断。此处不打分。')}</div>
     <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><tr>${palaces.map(k => `<th style="${YI_TH}">${g(YI_PALACE[k].en, YI_PALACE[k].zh)}</th>`).join('')}</tr><tr>${pillarCells}</tr></table></div>
     <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:8px">
@@ -7544,7 +7730,7 @@ function renderNatalChartNotesHTML(p) {
   const cols = pillars.map(([k, s, b]) => {
     const ph = computeGrowthPhase(dm, b);
     const hidden = HIDDEN_STEMS_BY_BRANCH[b].map(h => `${stemCN[h]} ${bt(getTenGod(dm, h).en, getTenGod(dm, h).cn)}`).join('<br>');
-    return `<td style="${YI_TD}"><div style="font-size:10px;color:var(--muted)">${bt(YI_PALACE[k].en, YI_PALACE[k].zh)}<br>${bt(YI_PALACE[k].area.en, YI_PALACE[k].area.zh)}</div>
+    return `<td style="${YI_TD}"><div style="font-size:10px;color:var(--muted)">${bt(YI_PALACE[k].area.en, YI_PALACE[k].area.zh)}</div>
       <div style="font-size:18px;line-height:1.25"><span style="color:${YI_ELEM_FG[computeElementIdxFromStemIdx(s)]}">${stemCN[s]}</span><span style="color:${YI_ELEM_FG[BRANCH_ELEM_IDX[b]]}">${branchCN[b]}</span></div>
       <div>${k === 'day' ? bt('Day Master', '日主') : bt(getTenGod(dm, s).en, getTenGod(dm, s).cn)}</div>
       <div style="color:var(--muted);margin-top:3px">${bt('hidden stems', '藏干')}<br>${hidden}</div>
@@ -7605,7 +7791,7 @@ function generateDaYunAnnualDeepReadingHTML(p) {
   return reading.years.map(yd => {
     const d = describeDaYunAnnualYear(p, yd);
     const good = yd.months.filter(m => m.score >= 1.5).length, caution = yd.months.filter(m => m.score < -1.5).length;
-    const strip = yd.months.map(m => `<span${tipAttr(d.monthLine(m))} style="display:inline-block;min-width:26px;text-align:center;margin:1px;padding:2px 3px;border-radius:6px;background:${m.tier.color};color:#fff;font-size:9px;font-weight:700">${m.month}<br>${bt(m.tier.abbr, m.tier.abbrZh)}</span>`).join('');
+    const strip = yd.months.map(m => `<span${tipAttr(d.monthLine(m))} style="display:block;text-align:center;padding:2px 3px;border-radius:6px;background:${m.tier.color};color:#fff;font-size:9px;font-weight:700">${m.month}<br>${bt(m.tier.abbr, m.tier.abbrZh)}</span>`).join('');
     return `<article class="reading">
       <span class="pill">${trPill(`${yd.year} Da Yun Annual Deep Reading`)}</span>
       <div style="display:flex;align-items:center;gap:10px;margin:8px 0;flex-wrap:wrap">
@@ -7613,7 +7799,7 @@ function generateDaYunAnnualDeepReadingHTML(p) {
         <span style="font-size:11px;color:var(--muted)">${bt(`${d.pillar} year · ${good} favourable, ${caution} cautionary month(s) of 12`, `${d.pillar}年 · 12个月中${good}个吉月、${caution}个慎月`)}</span>
       </div>
       <div class="calc-box" style="font-size:11px;line-height:1.6">${d.godLine}<br>${d.usefulLine}<br>${d.cycleLine}</div>
-      <div style="margin:6px 0">${strip}</div>
+      <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:2px;margin:6px 0">${strip}</div>
       ${generateDeepAnalysisData('dayun_annual_deep', p, { title: `${yd.year} Da Yun Annual Deep Reading`, yearData: yd })}
     </article>`;
   }).join('') + `<div style="margin-top:4px">${renderRatingLegend(MONTHLY_TIER_LABELS)}${calculatedAsOfLine()}</div>`;
@@ -8587,7 +8773,8 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
       <h3 style="margin:14px 0 4px">${bt('Zi Wei Dou Shu: Palace of Karma (福德宫)','紫微斗数：福德宫')}</h3>
       <div class="calc-box" style="font-size:12px">
         ${bt(`Your Fude Gong (Palace of Karma/Virtue) falls on ${k.fudeGongName}.`, `您的福德宫落于${k.fudeGongName}。`)}
-        ${bt('This palace maps your spiritual sub-conscious and the spiritual assets or debts carried over from a past incarnation. A full star-by-star reading of this palace (which specific stars occupy it, and any Hua Ji/Hua Lu transformations) requires a complete 14-star Zi Wei Dou Shu chart, which is beyond this app\'s current Zi Wei module (it derives your Life/Body Palace correctly, but does not yet place the full star chart) - so this section states the palace location honestly without guessing at which stars sit there.', '此宫位映射您的灵性潜意识，以及前世带来的灵性资产或负债。若要逐星解读此宫（具体坐落何星、是否有化忌/化禄等四化），需要完整的紫微斗数十四主星排盘，而这超出本应用目前紫微模块的范围（目前仅能正确推算命宫／身宫位置，尚未排出完整星曜）——因此本节如实说明宫位所在，不臆测其中星曜。')}
+        ${bt('This palace maps your spiritual sub-conscious and the spiritual assets or debts carried over from a past incarnation.', '此宫位映射您的灵性潜意识，以及前世带来的灵性资产或负债。')}
+        ${fudeStarsHTML(p, k.fudeGongBranchIdx)}
       </div>
       <h3 style="margin:14px 0 4px">${bt('Remediation','化解建议')}</h3>
       <div class="calc-box" style="font-size:12px">
@@ -8628,7 +8815,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
       <span class="pill" ${idAttr('boneweight')}>${trPill(`Cheng Gu Suan Ming`)}</span>
       <div class="calc-box">
         • <strong>${bt('Lunar Basis','农历基准')}:</strong> ${bt('Year','年')} ${bwInline.lunarYearStemBranch}, ${bt('Month','月')} ${bwInline.lunarMonth}, ${bt('Day','日')} ${bwInline.lunarDay}, ${bt('Hour','时辰')} ${bwInline.shiChenLabel}<br>
-        <span style="font-size:11px;color:var(--muted)">${bt('(Lunar Day computed via true synodic-month astronomy; Month/Year offset remains an algorithmic approximation - for ceremonial precision, cross-reference a Tong Sheng almanac)','（农历日期以真实朔望月天文算法推算；月／年份仍为演算法近似值 —— 如需礼俗级精确度，请查阅通胜历书）')}</span>
+        <span style="font-size:11px;color:var(--muted)">${bt('(Lunar date from the Hong Kong Observatory Gregorian-Lunar conversion table, 1901-2100)', '（农历日期依据香港天文台1901至2100年公历与农历对照表）')}</span>
       </div>
       ${renderInfoRows([
         { label: 'Lunar Year Weight', value: `${bwInline.yearW} ${bt('Liang','两')}`, color: 'var(--plum)', bg: 'var(--goldsoft)' },
@@ -9039,12 +9226,12 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
     <h2 class="section-header" ${idAttr('sanshi')}>${flipTitle(`San Shi (三式 - Three Supreme Arts)`)}</h2>
     <article class="reading">
       <div class="calc-box" style="font-size:11px">${bt(
-        'San Shi (三式) is the collective term for the three most sophisticated traditional Chinese divination systems, modelling the interaction of Heaven, Earth, and Man: Tai Yi Shen Shu (太乙神數, Heaven - macro/cosmic events), Qi Men Dun Jia (奇門遁甲, Earth - spatial/tactical timing, detailed in its own section above), and Da Liu Ren (大六壬, Man - day-to-day human affairs). An old saying holds: "He who understands the San Shi can converse with the gods" (精通三式，可與神明通).',
+        'San Shi (三式) is the collective term for the three most sophisticated traditional Chinese divination systems, modelling the interaction of Heaven, Earth, and Man: Tai Yi Shen Shu (太乙神數, Heaven - macro/cosmic events), Qi Men Dun Jia (奇門遁甲, Earth - spatial/tactical timing, detailed in its own section), and Da Liu Ren (大六壬, Man - day-to-day human affairs). An old saying holds: "He who understands the San Shi can converse with the gods" (精通三式，可與神明通).',
         '三式，是中国传统命理中最精深的三套占测体系的合称，分别对应天、地、人三才：太乙神数（天盘－宏观宇宙事件）、奇门遁甲（地盘－空间战术时机，详见上方专节）、大六壬（人盘－日常人事）。古语云：「精通三式，可与神明通」。'
       )}</div>
       <span class="pill">${trPill('Tai Yi Shen Shu (太乙神數)')}</span>
       <div class="calc-box" style="font-size:11px;margin-top:8px">${bt(
-        'Tai Yi\'s traditional method tracks the Supreme One through 16 palaces to divine macro/national-scale events, and was historically restricted to court astrologers. Following the Tai Yi Jin Jing (太乙金鏡) yearly-cast mechanics you sourced, the full classical cast below - Accumulated Years, Bureau (Yang/Yin Dun), Tai Yi\'s own real Palace position, Ji Shen, the Three Foundations, Host Eye/Wen Chang, Guest Eye/Shi Ji, "the palace behind Tai Yi," the Host/Guest Counts (with their Harmony/Discordant verdicts), and now the Primary/Vice Generals - is genuinely calculated, not a proxy. The Macro Theme further below remains a supplementary, Day-Master-based reading alongside the real palace cast, not a replacement for it.',
+        'Tai Yi\'s traditional method tracks the Supreme One through 16 palaces to divine macro/national-scale events, and was historically restricted to court astrologers. Following the Tai Yi Jin Jing (太乙金鏡) yearly-cast mechanics, the full classical cast below - Accumulated Years, Bureau (Yang/Yin Dun), Tai Yi\'s own real Palace position, Ji Shen, the Three Foundations, Host Eye/Wen Chang, Guest Eye/Shi Ji, "the palace behind Tai Yi," the Host/Guest Counts (with their Harmony/Discordant verdicts), and now the Primary/Vice Generals - is genuinely calculated, not a proxy. The Macro Theme further below remains a supplementary, Day-Master-based reading alongside the real palace cast, not a replacement for it.',
         '太乙神数传统方法追踪「太乙」游历十六宫以占测宏观／国家级事件，历史上仅限宫廷星官使用。依你提供的《太乙金镜》年计排演法，下方完整的古法排盘——积年、局数（阳遁／阴遁）、太乙本身的真实落宫、计神、三基、天目文昌、地目始击、「太乙落后一宫」、主算／客算（含和／不和判断），以及现已纳入的大将／参将——现已全数据实推算，不再是替代性简化指标。下方的宏观主题解读，则作为搭配真实排盘的辅助参考（以日主为基准），而非取代排盘本身。'
       )}</div>
       ${(() => {
@@ -9632,13 +9819,13 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
       <button class="secondary btnCalcPalm" data-prefix="${prefix}" style="width:100%; padding:12px; background:var(--gold); color:#fff; border:none; border-radius:4px; font-weight:bold; cursor:pointer; margin-top:12px">${bt('Generate My Palm Reading', '生成我的手相解读')}</button>
       <div id="xsPalmResult_${prefix}" style="margin-top:12px; display:none"></div>
     </article>
-    <article class="reading">
+    <article class="reading" id="xsAllCard_${prefix}">
       <span class="pill">${trPill(`Consolidated Face & Palmistry`)}</span>
-      ${generateDeepAnalysisData('physiognomy', p, {title: 'Consolidated Face, Left Palm & Right Palm Deep Analysis'})}
+      ${generateDeepAnalysisData('physiognomy', p, {title: 'Consolidated Face, Left Palm & Right Palm Deep Analysis', face: savedXs, palm: savedPalm})}
     </article>
-    <article class="reading">
+    <article class="reading" id="xsFaceCard_${prefix}">
       <span class="pill">${trPill(`Face (面相) Individual Deep Analysis`)}</span>
-      ${generateDeepAnalysisData('face', p, {title: 'Face Reading Deep Analysis'})}
+      ${generateDeepAnalysisData('face', p, {title: 'Face Reading Deep Analysis', face: savedXs})}
     </article>
     <article class="reading" id="xsPalmLeftCard_${prefix}">
       <span class="pill">${trPill(`Left Palm (左手) Individual Deep Analysis`)}</span>
@@ -9966,7 +10153,7 @@ function generateSummaryCardHTML(focusP, compareP, isBusiness, isZh, prefix = 'i
   const elemNames = ['Wood','Fire','Earth','Metal','Water'];
   const elemNamesZH = ['木','火','土','金','水'];
   const dmElemIdx = Math.floor(focusP.bazi.dayStemIdx / 2), tdElemIdx = Math.floor(todayStemIdx / 2);
-  const rel = dmElemIdx === tdElemIdx ? 'same' : (mod(dmElemIdx + 1, 5) === tdElemIdx ? 'generates' : (mod(tdElemIdx + 1, 5) === dmElemIdx ? 'drains' : (mod(dmElemIdx + 2, 5) === tdElemIdx ? 'controls' : 'clashed_by')));
+  const rel = dmElemIdx === tdElemIdx ? 'same' : (mod(tdElemIdx + 1, 5) === dmElemIdx ? 'generates' : (mod(dmElemIdx + 1, 5) === tdElemIdx ? 'drains' : (mod(dmElemIdx + 2, 5) === tdElemIdx ? 'controls' : 'clashed_by')));
   const isClash = SIX_CLASH[focusP.bazi.dayBranchIdx] === todayBranchIdx;
   const isHarmony = SIX_HARMONY[focusP.bazi.dayBranchIdx] === todayBranchIdx;
   const todayPillar = `${stemCN[todayStemIdx]}${branchCN[todayBranchIdx]}`;
@@ -10811,6 +10998,17 @@ function computePalmReading(saved) {
   }
   return { dominant, hands, role: { left: dominant === 'left' ? 'acquired' : 'congenital', right: dominant === 'right' ? 'acquired' : 'congenital' } };
 }
+// Redraws the consolidated and face cards after either calculator saves new answers.
+function refreshXiangShuCards(prefix) {
+  const u = activeUser(), prof = getProfileByPrefix(prefix);
+  const p = prof ? getProfileData(prof) : null;
+  if (!u || !p) return;
+  const face = (u.xiangShuByPerson && u.xiangShuByPerson[xiangShuPersonKey(prof)]) || null;
+  const palm = getSavedPalm(prefix);
+  const put = (id, pill, html) => { const card = document.getElementById(id); if (card) card.innerHTML = `<span class="pill">${trPill(pill)}</span>${html}`; };
+  put(`xsAllCard_${prefix}`, 'Consolidated Face & Palmistry', generateDeepAnalysisData('physiognomy', p, { title: 'Consolidated Face, Left Palm & Right Palm Deep Analysis', face, palm }));
+  put(`xsFaceCard_${prefix}`, 'Face (面相) Individual Deep Analysis', generateDeepAnalysisData('face', p, { title: 'Face Reading Deep Analysis', face }));
+}
 function getSavedPalm(prefix) {
   const u = activeUser(), prof = getProfileByPrefix(prefix);
   return (u && prof && u.palmByPerson && u.palmByPerson[xiangShuPersonKey(prof)]) || null;
@@ -10823,7 +11021,7 @@ function renderPalmCardInner(p, handKey, saved) {
     ? bt('Personalised from the palm features you entered in the Palm Reading calculator above (saved to your profile).', '依据您在上方「手相」计算器中输入的掌纹特征个人化生成（已保存至您的档案）。')
     : bt('General description for now. Enter your palm features in the Palm Reading calculator above (dominant hand plus the four main lines on each hand) and this section becomes a personalised reading of YOUR palm.', '目前为一般性说明。请在上方「手相」计算器中输入您的掌纹特征（惯用手及每只手的四条主要掌纹），本节即会变为针对您本人掌纹的个人化解读。');
   const title = handKey === 'left' ? 'Left Palm Reading Deep Analysis' : 'Right Palm Reading Deep Analysis';
-  return `<div style="font-size:11px;color:var(--muted);margin-bottom:8px">${note}</div>${generateDeepAnalysisData(handKey === 'left' ? 'palm_left_deep' : 'palm_right_deep', p, { title, palm: saved })}`;
+  return `<div class="pdf-exclude" style="font-size:11px;color:var(--muted);margin-bottom:8px">${note}</div>${generateDeepAnalysisData(handKey === 'left' ? 'palm_left_deep' : 'palm_right_deep', p, { title, palm: saved })}`;
 }
 
 // ENHANCEMENT (reported: "include images to guide the user to choose what the face, left and right palm features
@@ -13093,6 +13291,7 @@ function initListeners() {
               xsUser.palmByPerson[xiangShuPersonKey(xsProf)] = saved;
               saveState();
               const pData = getProfileData(xsProf);
+              refreshXiangShuCards(prefix);
               ['left', 'right'].forEach(h => {
                   const card = document.getElementById(`xsPalm${h === 'left' ? 'Left' : 'Right'}Card_${prefix}`);
                   if (card && pData) card.innerHTML = `<span class="pill">${trPill(h === 'left' ? 'Left Palm (左手) Individual Deep Analysis' : 'Right Palm (右手) Individual Deep Analysis')}</span>${renderPalmCardInner(pData, h, saved)}`;
@@ -13120,6 +13319,7 @@ function initListeners() {
             xsUser.xiangShuByPerson = xsUser.xiangShuByPerson || {};
             xsUser.xiangShuByPerson[xiangShuPersonKey(xsProf)] = features;
             saveState();
+            refreshXiangShuCards(prefix);
             resBox.insertAdjacentHTML('beforeend', `<div style="font-size:11px;color:var(--muted);margin-top:6px">${bt('Saved - your Detailed Reading now includes these features.', '已保存——您的详细解读现已纳入这些特征。')}</div>`);
           }
       }

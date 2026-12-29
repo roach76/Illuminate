@@ -2440,7 +2440,7 @@ function computeHourlySingleBlock(p, dayOffset, shi, nowOverride) {
   const doorRating = QMDJ_DOOR_RATING[cell.door] || 'Neutral';
 
   const hourElemIdx = Math.floor(hourBazi.hourStemIdx / 2);
-  const rel = hourElemIdx === dmElemIdx ? 'same' : (mod(dmElemIdx + 1, 5) === hourElemIdx ? 'generates' : (mod(hourElemIdx + 1, 5) === dmElemIdx ? 'drains' : (mod(dmElemIdx + 2, 5) === hourElemIdx ? 'controls' : 'clashed_by')));
+  const rel = hourElemIdx === dmElemIdx ? 'same' : (mod(hourElemIdx + 1, 5) === dmElemIdx ? 'generates' : (mod(dmElemIdx + 1, 5) === hourElemIdx ? 'drains' : (mod(dmElemIdx + 2, 5) === hourElemIdx ? 'controls' : 'clashed_by')));
   const isClash = SIX_CLASH[p.bazi.dayBranchIdx] === hourBazi.hourBranchIdx;
   const isHarmony = SIX_HARMONY[p.bazi.dayBranchIdx] === hourBazi.hourBranchIdx;
   const favourable = (rel === 'same' || rel === 'generates' || doorRating === 'Auspicious') && !isClash;
@@ -3850,13 +3850,13 @@ function getNatalOuterPlanetsLegendHTML(p) {
     const info = PLANET_INFO_FULL[key];
     const sign = natal[key].sign;
     const houseNote = pointHouses ? bt(` (House ${pointHouses[key]})`, `（第${pointHouses[key]}宫）`) : '';
-    return `<div style="display:flex;align-items:center;gap:6px;font-size:11px;padding:2px 0">
-      <span style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:${info.color};color:#fff;font-size:10px;font-weight:bold">${info.glyph}</span>
+    return `<div style="font-size:11px;padding:2px 0">
+      <span style="display:inline-block;width:16px;height:16px;line-height:16px;text-align:center;margin-right:6px;border-radius:50%;background:${info.color};color:#fff;font-size:10px;font-weight:bold">${info.glyph}</span>
       <span>${bt(`${info.en}: ${sign.en}`, `${info.zh}：${sign.zh}`)}${houseNote}</span>
     </div>`;
   }).join('');
-  const ascRow = p?.houses ? `<div style="display:flex;align-items:center;gap:6px;font-size:11px;padding:2px 0;border-top:1px dashed var(--goldsoft);margin-top:4px;padding-top:4px">
-      <span style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:var(--plum);color:#fff;font-size:9px;font-weight:bold">ASC</span>
+  const ascRow = p?.houses ? `<div style="font-size:11px;padding:2px 0;border-top:1px dashed var(--goldsoft);margin-top:4px;padding-top:4px">
+      <span style="display:inline-block;width:16px;height:16px;line-height:16px;text-align:center;margin-right:6px;border-radius:50%;background:var(--plum);color:#fff;font-size:9px;font-weight:bold">ASC</span>
       <span>${bt(`Ascendant: ${p.houses.ascendantSign.en}`, `上升星座：${p.houses.ascendantSign.zh}`)}</span>
     </div>` : '';
   return `<div style="min-width:150px">${rows}${ascRow}</div>`;

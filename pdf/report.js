@@ -116,6 +116,7 @@
       var p = items[i], run = p.run;
       if (p.img) {
         var h = run.s * PT * 1.31;
+        if (run.bg) { fill(run.bg); pdf.roundedRect(x - 0.6, base - run.s * PT * 0.98, p.w + 1.2, run.s * PT * 1.3, 0.8, 0.8, 'F'); }
         pdf.addImage(p.img.data, 'PNG', x, base - run.s * PT * 1.03, p.w, h, undefined, 'FAST');
         x += p.w; i++; continue;
       }
@@ -198,7 +199,7 @@
   function styleOf(el) { return window.getComputedStyle(el); }
   function hidden(el) {
     if (SKIP_TAGS[el.tagName]) return true;
-    if (el.classList.contains('pdf-exclude') || el.classList.contains('hidden') || el.classList.contains('section-chevron')) return true;
+    if (el.classList.contains('pdf-exclude') || el.classList.contains('needs-input-badge') || el.classList.contains('hidden') || el.classList.contains('section-chevron')) return true;
     if (el.classList.contains('subsection-toggle-summary') || el.classList.contains('pastDrawsBrowser')) return true;
     return styleOf(el).display === 'none';
   }
@@ -280,6 +281,8 @@
     if (/^H[1-6]$/.test(tag)) return heading(el, width, ctx);
     if (el.classList.contains('toto-balls')) return balls(el, width, ctx);
     var cs = styleOf(el);
+    // A short label that introduces a list stays on the same page as its first item.
+    if (el.dataset && el.dataset.keep) { var label = contents(el, width, ctx); label.forEach(function (a) { a.keep = true; }); return label; }
     var box = boxStyle(cs);
     var dark = box && box.fill && box.fill[0] + box.fill[1] + box.fill[2] < 330;
     var inner = dark ? { scale: ctx.scale, dark: true } : ctx;
@@ -523,7 +526,7 @@
     var wmm = Math.min(width, w * 0.5), hmm = wmm * h / w;
     var clone = svg.cloneNode(true);
     clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-    clone.setAttribute('width', w * 3); clone.setAttribute('height', h * 3);
+    clone.setAttribute('width', w * 6); clone.setAttribute('height', h * 6);
     // Padding and borders meant for the screen would push part of the drawing outside the image.
     clone.style.padding = '0'; clone.style.border = 'none'; clone.style.margin = '0';
     var root = styleOf(document.documentElement);
@@ -533,7 +536,7 @@
       var img = new Image(), done = function () { clearTimeout(timer); resolve(); }, timer = setTimeout(resolve, 3000);
       img.onload = function () {
         var c = document.createElement('canvas');
-        c.width = w * 3; c.height = h * 3;
+        c.width = w * 6; c.height = h * 6;
         var g = c.getContext('2d');
         g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
         g.drawImage(img, 0, 0, c.width, c.height);
@@ -583,7 +586,7 @@
         else return; // the closing disclaimer: printed on the cover
         body = node;
       }
-      list.push({ title: title, body: body, skip: skip, part: part });
+      list.push({ title: title, body: body, skip: skip, part: part, newPage: !!(node.dataset && node.dataset.newPage) });
     });
     return list;
   }
@@ -682,7 +685,7 @@
 
   function nextTick() { return new Promise(function (resolve) { setTimeout(resolve, 0); }); }
 
-  // opts: { root, meta, labels, onProgress }. Resolves to the finished jsPDF document.
+  // opts: { root, meta, labels, onProgress, contents (false = no contents page) }. Resolves to the finished jsPDF document.
   async function build(opts) {
     var fonts = window.IlluminatePdfFonts;
     var meta = opts.meta, labels = opts.labels, progress = opts.onProgress || function () {};
@@ -694,7 +697,7 @@
     var list = chapters(opts.root, labels);
     if (!list.length) return null;
     cover(meta);
-    var tocPages = contentsPageCount(list);
+    var tocPages = opts.contents === false ? 0 : contentsPageCount(list);
     for (var t = 0; t < tocPages; t++) pdf.addPage();
 
     var page = pdf.getNumberOfPages(), y = BOTTOM, pageTitle = {};
@@ -708,7 +711,7 @@
       var atoms = trim(contents(ch.body, CONTENT_W, { scale: 1 }));
       if (pending.length) { await Promise.all(pending); pending = []; }
 
-      if (i === 0 || y > BOTTOM - 60) newPage(ch.title);
+      if (i === 0 || ch.newPage || y > BOTTOM - 60) newPage(ch.title);
       else y += 7;
       ch.page = page;
       pdf.setPage(page);
@@ -738,7 +741,7 @@
     progress(labels.finishing, 92);
     await nextTick();
     var total = pdf.getNumberOfPages();
-    contentsPages(list, 2, meta);
+    if (tocPages) contentsPages(list, 2, meta);
     for (var p = 2; p <= total; p++) headerFooter(p, total, pageTitle[p] || '', meta);
     if (pdf.outline && pdf.outline.add) list.forEach(function (ch2) { pdf.outline.add(null, ch2.title, { pageNumber: ch2.page }); });
     pdf.setProperties({ title: meta.title + ' - ' + meta.name, author: 'Illuminate' });
