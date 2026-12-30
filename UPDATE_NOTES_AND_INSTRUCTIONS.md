@@ -1,6 +1,29 @@
 # Illuminate — Update Notes & Instructions
 
-_Last updated: 30 December 2026 (Period 9, name stroke counts, additions from a sample report, 三命通会).
+_Last updated: 30 December 2026 (calculation corrections and replacement of unsourced methods).
+**Requested:** after a full check of the engines, "fix all, for 10-12, calculate it properly instead"; then predicted life
+expectancy from the chart, by Hyleg/Alcocoden.
+**Fixed:** (1) the Ascendant was 180 degrees out, so houses were too; (2) Zi Wei life and body palaces were one place out;
+(3) each hourly block was cast for the block before; (4) monthly flying star now follows the solar month; (5) Mei Hua uses
+the year branch; (6) Kua uses the Li Chun year; (7) Qi Men is now the hour-based rotating plate (时家转盘, 拆补, centre lodging
+with 坤); (8) Da Liu Ren follows the nine methods (九宗门) and the generals run by the branch under 贵人; (9) 23:00-23:59
+takes the next day's hour stem; (13) lucky colours follow the Useful God; (15) Sun sign follows the real solar longitude;
+(16) 天钺 for 丙丁 and two hidden-stem orders.
+**Replaced:** date selection is now 建除十二神 plus 黄道黑道 with the person's clashes and combinations (hourly lists too);
+life expectancy is Predicted Life Expectancy by Hyleg/Alcocoden; marriage ages are years activating the spouse star,
+spouse palace, 红鸾 or 天喜; compatibility is a list of traditional factors, the same in either order (50 + 50 x
+(favourable - unfavourable) / factors); compatible numbers are the Pythagorean concords; hexagram compatibility is the
+体卦 element relation; number checks no longer add a digit-sum remainder. The unused digit-sum child count is removed.
+Weightings that are this app's own are said to be so on screen.
+**Readings change:** people will see different houses, Zi Wei and Qi Men palaces, scores, colours, dates and ages.
+**Open:** the Qi Men palaces in the private reference sheet do not follow from the standard method, and no standard
+variant tried reproduces them. Schools differ on Hyleg/Alcocoden; the
+choices made are listed in engine-metaphysics.js, and the figure can be far below or above population averages, including
+below the person's current age.
+**Verified by:** new test_engine_corrections.js (29 checks); older tests updated where they encoded the earlier behaviour. Full suite 2874
+passed, 0 failed (129 files); Chrome export of every profile in both languages, with no errors.
+
+_Earlier update, 30 December 2026 (Period 9, name stroke counts, additions from a sample report, 三命通会).
 **Requested:** say whether Period 9 is taken into account; compare a sample third-party report with the app and incorporate
 its findings; keep "Life Expectancy"; show the 三命通会 passage shortened in the summary PDF and complete in the full PDF
 (shortened on screen, with a button for the full text).

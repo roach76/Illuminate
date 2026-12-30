@@ -127,17 +127,22 @@ function finishNumberAudit(base, digits, p, partnerP, explanation, elemCheck) {
    };
 }
 
+// One starting point for mobile, vehicle and address checks, so the same digits score the same everywhere. What moves
+// it is the Five Element support and clash count here and the three readings in readNumberMetaphysics; the point
+// sizes are this app's weighting.
+const NUMBER_BASE_SCORE = 80;
+
 function auditVehicleScore(inputVal, p, partnerP) {
    const digits = parseToDigits(inputVal); if (!digits.length) return { score: 50, explanation: '' };
    const sum = [...digits].map(Number).reduce((a, b) => a + b, 0); const elemCheck = analyzeNumbersDynamic(digits, p, partnerP, lang === 'zh');
-   return finishNumberAudit(78 + elemCheck.scoreMod + (sum % 13), digits, p, partnerP,
+   return finishNumberAudit(NUMBER_BASE_SCORE + elemCheck.scoreMod, digits, p, partnerP,
        lang === 'zh' ? `字符转化总和: ${sum}。<br>${elemCheck.text}` : `Parsed Sum: ${sum}.<br>${elemCheck.text}`, elemCheck);
 }
 
 function auditMobileScore(inputVal, p, partnerP) {
    const digits = parseToDigits(inputVal); if (!digits.length) return { score: 50, explanation: '' };
    const sum = [...digits].map(Number).reduce((a, b) => a + b, 0); const elemCheck = analyzeNumbersDynamic(digits, p, partnerP, lang === 'zh');
-   return finishNumberAudit(80 + elemCheck.scoreMod + (sum % 11), digits, p, partnerP,
+   return finishNumberAudit(NUMBER_BASE_SCORE + elemCheck.scoreMod, digits, p, partnerP,
        lang === 'zh' ? `总和: ${sum}。<br>${elemCheck.text}` : `Sum: ${sum}.<br>${elemCheck.text}`, elemCheck);
 }
 
@@ -155,7 +160,7 @@ function auditMobileScore(inputVal, p, partnerP) {
 function auditAddressScore(inputVal, p, partnerP) {
    const digits = parseToDigits(inputVal); if (!digits.length) return { score: 50, explanation: '' };
    const sum = [...digits].map(Number).reduce((a, b) => a + b, 0); const elemCheck = analyzeNumbersDynamic(digits, p, partnerP, lang === 'zh');
-   return finishNumberAudit(79 + elemCheck.scoreMod + (sum % 12), digits, p, partnerP,
+   return finishNumberAudit(NUMBER_BASE_SCORE + elemCheck.scoreMod, digits, p, partnerP,
        lang === 'zh' ? `地址转化数字总和: ${sum}。<br>${elemCheck.text}` : `Address-derived digit sum: ${sum}.<br>${elemCheck.text}`, elemCheck);
 }
 

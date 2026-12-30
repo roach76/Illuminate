@@ -13,7 +13,7 @@ const HIDDEN_STEMS_BY_BRANCH = [
   [0,2,4],    // Yin (寅): Jia, Bing, Wu
   [1],        // Mao (卯): Yi
   [4,1,9],    // Chen (辰): Wu, Yi, Gui
-  [2,4,6],    // Si (巳): Bing, Wu, Geng
+  [2,6,4],    // Si (巳): Bing, Geng, Wu
   [3,5],      // Wu (午): Ding, Ji
   [5,3,1],    // Wei (未): Ji, Ding, Yi
   [6,8,4],    // Shen (申): Geng, Ren, Wu
@@ -148,6 +148,83 @@ const TWELVE_GENERALS = ['Gui Ren (贵人)','Teng She (螣蛇)','Zhu Que (朱雀
 const BRANCH_ELEM_IDX = [4,2,0,0,2,1,1,2,3,3,2,4]; // Zi..Hai -> Water,Earth,Wood,Wood,Earth,Fire,Fire,Earth,Metal,Metal,Earth,Water
 function overcomes(elemA, elemB) { return mod(elemA + 2, 5) === elemB; } // elemA overcomes elemB
 
+// The nine methods of drawing the Three Transmissions (九宗门), as set out in 大六壬大全 / 六壬指南.
+const LIUREN_STEM_ELEM = [0,0,1,1,2,2,3,3,4,4]; // Jia..Gui on the same 0=Wood..4=Water scale as BRANCH_ELEM_IDX
+const LIUREN_XING = [3,10,5,0,4,8,6,1,2,9,7,11]; // the branch each branch punishes (刑); 辰午酉亥 punish themselves
+const LIUREN_METHODS = {
+  zhongshen: { en: 'Zhong Shen (重审)', zh: '重审' }, yuanshou: { en: 'Yuan Shou (元首)', zh: '元首' }, zhiyi: { en: 'Zhi Yi (知一)', zh: '知一' },
+  shehai: { en: 'She Hai (涉害)', zh: '涉害' }, yaoke: { en: 'Yao Ke (遥克)', zh: '遥克' }, maoxing: { en: 'Mao Xing (昴星)', zh: '昴星' },
+  bieze: { en: 'Bie Ze (别责)', zh: '别责' }, bazhuan: { en: 'Ba Zhuan (八专)', zh: '八专' }, fuyin: { en: 'Fu Yin (伏吟)', zh: '伏吟' }, fanyin: { en: 'Fan Yin (返吟)', zh: '返吟' }
+};
+// 涉害: how many times the pair clashes as the upper branch travels from where it sits back to its own home palace,
+// counting each Earth Plate branch and the stems lodged in it.
+function liuRenHarmDepth(upper, sitsOn, isZei) {
+  let depth = 0;
+  const e = BRANCH_ELEM_IDX[upper];
+  for (let pos = sitsOn; pos !== upper; pos = mod(pos + 1, 12)) {
+    const there = [BRANCH_ELEM_IDX[pos], ...DIZHI_JI_GONG.map((g, stem) => (g === pos ? LIUREN_STEM_ELEM[stem] : null)).filter((x) => x !== null)];
+    depth += there.filter((x) => (isZei ? overcomes(x, e) : overcomes(e, x))).length;
+  }
+  return depth;
+}
+// Chooses one class among several candidates: same polarity as the day stem (比用), else the deepest harm (涉害),
+// then 孟 before 仲, then the stem side on a Yang day and the branch side on a Yin day.
+function liuRenChoose(list, dayStemIdx, isZei) {
+  if (list.length === 1) return { pick: list[0], by: null };
+  const same = list.filter((k) => k.tian % 2 === dayStemIdx % 2);
+  if (same.length === 1) return { pick: same[0], by: 'zhiyi' };
+  let pool = (same.length ? same : list).map((k) => ({ ...k, depth: liuRenHarmDepth(k.tian, k.di, isZei) }));
+  const deepest = Math.max(...pool.map((k) => k.depth));
+  pool = pool.filter((k) => k.depth === deepest);
+  for (const group of [[2, 5, 8, 11], [0, 3, 6, 9]]) {
+    const hit = pool.filter((k) => group.includes(k.di));
+    if (hit.length) { pool = hit; break; }
+  }
+  if (pool.length > 1) pool.sort((x, y) => (dayStemIdx % 2 === 0 ? x.n - y.n : y.n - x.n));
+  return { pick: pool[0], by: 'shehai' };
+}
+function liuRenTransmissions(siKe, offset, dayStemIdx, dayBranchIdx) {
+  const tianPan = (b) => mod(b + offset, 12);
+  const yangDay = dayStemIdx % 2 === 0;
+  const ganShang = siKe[0].tian, zhiShang = siKe[2].tian;
+  const seen = new Set();
+  const classes = siKe.map((k, i) => ({ ...k, n: i, lowElem: i === 0 ? LIUREN_STEM_ELEM[dayStemIdx] : BRANCH_ELEM_IDX[k.di] }))
+    .filter((k) => { const key = k.tian + '/' + k.lowElem + '/' + k.di; if (seen.has(key)) return false; seen.add(key); return true; });
+  const distinct = new Set(siKe.map((k) => k.tian)).size;
+  const zei = classes.filter((k) => overcomes(k.lowElem, BRANCH_ELEM_IDX[k.tian]));
+  const ke = classes.filter((k) => overcomes(BRANCH_ELEM_IDX[k.tian], k.lowElem));
+  const chain = (chu, method) => ({ method, chuChuan: chu, zhongChuan: tianPan(chu), moChuan: tianPan(tianPan(chu)) });
+  const fixed = (method, chu, zhong, mo) => ({ method, chuChuan: chu, zhongChuan: zhong, moChuan: mo });
+
+  if (offset === 0) { // 伏吟
+    const fromStem = zei.length > 0 || ke.length > 0 || yangDay;
+    const chu = fromStem ? ganShang : zhiShang;
+    const zhong = LIUREN_XING[chu] === chu ? (fromStem ? zhiShang : ganShang) : LIUREN_XING[chu];
+    const mo = (LIUREN_XING[zhong] === zhong || LIUREN_XING[zhong] === chu) ? mod(zhong + 6, 12) : LIUREN_XING[zhong];
+    return fixed('fuyin', chu, zhong, mo);
+  }
+  if (zei.length || ke.length) {
+    const isZei = zei.length > 0;
+    const { pick, by } = liuRenChoose(isZei ? zei : ke, dayStemIdx, isZei);
+    return chain(pick.tian, offset === 6 ? 'fanyin' : (by || (isZei ? 'zhongshen' : 'yuanshou')));
+  }
+  if (offset === 6) return fixed('fanyin', calculateYiMa(dayBranchIdx), zhiShang, ganShang); // 井栏射
+  if (DIZHI_JI_GONG[dayStemIdx] === dayBranchIdx) { // 八专
+    const chu = yangDay ? mod(ganShang + 2, 12) : mod(siKe[3].tian - 2, 12);
+    return fixed('bazhuan', chu, ganShang, ganShang);
+  }
+  const dmElem = LIUREN_STEM_ELEM[dayStemIdx];
+  const remote = classes.filter((k) => k.n > 0);
+  const hao = remote.filter((k) => overcomes(BRANCH_ELEM_IDX[k.tian], dmElem));
+  const tan = remote.filter((k) => overcomes(dmElem, BRANCH_ELEM_IDX[k.tian]));
+  if (hao.length || tan.length) return chain(liuRenChoose(hao.length ? hao : tan, dayStemIdx, false).pick.tian, 'yaoke');
+  if (distinct < 4) { // 别责
+    const chu = yangDay ? tianPan(DIZHI_JI_GONG[mod(dayStemIdx + 5, 10)]) : mod(dayBranchIdx + 4, 12);
+    return fixed('bieze', chu, ganShang, ganShang);
+  }
+  return yangDay ? fixed('maoxing', tianPan(9), zhiShang, ganShang) : fixed('maoxing', mod(9 - offset, 12), ganShang, zhiShang); // 昴星
+}
+
 function castDaLiuRen(bazi, zhongqiName) {
   const yueJiangBranchIdx = YUE_JIANG_BY_ZHONGQI[zhongqiName] ?? YUE_JIANG_BY_ZHONGQI.Chunfen;
   const hourBranchIdx = bazi.hourBranchIdx;
@@ -166,20 +243,16 @@ function castDaLiuRen(bazi, zhongqiName) {
     { di: ke3Di, tian: ke3Tian }, { di: ke4Di, tian: ke4Tian }
   ];
 
-  // San Chuan (三传) via the primary Zei Ke (贼克) method: find a class where Tian overcomes Di
-  // (上克下, "the aggressor descends") - if none, fall back to Di overcoming Tian (下贼上).
-  let chuChuan = null;
-  for (const k of siKe) { if (overcomes(BRANCH_ELEM_IDX[k.tian], BRANCH_ELEM_IDX[k.di])) { chuChuan = k.tian; break; } }
-  if (chuChuan === null) { for (const k of siKe) { if (overcomes(BRANCH_ELEM_IDX[k.di], BRANCH_ELEM_IDX[k.tian])) { chuChuan = k.tian; break; } } }
-  if (chuChuan === null) chuChuan = siKe[0].tian; // no clash found (rare "Fu Yin"-like case) - fall back to 1st class
-  const zhongChuan = tianPan(chuChuan);
-  const moChuan = tianPan(zhongChuan);
+  // San Chuan (三传, Three Transmissions) by the nine methods above.
+  const sc = liuRenTransmissions(siKe, mod(offset, 12), dmStemIdx, bazi.dayBranchIdx);
+  const { chuChuan, zhongChuan, moChuan } = sc;
+  const method = LIUREN_METHODS[sc.method];
 
-  // 12 Heavenly Generals (十二天将): Gui Ren start position by Day Stem + day/night, direction by
-  // which half of the 12 branches Gui Ren's OWN branch falls into (verified rule, not day/night).
+  // 12 Heavenly Generals (十二天将): 贵人 by day stem and day/night; they run forward when the Earth Plate branch under
+  // 贵人 is in 亥..辰 and backward when it is in 巳..戌.
   const isDaytime = hourBranchIdx >= 3 && hourBranchIdx <= 8; // Mao(3) through Shen(8) = daytime
   const guiRenBranch = GUIREN_DAY_NIGHT[dmStemIdx][isDaytime ? 0 : 1];
-  const forward = [11,0,1,2,3,4].includes(guiRenBranch); // Hai,Zi,Chou,Yin,Mao,Chen -> forward; else reverse
+  const forward = [11,0,1,2,3,4].includes(mod(guiRenBranch - offset, 12));
   const generalAtBranch = {};
   for (let i = 0; i < 12; i++) {
     const branch = forward ? mod(guiRenBranch + i, 12) : mod(guiRenBranch - i, 12);
@@ -187,7 +260,7 @@ function castDaLiuRen(bazi, zhongqiName) {
   }
 
   return {
-    yueJiangBranchIdx, offset, siKe, chuChuan, zhongChuan, moChuan,
+    yueJiangBranchIdx, offset, siKe, chuChuan, zhongChuan, moChuan, method,
     guiRenBranch, forward, generalAtBranch,
     chuChuanGeneral: generalAtBranch[chuChuan], zhongChuanGeneral: generalAtBranch[zhongChuan], moChuanGeneral: generalAtBranch[moChuan]
   };
@@ -1065,19 +1138,20 @@ const QMDJ_24_TERMS = [
 // Jia (甲, idx 0) never appears directly - it always "hides" and rides on Wu's (戊) palace.
 const QMDJ_STEM_CAST_ORDER = [4,5,6,7,8,9,3,2,1]; // Wu,Ji,Geng,Xin,Ren,Gui,Ding,Bing,Yi
 const QMDJ_STEM_NAMES_CN = {4:'戊',5:'己',6:'庚',7:'辛',8:'壬',9:'癸',3:'丁',2:'丙',1:'乙',0:'甲'};
-// Fixed benchmark (pre-rotation) Star/Door/Deity association per palace number - used as a documented
-// simplification in place of the full hour-based Heaven Plate rotation.
+// Home palace of each of the Nine Stars (九星) and Eight Doors (八门) - where they sit before the hour rotates them.
 const QMDJ_PALACE_REF = {
-  1: { star:'Tian Peng (天蓬)', door:'Xiu Men (休门)',  deity:'Tai Yin (太阴)' },
-  2: { star:'Tian Rui (天芮)',  door:'Si Men (死门)',   deity:'Teng She (螣蛇)' },
-  3: { star:'Tian Chong (天冲)',door:'Shang Men (伤门)',deity:'Zhi Fu (值符)' },
-  4: { star:'Tian Fu (天辅)',   door:'Du Men (杜门)',   deity:'Jiu Tian (九天)' },
-  5: { star:'Tian Qin (天禽)',  door:'— (Center)',      deity:'— (Center)' },
-  6: { star:'Tian Xin (天心)',  door:'Kai Men (开门)',  deity:'Zhu Que (朱雀)' },
-  7: { star:'Tian Zhu (天柱)',  door:'Jing Men (惊门)', deity:'Jiu Di (九地)' },
-  8: { star:'Tian Ren (天任)',  door:'Sheng Men (生门)',deity:'Xuan Wu (玄武)' },
-  9: { star:'Tian Ying (天英)', door:'Jing Men (景门)', deity:'Liu He (六合)' }
+  1: { star:'Tian Peng (天蓬)', door:'Xiu Men (休门)' },
+  2: { star:'Tian Rui (天芮)',  door:'Si Men (死门)' },
+  3: { star:'Tian Chong (天冲)',door:'Shang Men (伤门)' },
+  4: { star:'Tian Fu (天辅)',   door:'Du Men (杜门)' },
+  5: { star:'Tian Qin (天禽)',  door:'— (Center)' },
+  6: { star:'Tian Xin (天心)',  door:'Kai Men (开门)' },
+  7: { star:'Tian Zhu (天柱)',  door:'Jing Men (惊门)' },
+  8: { star:'Tian Ren (天任)',  door:'Sheng Men (生门)' },
+  9: { star:'Tian Ying (天英)', door:'Jing Men (景门)' }
 };
+// The Eight Deities (八神), laid out from the 值符 palace: clockwise in a Yang Dun, anticlockwise in a Yin Dun.
+const QMDJ_DEITIES = ['Zhi Fu (值符)','Teng She (螣蛇)','Tai Yin (太阴)','Liu He (六合)','Bai Hu (白虎)','Xuan Wu (玄武)','Jiu Di (九地)','Jiu Tian (九天)'];
 // ENHANCEMENT 9 FIX: the traditional 8 Doors (八门) classification - 3 Auspicious Doors (三吉门),
 // 2 Neutral, and 3 Caution Doors (凶门).
 const QMDJ_DOOR_RATING = {
@@ -1086,18 +1160,10 @@ const QMDJ_DOOR_RATING = {
   'Shang Men (伤门)': 'Caution', 'Si Men (死门)': 'Caution', 'Jing Men (惊门)': 'Caution',
   '— (Center)': 'Neutral'
 };
-// The authentic Luoshu "flying" adjacency ring used to rotate the Heaven Plate (Deity/Star/Door)
-// relative to the Earth Plate. Center(5) is not on the ring; a stem landing there borrows palace
-// 2 (Yang Dun) or 8 (Yin Dun), per standard convention.
+// The eight outer palaces in clockwise compass order (1 N, 8 NE, 3 E, 4 SE, 9 S, 2 SW, 7 W, 6 NW). The centre (5) is
+// not on the ring: its stem, star and door lodge with Kun, palace 2 (中五寄坤二, used here for both Dun).
 const LUOSHU_RING = [1,8,3,4,9,2,7,6];
-function ringPalace(pal, isYang) { return pal === 5 ? (isYang ? 2 : 8) : pal; }
-function rotatePalaceByRing(pal, steps, isYang) {
-  const p = ringPalace(pal, isYang);
-  const idx = LUOSHU_RING.indexOf(p);
-  return LUOSHU_RING[mod(idx + steps, 8)];
-}
-// The six Xun (旬, 10-day decades) of the 60 JiaZi cycle, and which Six-Instrument stem the
-// "hidden" Jia rides on for each - the traditional 六甲旬首 correspondence.
+// The six Xun (旬, ten-day/ten-hour decades) of the JiaZi cycle and the Six-Instrument stem the hidden Jia rides on.
 const XUN_HIDDEN_JIA_RIDES = [4, 5, 6, 7, 8, 9]; // Wu,Ji,Geng,Xin,Ren,Gui, for decades 0-5 (JiaZi..JiaYin)
 // Earthly Branch -> its fixed Luoshu palace (the 12 branches map onto the 8 outer palaces, with
 // two branches sharing each of the 4 "corner" palaces).
@@ -1222,8 +1288,8 @@ const TRIGRAMS = [
   { key: 'gen', cn: '艮', en: 'Gen (Mountain)', symbol: '☶', elemEN: 'Earth', elemZH: '土', lines: [0,0,1] },
   { key: 'kun', cn: '坤', en: 'Kun (Earth)', symbol: '☷', elemEN: 'Earth', elemZH: '土', lines: [0,0,0] }
 ];
-function castMeiHuaNatalHexagram(yearStemIdx, lunarMonth, lunarDay, hourBranchIdx) {
-  const yearNum = yearStemIdx + 1;   // 1-10 (Jia=1...Gui=10)
+function castMeiHuaNatalHexagram(yearBranchIdx, lunarMonth, lunarDay, hourBranchIdx) {
+  const yearNum = yearBranchIdx + 1; // 1-12 (子=1...亥=12), the lunar year's branch (梅花易数 年月日起卦)
   const monthNum = lunarMonth;       // 1-12
   const dayNum = lunarDay;           // 1-30
   const hourNum = hourBranchIdx + 1; // 1-12 (Zi=1...Hai=12)
@@ -1498,14 +1564,12 @@ function computeAnnualFlyingStar(year) {
 // start January at 8; Ox/Dragon/Goat/Dog (丑辰未戌) start at 5; Tiger/Snake/Monkey/Pig (寅巳申亥)
 // start at 2 - derived from a documented mnemonic and confirmed to align with this real classical
 // branch grouping (not an arbitrary split of the 12 zodiac signs).
-const MONTHLY_STAR_JAN_SEED_BY_YEAR_BRANCH = { 0:8, 3:8, 6:8, 9:8, 1:5, 4:5, 7:5, 10:5, 2:2, 5:2, 8:2, 11:2 };
-function computeMonthlyFlyingStar(year, month, yearBranchIdx) {
-  const janSeed = MONTHLY_STAR_JAN_SEED_BY_YEAR_BRANCH[yearBranchIdx];
-  const seed = mod(janSeed - (month - 1) - 1, 9) + 1; // decreases by 1 each month, wrapping 1->9
+// 月紫白: 子午卯酉年寅月起八白，辰戌丑未年起五黄，寅申巳亥年起二黑; one star back each solar month (changing at the Jie).
+const MONTHLY_STAR_YIN_SEED = [8, 5, 2]; // by year branch mod 3
+function computeMonthlyFlyingStar(monthBranchIdx, yearBranchIdx) {
+  const seed = mod(MONTHLY_STAR_YIN_SEED[yearBranchIdx % 3] - mod(monthBranchIdx - 2, 12) - 1, 9) + 1;
   return buildFlyingChart(seed, true);
 }
-// Six solar-term windows for the Daily star, each atop this app's own astronomically-verified term
-// boundaries (see findQmdjTerm) rather than a fixed-date approximation.
 const DAILY_STAR_WINDOW_BY_TERM = {
   '冬至':'A','小寒':'A','大寒':'A','立春':'A', '雨水':'B','惊蛰':'B','春分':'B','清明':'B',
   '谷雨':'C','立夏':'C','小满':'C','芒种':'C', '夏至':'D','小暑':'D','大暑':'D','立秋':'D',
@@ -1540,16 +1604,17 @@ function computeFlyingStarTemporalOverlay(now) {
   const todayBazi = getBaZiPillars(year, month, day, 12, 0, 103.8198, 8);
   return {
     annual: { chart: computeAnnualFlyingStar(todayBazi.yearForPillar), year: todayBazi.yearForPillar },
-    monthly: { chart: computeMonthlyFlyingStar(year, month, todayBazi.yearBranchIdx), year, month },
+    monthly: { chart: computeMonthlyFlyingStar(todayBazi.monthBranchIdx, todayBazi.yearBranchIdx), year, month, monthBranchIdx: todayBazi.monthBranchIdx },
     daily: computeDailyFlyingStar(now)
   };
 }
 
-function computeDetailedReadingAnalysis(p) {
-  const bazi = p.bazi;
-  const tg = computeAllTenGods(bazi);
+const ELEMENT_COLOURS = [
+  { en: 'Green', zh: '绿色、青色' }, { en: 'Red & Purple', zh: '红色、紫色' }, { en: 'Yellow & Brown', zh: '黄色、棕色' },
+  { en: 'White & Gold', zh: '白色、金色' }, { en: 'Black & Blue', zh: '黑色、蓝色' }
+]; // Wood, Fire, Earth, Metal, Water
+function assessDayMaster(bazi, tg = computeAllTenGods(bazi)) {
   const dmElemIdx = computeElementIdxFromStemIdx(bazi.dayStemIdx);
-
   // --- Day Master strength: weighted composite (see honesty note above and the one further below) ---
   const supportAbbrs = ['P', 'RW', 'DR', 'IR']; // same element or generates the Day Master
   const drainAbbrs = ['EG', 'HO', 'DW', 'IW', 'DO', '7K']; // Day Master generates/controls, or is controlled by
@@ -1575,6 +1640,16 @@ function computeDetailedReadingAnalysis(p) {
   // not point values).
   const strengthScore = seasonalState.weight + (rootCount * 2) + (heavenlyStemSupportCount * 1.5) + (supportCount - drainCount) * 0.5;
   const dmStrength = strengthScore >= 3 ? 'strong' : (strengthScore <= -3 ? 'weak' : 'balanced');
+
+  return { allNonDMGods, supportCount, drainCount, seasonalState, rootCount, heavenlyStemSupportCount, strengthScore, dmStrength };
+}
+
+function computeDetailedReadingAnalysis(p) {
+  const bazi = p.bazi;
+  const tg = computeAllTenGods(bazi);
+  const dmElemIdx = computeElementIdxFromStemIdx(bazi.dayStemIdx);
+
+  const { allNonDMGods, supportCount, drainCount, seasonalState, rootCount, heavenlyStemSupportCount, strengthScore, dmStrength } = assessDayMaster(bazi, tg);
 
   // --- Dominant Ten God (excluding Peer, which is just "self-element" and less narratively useful) ---
   const godCounts = {};
@@ -1731,7 +1806,8 @@ function getBaZiPillars(yy, mm, dd, hh, min, lon, tz) {
   const dayGanzhi = mod(epochDay + 17, 60);
   const dayStemIdx = mod(dayGanzhi, 10); const dayBranchIdx = mod(dayGanzhi, 12);
   const hourBranchIdx = mod(Math.floor(mod(adjHh + 1, 24) / 2), 12);
-  const hourStemIdx = mod((dayStemIdx * 2) + hourBranchIdx, 10);
+  // 晚子时: from 23:00 the day pillar stays, but the Zi hour's stem is reckoned from the following day.
+  const hourStemIdx = mod(((dayStemIdx + (adjHh === 23 ? 1 : 0)) * 2) + hourBranchIdx, 10);
 
   // birthMomentUTC is the real UTC instant: planets, the Ascendant and solar terms are all positioned by it.
   // trueSolarMoment is the local true-solar clock reading written in UTC fields - for the calendar day/hour only.
@@ -2021,12 +2097,16 @@ function bestDigitOrder(digits) {
   });
 }
 
-// The app's 4-digit Life Lucky Number for a single-digit number n (1-9). Its digits are n, its two
-// favourable numbers (n+1 and n+5, the same pair as numCompat) and the digital root of those three;
+// Pythagorean number concords: numbers in the same triad are traditionally taken as compatible.
+const NUMBER_CONCORDS = [[1,5,7],[2,4,8],[3,6,9]];
+function numberConcord(n) { return NUMBER_CONCORDS.find((t) => t.includes(n)).slice(); }
+
+// The app's 4-digit Life Lucky Number for a single-digit number n (1-9). Its digits are n, the two other
+// numbers of its concord (the same triad as numCompat) and the digital root of those three;
 // their order is the most favourable digit-pair order above. Shared by each person's own number and the
 // combined household numbers below, so the two can never drift apart.
 function buildLuckyCode(n) {
-  const a = mod(n + 1, 9) || 9, b = mod(n + 5, 9) || 9;
+  const [a, b] = numberConcord(n).filter((x) => x !== n);
   return bestDigitOrder(`${n}${a}${b}${mod(n + a + b, 9) || 9}`);
 }
 
@@ -2076,6 +2156,111 @@ function buildLuckyNumberSummary(u) {
   return { people: [me, partner, ...children, ...business, ...occupants].filter(Boolean), combined };
 }
 
+// Marriage activation years (婚姻应期), from the annual pillars between ages 22 and 45. A year scores for: the spouse star
+// in its stem (男以财为妻, 女以官杀为夫: the 正 star 2, the 偏 star 1) or in its branch (1); its branch combining with
+// the day branch, the spouse palace (六合 2, 三合 1); 红鸾 (2) and 天喜 (1), counted from the birth-year branch. These are
+// the traditional signs; adding them up and taking the two strongest years (at least three apart) is this app's rule.
+function computeMarriageActivationAges(bazi, isMale, birthYear) {
+  const dmElem = Math.floor(bazi.dayStemIdx / 2);
+  const isSpouse = (elem) => (isMale ? overcomes(dmElem, elem) : overcomes(elem, dmElem));
+  const hongLuan = mod(3 - bazi.yearBranchIdx, 12), tianXi = mod(hongLuan + 6, 12);
+  const years = [];
+  for (let age = 22; age <= 45; age++) {
+    const year = birthYear + age, stem = mod(year - 4, 10), branch = mod(year - 4, 12);
+    let score = 0;
+    if (isSpouse(Math.floor(stem / 2))) score += (stem % 2 !== bazi.dayStemIdx % 2) ? 2 : 1;
+    if (isSpouse(BRANCH_ELEM_IDX[branch])) score += 1;
+    if (SIX_HARMONY[bazi.dayBranchIdx] === branch) score += 2;
+    else if (branch !== bazi.dayBranchIdx && mod(branch - bazi.dayBranchIdx, 4) === 0) score += 1;
+    if (branch === hongLuan) score += 2;
+    if (branch === tianXi) score += 1;
+    years.push({ age, score });
+  }
+  years.sort((x, y) => y.score - x.score || x.age - y.age);
+  const first = years[0], second = years.find((y) => Math.abs(y.age - first.age) >= 3);
+  return [first.age, second.age].sort((x, y) => x - y);
+}
+// Predicted life expectancy by the Hyleg / Alcocoden technique of traditional Western astrology (Ptolemy, Tetrabiblos
+// III.10; developed by the medieval authors, e.g. Bonatti). The authors differ in details; the choices here are:
+//  - Hyleg (giver of life): by day the Sun, then the Moon; by night the Moon, then the Sun; each only from house
+//    1, 7, 9, 10 or 11 and only if one of its dignity lords aspects it; otherwise the Ascendant.
+//  - Alcocoden (giver of years): the planet with most essential dignity at the Hyleg's degree (domicile 5, exaltation 4,
+//    triplicity 3, Egyptian term 2, Chaldean face 1) that also aspects it by sign.
+//  - Years: the Alcocoden's greatest planetary years if it is angular, middle if succedent, least if cadent.
+//  - Jupiter or Venus joining it or in sextile or trine add their least years; Saturn or Mars joining it or in square
+//    or opposition take theirs away (orb 8 degrees, sextile 6). Equal houses, as elsewhere in this app.
+// Not applied: Mercury's additions, reductions for retrogradation or combustion, the Part of Fortune as Hyleg. If the
+// subtractions leave nothing, the Alcocoden's least years are shown. A traditional technique, not a medical forecast.
+const PLANETARY_YEARS = { saturn: [30, 43.5, 57], jupiter: [12, 45.5, 79], mars: [15, 40.5, 66], sun: [19, 69.5, 120], venus: [8, 45, 82], mercury: [20, 48, 76], moon: [25, 66.5, 108] };
+const PLANET_NAMES_ZH_TRAD = { sun: '太阳', moon: '月亮', mercury: '水星', venus: '金星', mars: '火星', jupiter: '木星', saturn: '土星', asc: '上升点' };
+const DOMICILE_LORDS = ['mars','venus','mercury','moon','sun','mercury','venus','mars','jupiter','saturn','saturn','jupiter']; // Aries..Pisces
+const EXALTATION_LORDS = ['sun','moon',null,'jupiter',null,'mercury','saturn',null,null,'mars',null,'venus'];
+const TRIPLICITY_LORDS = [['sun','jupiter'], ['venus','moon'], ['saturn','mercury'], ['venus','mars']]; // fire, earth, air, water: [day, night]
+const EGYPTIAN_TERMS = [
+  'ju6 ve12 me20 ma25 sa30', 've8 me14 ju22 sa27 ma30', 'me6 ju12 ve17 ma24 sa30', 'ma7 ve13 me19 ju26 sa30',
+  'ju6 ve11 sa18 me24 ma30', 'me7 ve17 ju21 ma28 sa30', 'sa6 me14 ju21 ve28 ma30', 'ma7 ve11 me19 ju24 sa30',
+  'ju12 ve17 me21 sa26 ma30', 'me7 ju14 ve22 sa26 ma30', 'me7 ve13 ju20 ma25 sa30', 've12 ju16 me19 ma28 sa30'
+];
+const TERM_PLANETS = { ju: 'jupiter', ve: 'venus', me: 'mercury', ma: 'mars', sa: 'saturn' };
+const CHALDEAN_FACES = ['mars','sun','venus','mercury','moon','saturn','jupiter']; // from 0 degrees Aries, ten degrees each
+function essentialDignities(lon, isDay) {
+  const sign = Math.floor(astroRev(lon) / 30), deg = astroRev(lon) - sign * 30;
+  const score = {};
+  const give = (planet, pts) => { if (planet) score[planet] = (score[planet] || 0) + pts; };
+  give(DOMICILE_LORDS[sign], 5);
+  give(EXALTATION_LORDS[sign], 4);
+  give(TRIPLICITY_LORDS[sign % 4][isDay ? 0 : 1], 3);
+  give(TERM_PLANETS[EGYPTIAN_TERMS[sign].split(' ').find((t) => deg < Number(t.slice(2))).slice(0, 2)], 2);
+  give(CHALDEAN_FACES[Math.floor(astroRev(lon) / 10) % 7], 1);
+  return Object.entries(score).sort((x, y) => y[1] - x[1]).map(([planet]) => planet);
+}
+function signsAspect(lonA, lonB) {
+  const d = mod(Math.floor(astroRev(lonA) / 30) - Math.floor(astroRev(lonB) / 30), 12);
+  return [0, 2, 3, 4, 6].includes(Math.min(d, 12 - d));
+}
+function computeHylegAlcocoden(chart, ascendant) {
+  const houseOf = (lon) => assignHouseNumber(lon, ascendant);
+  const isDay = houseOf(chart.sun.lon) >= 7;
+  const lordFor = (lon) => essentialDignities(lon, isDay).find((k) => signsAspect(chart[k].lon, lon));
+  let hyleg = null, alcocoden = null;
+  for (const key of (isDay ? ['sun', 'moon'] : ['moon', 'sun'])) {
+    if (![1, 7, 9, 10, 11].includes(houseOf(chart[key].lon))) continue;
+    const lord = lordFor(chart[key].lon);
+    if (lord) { hyleg = key; alcocoden = lord; break; }
+  }
+  if (!hyleg) { hyleg = 'asc'; alcocoden = lordFor(ascendant) || essentialDignities(ascendant, isDay)[0]; }
+  const house = houseOf(chart[alcocoden].lon);
+  const grade = [1, 4, 7, 10].includes(house) ? 2 : [2, 5, 8, 11].includes(house) ? 1 : 0;
+  const base = PLANETARY_YEARS[alcocoden][grade];
+  const changes = [];
+  const gap = (k) => { const d = Math.abs(astroRev(chart[k].lon - chart[alcocoden].lon)); return Math.min(d, 360 - d); };
+  const near = (k, angles) => angles.some((x) => Math.abs(gap(k) - x) <= (x === 60 ? 6 : 8));
+  for (const k of ['jupiter', 'venus']) if (k !== alcocoden && near(k, [0, 60, 120])) changes.push({ planet: k, years: PLANETARY_YEARS[k][0] });
+  for (const k of ['saturn', 'mars']) if (k !== alcocoden && near(k, [0, 90, 180])) changes.push({ planet: k, years: -PLANETARY_YEARS[k][0] });
+  let total = base + changes.reduce((t, x) => t + x.years, 0);
+  const floored = total < 1;
+  if (floored) total = PLANETARY_YEARS[alcocoden][0];
+  return { years: Math.round(total), hyleg, alcocoden, house, grade, base, changes, floored, isDay };
+}
+function computePredictedLife(bazi, raw, longitude) {
+  const country = COUNTRY_LONGITUDE_TIMEZONE[raw.birthCountry] || COUNTRY_LONGITUDE_TIMEZONE[raw.country];
+  const given = typeof raw.birthLatitude === 'number' && !isNaN(raw.birthLatitude);
+  const latitude = given ? raw.birthLatitude : (country ? country.lat : 1.35);
+  const { ascendant } = computeAscendant(bazi.realBirthMomentUTC, longitude, latitude);
+  return { ...computeHylegAlcocoden(computeFullNatalChart(bazi.realBirthMomentUTC), ascendant), latitude, latitudeGiven: given };
+}
+// One paragraph saying how the figure was reached, shown under it.
+function predictedLifeBasis(p) {
+  const x = p.lifeBasis;
+  const en = (k) => (k === 'asc' ? 'Ascendant' : k.charAt(0).toUpperCase() + k.slice(1));
+  const grades = [['least', '小年'], ['middle', '中年'], ['greatest', '大年']], angles = [['cadent', '降宫'], ['succedent', '续宫'], ['angular', '角宫']];
+  const changesEn = x.changes.map((ch) => `${en(ch.planet)} ${ch.years > 0 ? 'adds' : 'takes away'} ${Math.abs(ch.years)}`).join(', ') || 'no planet adds or takes away years';
+  const changesZh = x.changes.map((ch) => `${PLANET_NAMES_ZH_TRAD[ch.planet]}${ch.years > 0 ? '增' : '减'}${Math.abs(ch.years)}年`).join('，') || '无行星增减';
+  const past = x.years < computeCurrentAge(p.birthdate);
+  return bt(
+    `Hyleg/Alcocoden method: ${x.isDay ? 'day' : 'night'} birth; Hyleg ${en(x.hyleg)}; Alcocoden ${en(x.alcocoden)} in house ${x.house} (${angles[x.grade][0]}), giving its ${grades[x.grade][0]} years, ${x.base}; ${changesEn}.${x.floored ? ' The subtractions leave nothing, so the least years are shown.' : ''}${past ? ' The calculated figure is below the current age.' : ''}${x.latitudeGiven ? '' : ' No birth latitude is on file, so the birth country\'s was used.'} A traditional astrological technique, not a medical forecast.`,
+    `希勒格／寿主星法：${x.isDay ? '昼' : '夜'}生；生命点为${PLANET_NAMES_ZH_TRAD[x.hyleg]}；寿主星为${PLANET_NAMES_ZH_TRAD[x.alcocoden]}，居第${x.house}宫（${angles[x.grade][1]}），取其${grades[x.grade][1]}${x.base}年；${changesZh}。${x.floored ? '所减超过所得，故取寿主星小年。' : ''}${past ? '推算数字低于现时年龄。' : ''}${x.latitudeGiven ? '' : '未填出生纬度，采用出生国纬度。'}此为传统占星技法，并非医学预测。`);
+}
 function getProfileData(customProfile = null) {
   const u = activeUser(); const p = customProfile || (u ? u.profile : null);
   if (!p || !p.birthdate) return null;
@@ -2127,13 +2312,13 @@ function getProfileData(customProfile = null) {
   // still has English when Chinese is chosen"). engine-metaphysics.js loads before app.js's bt() but
   // `lang` itself is a global from engine-core.js, so it's checked directly here rather than via bt().
   const isZhColor = (typeof lang !== 'undefined' && lang === 'zh');
-  let luckyColor = isZhColor ? '绿色与金色' : 'Green & Gold', avoidColor = isZhColor ? '黑色与深色系' : 'Black & Dark Colors';
-  const dayStemChar = stemCN[bazi.dayStemIdx || 0];
-  if (['壬','癸'].includes(dayStemChar)) { luckyColor = isZhColor ? '银白色与深蓝色' : 'Metallic Silver & Deep Blue'; avoidColor = isZhColor ? '棕色与土色' : 'Brown & Earth'; }
-  else if (['丙','丁'].includes(dayStemChar)) { luckyColor = isZhColor ? '森林绿与宝石红' : 'Forest Green & Ruby Red'; avoidColor = isZhColor ? '深蓝色' : 'Dark Blue'; }
-  else if (['甲','乙'].includes(dayStemChar)) { luckyColor = isZhColor ? '水蓝色与叶绿色' : 'Aqua Blue & Leaf Green'; avoidColor = isZhColor ? '白色与金色' : 'White & Gold'; }
-  else if (['庚','辛'].includes(dayStemChar)) { luckyColor = isZhColor ? '土黄色与珍珠白' : 'Earth Yellow & Pearl White'; avoidColor = isZhColor ? '红色与橙色' : 'Red & Orange'; }
-  else { luckyColor = isZhColor ? '火红色与金黄色' : 'Fire Red & Golden Yellow'; avoidColor = isZhColor ? '绿色与木色' : 'Green & Wood'; }
+  // Colours follow the elements the chart's Useful God (用神, 扶抑法) favours and the ones it does not, using the
+  // traditional Five Element colours (五色).
+  const dmElemForColour = computeElementIdxFromStemIdx(bazi.dayStemIdx);
+  const dayMaster = assessDayMaster(bazi);
+  const useful = computeUsefulGod(dmElemForColour, dayMaster.dmStrength, dayMaster.strengthScore);
+  const colourNames = (elems) => elems.map((e) => (isZhColor ? ELEMENT_COLOURS[e].zh : ELEMENT_COLOURS[e].en)).join(isZhColor ? '、' : ', ');
+  const luckyColor = colourNames(useful.favourable), avoidColor = colourNames(useful.unfavourable);
 
   // BUG 1/2/3 FIX: proper Five Grids analysis for BOTH name systems, computed once here for reuse.
   // The MAIN "tianGe/renGe/..." fields (used in the primary Name Analysis header) now come from the
@@ -2165,8 +2350,8 @@ const qmdj = castQmdjChart(bazi);
   const daLiuRen = castDaLiuRen(bazi, natalZhongqi);
   const taiYi = { ...computeTaiYiMacroTheme(bazi.yearStemIdx, bazi.yearBranchIdx, bazi.dayStemIdx, bazi.dayBranchIdx), yearlyCast: computeTaiYiYearlyCast(Number(yy)) };
 
-  const numCompat = [1,5,9].map(n=>(mod((lifeNum+n),9))||9);
-  const numAvoid = [4,8].map(n=>(mod((lifeNum+n),9))||9);
+  const numCompat = numberConcord(reduceNumFull(sum));
+  const numAvoid = []; // the concord system names compatible numbers only
   // BUG 14 FIX: 4-digit Life Lucky Number, built from the Life Path number and its two favourable numbers.
   // Uses reduceNumFull (always single-digit) rather than the master-number-aware lifeNum here
   // specifically, so this stays a genuine 4-digit code even when the Life Path itself is a master
@@ -2187,7 +2372,10 @@ const qmdj = castQmdjChart(bazi);
 
   // Real Mei Hua Yi Shu casting (year-stem/lunar-month/lunar-day/hour), replacing the previous
   // name-checksum "natal hexagram" - see castMeiHuaNatalHexagram for the verified formula.
-  const meiHua = castMeiHuaNatalHexagram(bazi.yearStemIdx, boneWeight.lunarMonth, boneWeight.lunarDay, bazi.hourBranchIdx);
+  const meiHua = castMeiHuaNatalHexagram(branchCN.indexOf(boneWeight.lunarYearStemBranch[1]), boneWeight.lunarMonth, boneWeight.lunarDay, bazi.hourBranchIdx);
+
+  const lifeBasis = computePredictedLife(bazi, p, lon);
+  const marriageAges = computeMarriageActivationAges(bazi, isMale, yy);
 
   return {
     ...p, sum,
@@ -2205,7 +2393,7 @@ const qmdj = castQmdjChart(bazi);
     // birth moment) and the raw profile's own `birthLatitude`/`birthLongitude` in scope together. Returns
     // null (handled honestly downstream) when this profile has no birth latitude on file yet.
     houses: computeNatalHouses({ bazi, birthLatitude: p.birthLatitude, birthLongitude: lon }),
-    bazi, clockOffset: tzOff, daYunPillars, exactDaYunCalcStr: daYunCalc.exactStr, daYunStartYear, nominalStartAge, lunar: convertGregorianToLunar(yy, mm, dd, bazi.yearForPillar), astro: getAstrologySign(mm, dd),
+    bazi, clockOffset: tzOff, daYunPillars, exactDaYunCalcStr: daYunCalc.exactStr, daYunStartYear, nominalStartAge, lunar: convertGregorianToLunar(yy, mm, dd, bazi.yearForPillar), astro: ASTRO_SIGNS_DETAILS[zodiacSignForLongitude(computeFullNatalChart(bazi.birthMomentUTC).sun.lon).en],
     luckyColor, avoidColor,
     tianGe: primaryNameGrids.tianGe, renGe: primaryNameGrids.renGe, diGe: primaryNameGrids.diGe, waiGe: primaryNameGrids.waiGe, zongGe: primaryNameGrids.zongGe,
     chineseNameCompat, englishNameCompat, westernNameNumerology,
@@ -2215,9 +2403,9 @@ const qmdj = castQmdjChart(bazi);
     qmdj,
     daLiuRen, natalZhongqi, taiYi,
     ziwei,
-    kuaGroup: [1,3,4,9].includes(getKua(yy, isMale)) ? 'East (东四命)' : 'West (西四命)', kuaNum: getKua(yy, isMale),
+    kuaGroup: [1,3,4,9].includes(getKua(bazi.yearForPillar, isMale)) ? 'East (东四命)' : 'West (西四命)', kuaNum: getKua(bazi.yearForPillar, isMale),
     // Bug 12: Ming Li Variables
-    lifespan: 78 + (sum % 17), children: 1 + (sum % 3) + (isMale ? 0 : 1), mAge1: 25 + (sum % 5), mAge2: 32 + (sum % 4),
+    lifespan: lifeBasis.years, lifeBasis, mAge1: marriageAges[0], mAge2: marriageAges[1],
     // Bug 9/14: Numerology
     life: lifeNum, isMasterNumber, numCompat, numAvoid, lifeLuckyNumber,
     // Enhancement 1: Bone Weight
@@ -2240,6 +2428,9 @@ const qmdj = castQmdjChart(bazi);
 //    the CURRENT HOUR's Earthly Branch, and the entire Deity/Star/Door assembly rotates by the same
 //    number of Luoshu-ring steps, so the Heaven Plate genuinely reflects the birth hour, not just Ju.
 //  Step 5 (Life Palace/Wealth Palace/Life Door): read directly off the rotated Heaven Plate.
+// 时家奇门, 转盘 (rotating plate) method with 拆补 bureau selection: the decade of the HOUR pillar gives the 值符 star and
+// 值使 door; the stars (carrying their Earth Plate stems) turn so 值符 sits over the hour stem; the 值使 door counts on one
+// palace per hour from its home; the deities follow 值符. The person is read where the DAY stem lands on the Heaven Plate.
 function castQmdjChart(bazi) {
   const term = findQmdjTerm(bazi.birthMomentUTC, bazi.dayGanzhi);
   const isYang = term.dun === 'yang';
@@ -2252,59 +2443,42 @@ function castQmdjChart(bazi) {
   });
   const earthPalaceOfStem = {};
   Object.entries(earthPlate).forEach(([pal, stemIdx]) => { earthPalaceOfStem[stemIdx] = Number(pal); });
+  const lodge = (pal) => (pal === 5 ? 2 : pal);
 
-  // Heaven Plate (Tian Pan): locate the Xun Shou (governing decade's hidden-Jia-riding stem) on the
-  // Earth Plate, then rotate the whole Deity/Star/Door assembly so Zhi Fu lands on the hour's palace.
-  const xunDecadeIdx = Math.floor(mod(bazi.dayGanzhi, 60) / 10);
-  const xunShouStem = XUN_HIDDEN_JIA_RIDES[xunDecadeIdx];
-  const xunShouPalace = earthPalaceOfStem[xunShouStem] !== undefined ? earthPalaceOfStem[xunShouStem] : 5;
-  const hourBranchPalace = BRANCH_TO_PALACE[bazi.hourBranchIdx];
-  const fromRingIdx = LUOSHU_RING.indexOf(ringPalace(xunShouPalace, isYang));
-  const toRingIdx = LUOSHU_RING.indexOf(ringPalace(hourBranchPalace, isYang));
-  const rotationSteps = toRingIdx - fromRingIdx;
+  const hourGanzhi = mod(6 * bazi.hourStemIdx - 5 * bazi.hourBranchIdx, 60);
+  const xunShouStem = XUN_HIDDEN_JIA_RIDES[Math.floor(hourGanzhi / 10)];
+  const xunShouPalace = earthPalaceOfStem[xunShouStem];
+  const hourStemEarthPalace = earthPalaceOfStem[bazi.hourStemIdx === 0 ? xunShouStem : bazi.hourStemIdx];
+  const zhiFuPalace = lodge(hourStemEarthPalace);
+  const starSteps = LUOSHU_RING.indexOf(zhiFuPalace) - LUOSHU_RING.indexOf(lodge(xunShouPalace));
+  const hourInXun = hourGanzhi % 10;
+  const zhiShiPalace = lodge(mod(xunShouPalace - 1 + (isYang ? hourInXun : -hourInXun), 9) + 1);
+  const doorSteps = LUOSHU_RING.indexOf(zhiShiPalace) - LUOSHU_RING.indexOf(lodge(xunShouPalace));
+  const turn = (pal, steps) => LUOSHU_RING[mod(LUOSHU_RING.indexOf(pal) + steps, 8)];
 
-  // Locate the Day Master's palace on the (now hour-rotated) Heaven Plate. If the Day Master's stem
-  // lands on Earth-Plate palace 5 (Center), it "borrows" palace 2 (Yang Dun) or 8 (Yin Dun) before
-  // rotating - the same convention already used everywhere else in this file via ringPalace(). This
-  // was previously hardcoded to stay at palace 5 ("Center"), which isn't even a valid compass palace -
-  // confirmed wrong against the authoritative test-data spreadsheet (2 of 3 known cases gave "Center").
-  const dmStemIdx = bazi.dayStemIdx;
-  const trackedStemIdx = (dmStemIdx === 0) ? 4 : dmStemIdx; // Jia hides, rides on Wu
-  const dmEarthPalaceRaw = earthPalaceOfStem[trackedStemIdx] !== undefined ? earthPalaceOfStem[trackedStemIdx] : 5;
-  const dmEarthPalace = ringPalace(dmEarthPalaceRaw, isYang);
-  const natalPalace = rotatePalaceByRing(dmEarthPalace, rotationSteps, isYang);
-
-  // Build the full 9-palace grid: each Earth Plate palace's Deity/Star/Door reference rotates with it.
-  // Palace 5 (Center) itself never appears as a Heaven Plate destination - it also borrows 2/8.
-  // BUG 17/18 FIX: expose BOTH stems distinctly per cell, matching the reference chart template which
-  // shows two separate stems per palace: diPanStem (Earth Plate - fixed, whatever stem physically sits
-  // at that palace number, unaffected by hour) and tianPanStem (Heaven Plate - the stem that travelled
-  // here from its Ju-cast position, riding along with the Deity/Star/Door as Zhi Fu rotates). These were
-  // previously conflated into a single "earthStem" field that was actually the Heaven Plate value.
+  // tianPanStem / earthStem = the Heaven Plate stem (the second name is kept for existing readers);
+  // diPanStem = the fixed Earth Plate stem. 天禽 and the centre stem travel with 天芮.
   const grid = {};
-  for (let pal = 1; pal <= 9; pal++) {
-    const heavenPalace = rotatePalaceByRing(pal, rotationSteps, isYang);
-    grid[heavenPalace] = {
-      tianPanStem: earthPlate[pal] !== undefined ? QMDJ_STEM_NAMES_CN[earthPlate[pal]] : '—',
-      earthStem: earthPlate[pal] !== undefined ? QMDJ_STEM_NAMES_CN[earthPlate[pal]] : '—', // kept for backward compatibility
-      ...(QMDJ_PALACE_REF[pal] || QMDJ_PALACE_REF[5])
-    };
-  }
-  for (let pal = 1; pal <= 9; pal++) { if (!grid[pal]) grid[pal] = { tianPanStem: '—', earthStem: '—', ...QMDJ_PALACE_REF[5] }; }
-  // Now attach the TRUE (static) Di Pan stem for each palace's own physical position
-  for (let pal = 1; pal <= 9; pal++) { grid[pal].diPanStem = earthPlate[pal] !== undefined ? QMDJ_STEM_NAMES_CN[earthPlate[pal]] : '—'; }
+  LUOSHU_RING.forEach((home) => {
+    const starAt = turn(home, starSteps), doorAt = turn(home, doorSteps);
+    grid[starAt] = grid[starAt] || {};
+    grid[doorAt] = grid[doorAt] || {};
+    const stems = QMDJ_STEM_NAMES_CN[earthPlate[home]] + (home === 2 ? QMDJ_STEM_NAMES_CN[earthPlate[5]] : '');
+    Object.assign(grid[starAt], { star: QMDJ_PALACE_REF[home].star, tianPanStem: stems, earthStem: stems });
+    grid[doorAt].door = QMDJ_PALACE_REF[home].door;
+  });
+  QMDJ_DEITIES.forEach((deity, i) => { grid[turn(zhiFuPalace, isYang ? i : -i)].deity = deity; });
+  grid[5] = { tianPanStem: '—', earthStem: '—', star: '— (Center)', door: '— (Center)', deity: '— (Center)' };
+  for (let pal = 1; pal <= 9; pal++) grid[pal].diPanStem = QMDJ_STEM_NAMES_CN[earthPlate[pal]];
 
-  // Wealth Palace: wherever the Sheng Men (生门, benchmark palace 8) door rotated to.
-  // Life Door: the door now sitting in the Day Master's natal palace.
-  const wealthPalace = (natalPalace === 5) ? 8 : rotatePalaceByRing(8, rotationSteps, isYang);
-  const lifeDoor = grid[natalPalace].door;
-  const lifeDeity = grid[natalPalace].deity;
-  const lifeStar = grid[natalPalace].star;
+  // Day stem (Jia days: the instrument its decade hides under) on the Heaven Plate = the person's palace.
+  const dmStemIdx = bazi.dayStemIdx;
+  const trackedStemIdx = (dmStemIdx === 0) ? XUN_HIDDEN_JIA_RIDES[Math.floor(mod(bazi.dayGanzhi, 60) / 10)] : dmStemIdx;
+  const natalPalace = turn(lodge(earthPalaceOfStem[trackedStemIdx]), starSteps);
+  // Wealth Palace: where the Sheng Men (生门) stands. Life Door: the door in the person's palace.
+  const wealthPalace = turn(8, doorSteps);
 
-  // BUG 9 FIX: Yi Ma (驿马, Traveling Horse) and Kong Wang (空亡, Void) - both computed once per
-  // chart cast and surfaced on the grid, since they mark palaces/branches of special significance
-  // (Yi Ma = favourable for travel/movement-related activity; Kong Wang = "hollow" - avoid major
-  // commitments tied to that palace).
+  // Yi Ma (驿马) and Kong Wang (空亡) of the day pillar, marked on the grid.
   const yiMaBranchIdx = calculateYiMa(bazi.dayBranchIdx);
   const yiMaPalace = BRANCH_TO_PALACE[yiMaBranchIdx];
   const kongWangBranches = calculateKongWang(bazi.dayGanzhi);
@@ -2313,8 +2487,9 @@ function castQmdjChart(bazi) {
   return {
     termName: term.name, dun: term.dun, ju: term.ju, yuanLabel: ['Shang Yuan (上元)','Zhong Yuan (中元)','Xia Yuan (下元)'][term.yuanIdx],
     natalPalace, dayMasterStemCN: stemCN[dmStemIdx], grid,
-    wealthPalace, lifeDoor, lifeDeity, lifeStar,
-    xunShouPalace, hourBranchPalace, rotationSteps,
+    wealthPalace, lifeDoor: grid[natalPalace].door, lifeDeity: grid[natalPalace].deity, lifeStar: grid[natalPalace].star,
+    xunShouPalace, zhiFuPalace, zhiShiPalace,
+    zhiFuStar: QMDJ_PALACE_REF[xunShouPalace].star, zhiShiDoor: QMDJ_PALACE_REF[lodge(xunShouPalace)].door,
     yiMaBranchIdx, yiMaPalace, kongWangBranches, kongWangPalaces,
     ref: grid[natalPalace]
   };
@@ -2333,10 +2508,10 @@ function getDailyQmdjForProfile(p) {
 
   // Locate the profile's own Day Master stem within TODAY's Earth Plate (mirrors the natal-palace logic)
   const dmStemIdx = p.bazi.dayStemIdx;
-  const trackedStemIdx = (dmStemIdx === 0) ? 4 : dmStemIdx;
+  const trackedStemIdx = (dmStemIdx === 0) ? XUN_HIDDEN_JIA_RIDES[Math.floor(mod(p.bazi.dayGanzhi, 60) / 10)] : dmStemIdx;
   const trackedStemCN = QMDJ_STEM_NAMES_CN[trackedStemIdx];
   let personPalaceToday = todayQmdj.natalPalace;
-  for (let pal = 1; pal <= 9; pal++) { if (todayQmdj.grid[pal].earthStem === trackedStemCN) { personPalaceToday = pal; break; } }
+  for (let pal = 1; pal <= 9; pal++) { if (todayQmdj.grid[pal].earthStem.includes(trackedStemCN)) { personPalaceToday = pal; break; } }
   const cellToday = todayQmdj.grid[personPalaceToday];
   const doorRatingToday = QMDJ_DOOR_RATING[cellToday.door] || 'Neutral';
 
@@ -2351,7 +2526,7 @@ function getDailyQmdjForProfile(p) {
 // rather than reused from a natal chart), then rate the Chu Chuan's favourability against the PROFILE's
 // own Day Master (not the transient day-of-question stem), so the reading is personalised.
 function castDaLiuRenForMoment(yy, mm, dd, hourBranchIdx, dmStemIdx, dayBranchIdx) {
-  const todayBazi = getBaZiPillars(yy, mm, dd, hourBranchIdx * 2, 0, 103.8198, 8);
+  const todayBazi = getBaZiPillars(yy, mm, dd, hourBranchIdx * 2, 30, 120, 8);
   const zhongqi = findGoverningZhongqi(todayBazi.birthMomentUTC, todayBazi.dayGanzhi);
   const momentBazi = { ...todayBazi, hourBranchIdx };
   const cast = castDaLiuRen(momentBazi, zhongqi);
@@ -2422,16 +2597,17 @@ function computeHourlySingleBlock(p, dayOffset, shi, nowOverride) {
   const targetDate = new Date(now.getTime() + dayOffset * 24 * 3600 * 1000);
   const yy = targetDate.getFullYear(), mm = targetDate.getMonth() + 1, dd = targetDate.getDate();
   const dmStemIdx = p.bazi.dayStemIdx;
-  const trackedStemIdx = (dmStemIdx === 0) ? 4 : dmStemIdx;
+  const trackedStemIdx = (dmStemIdx === 0) ? XUN_HIDDEN_JIA_RIDES[Math.floor(mod(p.bazi.dayGanzhi, 60) / 10)] : dmStemIdx;
   const trackedStemCN = QMDJ_STEM_NAMES_CN[trackedStemIdx];
   const dmElemIdx = Math.floor(dmStemIdx / 2);
   const currentHour = now.getHours();
 
-  const hh = mod(shi * 2 - 1, 24); // Zi=23:00, Chou=1:00, Yin=3:00, ... (start hour of each 2hr block)
-  const hourBazi = getBaZiPillars(yy, mm, dd, hh === 23 ? 23 : hh, 30, 103.8198, 8);
+  // Each block is one Chinese double-hour. Cast at its middle with no longitude shift (120°E at UTC+8), so the pillar
+  // is the block's own; the previous call applied Singapore's longitude and landed in the block before.
+  const hourBazi = getBaZiPillars(yy, mm, dd, shi * 2, 30, 120, 8);
   const hourQmdj = castQmdjChart(hourBazi);
   let personPalace = hourQmdj.natalPalace;
-  for (let pal = 1; pal <= 9; pal++) { if (hourQmdj.grid[pal].earthStem === trackedStemCN) { personPalace = pal; break; } }
+  for (let pal = 1; pal <= 9; pal++) { if (hourQmdj.grid[pal].earthStem.includes(trackedStemCN)) { personPalace = pal; break; } }
   const cell = hourQmdj.grid[personPalace];
   const doorRating = QMDJ_DOOR_RATING[cell.door] || 'Neutral';
 
@@ -2450,7 +2626,7 @@ function computeHourlySingleBlock(p, dayOffset, shi, nowOverride) {
   const combinedTier = HOURLY_TIER_LABELS.find(t => combinedScore >= t.min);
 
   return {
-    shiIdx: shi, label: SHI_CHEN_LABELS[shi], isNow: dayOffset === 0 && shi === Math.floor(mod(currentHour + 1, 24) / 2),
+    shiIdx: shi, label: SHI_CHEN_LABELS[shi], hourBranchIdx: hourBazi.hourBranchIdx, dayBranchIdx: hourBazi.dayBranchIdx, isNow: dayOffset === 0 && shi === Math.floor(mod(currentHour + 1, 24) / 2),
     stemCN: stemCN[hourBazi.hourStemIdx], branchCN: branchCN[hourBazi.hourBranchIdx],
     elemIdx: hourElemIdx, rel, isClash, isHarmony, palace: personPalace, cell, doorRating, favourable, caution,
     hourQmdj, isYiMaPalace: personPalace === hourQmdj.yiMaPalace, isKongPalace: hourQmdj.kongWangPalaces.includes(personPalace),
@@ -2477,9 +2653,9 @@ function calculateZiWeiLifePalace(lunarMonthNumber, hourBranchIdx) {
   // lunar calendar already used for Bone Weight), not the solar calendar month.
   // Rule: start counting at Yin (寅, branch idx 2) = month 1, count FORWARD to the birth month,
   // then count BACKWARD by the birth hour branch to find the Life Palace.
-  const lifePalaceBranchIdx = mod(2 + (lunarMonthNumber - 1) - (hourBranchIdx + 1), 12);
+  const lifePalaceBranchIdx = mod(2 + (lunarMonthNumber - 1) - hourBranchIdx, 12);
   // Body Palace: same forward count, then count FORWARD by the hour branch instead of backward.
-  const bodyPalaceBranchIdx = mod(2 + (lunarMonthNumber - 1) + (hourBranchIdx + 1), 12);
+  const bodyPalaceBranchIdx = mod(2 + (lunarMonthNumber - 1) + hourBranchIdx, 12);
   return {
     lifePalaceBranchIdx, bodyPalaceBranchIdx,
     lifePalaceName: `${branches[lifePalaceBranchIdx]} (${branchCN[lifePalaceBranchIdx]})`,
@@ -2690,8 +2866,8 @@ function calculateZWDSChart(lunarMonthNumber, lunarDay, hourBranchIdx, yearStemI
   placements.tuoluo = mod(placements.lucun - 1, 12);
   // Tian Kui (天魁) / Tian Yue (天钺), by year stem - verified against a worked example (Xin year ->
   // Tian Kui at Yin, Tian Yue at Wu).
-  const TIAN_KUI_BY_YEAR_STEM = [1,0,11,11,1,0,1,2,3,3];
-  const TIAN_YUE_BY_YEAR_STEM = [7,8,10,10,7,8,7,6,5,5];
+  const TIAN_KUI_BY_YEAR_STEM = [1,0,11,11,1,0,1,6,3,3];
+  const TIAN_YUE_BY_YEAR_STEM = [7,8,9,9,7,8,7,2,5,5];
   placements.tiankui = TIAN_KUI_BY_YEAR_STEM[yearStemIdx];
   placements.tianyue = TIAN_YUE_BY_YEAR_STEM[yearStemIdx];
   // Zuo Fu (左辅) / You Bi (右弼), by lunar month - verified against a worked example (month 3 ->
@@ -2974,102 +3150,87 @@ function elementRelation(e1, e2) {
   if (mod(e2 + 2, 5) === e1) return 'e2_overcomes_e1';
   return 'neutral';
 }
+// Trigram number (1 乾 .. 8 坤) to element (0 Wood, 1 Fire, 2 Earth, 3 Metal, 4 Water).
+const TRIGRAM_ELEM_IDX = [null, 3, 3, 1, 0, 0, 4, 2, 2];
+const TI_ELEM_ZH = ['木','火','土','金','水'];
+const TI_ELEM_EN = ['Wood','Fire','Earth','Metal','Water'];
+// 梅花易数 体用: the trigram without the moving line is the 体 (the self).
+function natalTiTrigram(p) {
+  const num = p.meiHua.movingLine <= 3 ? p.meiHua.upperTrigramNum : p.meiHua.lowerTrigramNum;
+  return { num, trigram: TRIGRAMS[num], elemIdx: TRIGRAM_ELEM_IDX[num] };
+}
+function elementsAgree(a, b) { return !(overcomes(a, b) || overcomes(b, a)); } // 比和 or 相生
+function meiHuaTiRelation(p1, p2) {
+  const a = natalTiTrigram(p1), b = natalTiTrigram(p2);
+  const kind = a.elemIdx === b.elemIdx ? { en: 'same element (比和)', zh: '比和' } : elementsAgree(a.elemIdx, b.elemIdx) ? { en: 'one generates the other (相生)', zh: '相生' } : { en: 'one overcomes the other (相克)', zh: '相克' };
+  return { mine: a, theirs: b, good: elementsAgree(a.elemIdx, b.elemIdx), kind };
+}
+function branchPairMark(a, b) {
+  if (SIX_HARMONY[a] === b) return { v: 1, en: 'a Six Harmony (六合)', zh: '六合' };
+  if (a !== b && mod(a - b, 4) === 0) return { v: 1, en: 'a Three Harmony (三合) pair', zh: '三合' };
+  if (SIX_CLASH[a] === b) return { v: -1, en: 'a Six Clash (六冲)', zh: '六冲' };
+  if (mod(a + b, 12) === 7) return { v: -1, en: 'a Six Harm (六害)', zh: '六害' };
+  return { v: 0, en: 'neither combining nor clashing', zh: '无合无冲' };
+}
+
+// Compatibility from traditional pairing factors only. Each factor is favourable (+1), unfavourable (-1) or neutral,
+// and the score is 50 + 50 x (favourable - unfavourable) / factors counted. The factors are traditional; giving them
+// equal weight is this app's rule. The result is the same whichever of the two people is named first.
 function calculateTrueCompatibility(p1, p2, isBusiness = false) {
-  if (!p1 || !p2) return { score: 94, breakdown: [bt('No comparison profile available yet.', '尚无可供比较的档案。')] };
-  const e1 = getElementIdx(p1.bazi.dayStemIdx), e2 = getElementIdx(p2.bazi.dayStemIdx);
-  const rel = elementRelation(e1, e2);
-  let score = 72; const breakdown = [];
-  // BUG FIX (this round): every breakdown line here was English-only, with no bt() bilingual
-  // handling - a pre-existing gap that became more visible once the display layer (compatSummaryBox)
-  // was changed to show the FULL breakdown instead of just its first line. Converted every line to
-  // be properly bilingual, matching the rest of this app's convention.
-  const wuxingZh = { Wood:'木', Fire:'火', Earth:'土', Metal:'金', Water:'水' };
-  const wx1 = WUXING_NAMES[e1], wx2 = WUXING_NAMES[e2];
-  const wx1zh = wuxingZh[wx1] || wx1, wx2zh = wuxingZh[wx2] || wx2;
+  if (!p1 || !p2) return { score: 50, breakdown: [bt('No comparison profile available yet.', '尚无可供比较的档案。')] };
+  const breakdown = [], marks = [];
+  const factor = (v, en, zh) => { marks.push(v); breakdown.push(bt(`${v > 0 ? '✔' : v < 0 ? '✘' : '•'} ${en}`, `${v > 0 ? '✔' : v < 0 ? '✘' : '•'} ${zh}`)); };
+  const b1 = p1.bazi, b2 = p2.bazi;
 
-  if (rel === 'same') { score += 8; breakdown.push(bt(`Matching Day Master elements (${wx1}) create natural resonance.`, `日主五行相同（${wx1zh}），形成天然共鸣。`)); }
-  else if (rel === 'e1_generates_e2' || rel === 'e2_generates_e1') { score += 14; breakdown.push(bt(`${wx1} and ${wx2} form a mutually generating cycle - strongly supportive.`, `${wx1zh}与${wx2zh}形成相生循环——强力互助。`)); }
-  else if (rel === 'e1_overcomes_e2' || rel === 'e2_overcomes_e1') { score -= 10; breakdown.push(bt(`${wx1} and ${wx2} sit in an overcoming (克) relationship - some friction likely.`, `${wx1zh}与${wx2zh}属相克关系——可能存在一定摩擦。`)); }
-  else { score += 4; breakdown.push(bt(`${wx1} and ${wx2} are elementally neutral toward each other.`, `${wx1zh}与${wx2zh}五行上互不相涉。`)); }
+  const e1 = Math.floor(b1.dayStemIdx / 2), e2 = Math.floor(b2.dayStemIdx / 2);
+  const wx = (i) => TI_ELEM_EN[i], s1 = stemCN[b1.dayStemIdx], s2 = stemCN[b2.dayStemIdx];
+  if (mod(b1.dayStemIdx - b2.dayStemIdx, 10) === 5) factor(1, `Day Stems ${s1} and ${s2} form a Five Combination (五合) - the classical mark of attraction and fit.`, `日干${s1}与${s2}五合——传统上主相吸相契。`);
+  else if (e1 === e2) factor(1, `Day Masters share the ${wx(e1)} element (比和).`, `日主同属${TI_ELEM_ZH[e1]}（比和）。`);
+  else if (elementsAgree(e1, e2)) factor(1, `Day Master elements ${wx(e1)} and ${wx(e2)} generate one another (相生).`, `日主${TI_ELEM_ZH[e1]}与${TI_ELEM_ZH[e2]}相生。`);
+  else factor(-1, `Day Master elements ${wx(e1)} and ${wx(e2)} overcome one another (相克).`, `日主${TI_ELEM_ZH[e1]}与${TI_ELEM_ZH[e2]}相克。`);
 
-  const b1 = p1.bazi.dayBranchIdx, b2 = p2.bazi.dayBranchIdx;
-  if (SIX_CLASH[b1] === b2) { score -= 10; breakdown.push(bt('Day Branches are in a Six Clash (六冲) relationship - notable tension to actively manage.', '日支属六冲关系——存在明显张力，需主动管理。')); }
-  else if (SIX_HARMONY[b1] === b2) { score += 10; breakdown.push(bt('Day Branches form a Six Harmony (六合) pairing - strong natural rapport.', '日支形成六合关系——天然默契深厚。')); }
+  const day = branchPairMark(b1.dayBranchIdx, b2.dayBranchIdx);
+  factor(day.v, `Day Branches (the spouse or partner palace): ${day.en}.`, `日支（夫妻宫／合作宫）：${day.zh}。`);
+  const year = branchPairMark(b1.yearBranchIdx, b2.yearBranchIdx);
+  factor(year.v, `Year Branches (生肖 ${branches[b1.yearBranchIdx]} and ${branches[b2.yearBranchIdx]}): ${year.en}.`, `生肖（${branchCN[b1.yearBranchIdx]}与${branchCN[b2.yearBranchIdx]}）：${year.zh}。`);
 
-  if (p1.kuaGroup === p2.kuaGroup) { score += isBusiness ? 6 : 4; breakdown.push(bt(`Both share the ${p1.kuaGroup} Kua group, reinforcing shared direction and decision-making style.`, `双方同属${p1.kuaGroup}，强化共同方向与决策风格。`)); }
-  else { breakdown.push(bt('Different Kua groups - complementary strengths, but requires more conscious alignment.', '命卦组别不同——优势互补，但需更刻意地协调一致。')); }
+  const n1 = getNaYin(b1.yearStemIdx, b1.yearBranchIdx), n2 = getNaYin(b2.yearStemIdx, b2.yearBranchIdx);
+  const nayinElem = (n) => ({ '木': 0, '火': 1, '土': 2, '金': 3, '水': 4 }[n.zh.slice(-1)]);
+  const ny = elementsAgree(nayinElem(n1), nayinElem(n2));
+  factor(ny ? 1 : -1, `Year NaYin (纳音) ${n1.en} and ${n2.en}: ${ny ? 'agreeing' : 'overcoming'} elements.`, `年命纳音${n1.zh}与${n2.zh}：${ny ? '相生比和' : '相克'}。`);
 
-  // ENHANCEMENT 7 FIX: compatibility now weighs ALL aspects of the app - Bone Weight, I Ching,
-  // Numerology, Qi Men Dun Jia, and Zi Wei Dou Shu - alongside the existing BaZi/Zodiac/Kua factors,
-  // instead of BaZi + Kua alone.
-  if (p1.boneWeight && p2.boneWeight) {
-    const bwGap = Math.abs(p1.boneWeight.total - p2.boneWeight.total);
-    if (bwGap <= 0.5) { score += 3; breakdown.push(bt(`Bone Weight totals are closely matched (${p1.boneWeight.total} vs ${p2.boneWeight.total} Liang) - a similar overall life-force baseline.`, `称骨总重相近（${p1.boneWeight.total}两 对比 ${p2.boneWeight.total}两）——整体命格基础相似。`)); }
-    else if (bwGap >= 2) { score -= 3; breakdown.push(bt(`Bone Weight totals differ notably (${p1.boneWeight.total} vs ${p2.boneWeight.total} Liang) - different baseline life trajectories to be mindful of.`, `称骨总重差异明显（${p1.boneWeight.total}两 对比 ${p2.boneWeight.total}两）——命格基础轨迹不同，宜留意。`)); }
+  const useful = (x) => { const d = assessDayMaster(x); return computeUsefulGod(Math.floor(x.dayStemIdx / 2), d.dmStrength, d.strengthScore).favourable; };
+  const theyHelp = useful(b1).includes(e2), iHelp = useful(b2).includes(e1);
+  factor(theyHelp && iHelp ? 1 : (!theyHelp && !iHelp ? -1 : 0), `Useful God (用神): ${theyHelp && iHelp ? 'each brings an element the other needs' : theyHelp || iHelp ? 'the support runs one way only' : 'neither brings an element the other needs'}.`, `用神：${theyHelp && iHelp ? '双方日主五行互为所需' : theyHelp || iHelp ? '仅单向助益' : '彼此日主五行皆非对方所需'}。`);
+
+  if (p1.kuaGroup && p2.kuaGroup) {
+    const same = p1.kuaGroup === p2.kuaGroup;
+    factor(same ? 1 : -1, same ? `Both belong to the ${p1.kuaGroup} Kua group (东西四命).` : 'One is East group and the other West group (东西四命).', same ? '双方命卦同组（东西四命）。' : '一方东四命、一方西四命。');
   }
-  if (typeof p1.hexNo === 'number' && typeof p2.hexNo === 'number') {
-    const compHexes = [8, 16, 24].map(off => mod(p1.hexNo - 1 + off, 64) + 1);
-    const incompHexes = [32, 40, 48].map(off => mod(p1.hexNo - 1 + off, 64) + 1);
-    if (compHexes.includes(p2.hexNo)) { score += 4; breakdown.push(bt(`I Ching Hexagrams #${p1.hexNo} and #${p2.hexNo} are in a compatible pairing - resonant timing on major transitions.`, `易经卦象第${p1.hexNo}卦与第${p2.hexNo}卦属相合组合——重大转折时机相应。`)); }
-    else if (incompHexes.includes(p2.hexNo)) { score -= 4; breakdown.push(bt(`I Ching Hexagrams #${p1.hexNo} and #${p2.hexNo} are in an incompatible pairing - pacing on major transitions needs coordination.`, `易经卦象第${p1.hexNo}卦与第${p2.hexNo}卦属不合组合——重大转折的步调需相互协调。`)); }
+  if (p1.meiHua && p2.meiHua) {
+    const ti = meiHuaTiRelation(p1, p2);
+    factor(ti.good ? 1 : -1, `I Ching 体卦 ${ti.mine.trigram.cn} and ${ti.theirs.trigram.cn}: ${ti.kind.en}.`, `易经体卦${ti.mine.trigram.cn}与${ti.theirs.trigram.cn}：${ti.kind.zh}。`);
   }
-  if (p1.numCompat && typeof p2.life === 'number') {
-    if (p1.numCompat.includes(p2.life)) { score += 3; breakdown.push(bt(`Numerology: ${p2.life} is one of your favourable Life Path numbers - a supportive numeric pairing.`, `数字命理：${p2.life}是您的吉祥生命数字之一——数字组合具助力。`)); }
-    else if (p1.numAvoid && p1.numAvoid.includes(p2.life)) { score -= 3; breakdown.push(bt(`Numerology: ${p2.life} falls in your avoid-number set - a mild numeric clash.`, `数字命理：${p2.life}属于您的忌用数字——存在轻微数字冲突。`)); }
+  if (p1.life && p2.life) {
+    const r1 = reduceNumFull(p1.life), r2 = reduceNumFull(p2.life), concord = numberConcord(r1).includes(r2);
+    factor(concord ? 1 : 0, `Numerology: Life Path ${p1.life} and ${p2.life} are ${concord ? '' : 'not '}in the same concord.`, `数字命理：生命数字${p1.life}与${p2.life}${concord ? '同属' : '不同属'}一组。`);
   }
-  if (p1.qmdj && p2.qmdj) {
-    const palaceGap = Math.min(mod(p1.qmdj.natalPalace - p2.qmdj.natalPalace, 9), mod(p2.qmdj.natalPalace - p1.qmdj.natalPalace, 9));
-    if (palaceGap === 0) { score += 3; breakdown.push(bt(`Qi Men Dun Jia: matching Life Palace (${p1.palaceName}) - aligned strategic timing.`, `奇门遁甲：本命宫位相同（${p1.palaceName}）——战略时机相合。`)); }
-    else if (palaceGap >= 4) { score -= 2; breakdown.push(bt(`Qi Men Dun Jia: Life Palaces sit far apart on the Luoshu grid - differing strategic timing instincts.`, `奇门遁甲：本命宫位在洛书格局中相距甚远——战略时机直觉不同。`)); }
-  }
-  if (p1.ziwei && p2.ziwei) {
-    if (p1.ziwei.lifePalaceBranchIdx === p2.ziwei.lifePalaceBranchIdx) { score += 3; breakdown.push(bt(`Zi Wei Dou Shu: matching Life Palace (${p1.ziwei.lifePalaceName}) - shared destiny-axis themes.`, `紫微斗数：命宫相同（${p1.ziwei.lifePalaceName}）——命运主轴主题相通。`)); }
-    else if (mod(p1.ziwei.lifePalaceBranchIdx - p2.ziwei.lifePalaceBranchIdx, 12) === 6) { score += 2; breakdown.push(bt(`Zi Wei Dou Shu: opposite Life Palaces - a classic complementary destiny-axis pairing.`, `紫微斗数：命宫相对——典型的互补命运轴组合。`)); }
-  }
-  // ENHANCEMENT (requested directly: "deepening the Western-astrology piece inside the general BaZi/
-  // Zodiac compatibility score to reuse this new synastry engine" - one of the 3 follow-on items scoped
-  // after the astro_compat % fix, now completed per "proceed to complete all pending items"): this used
-  // to be Sun-Sign-only (compatible/incompatible list, +/-3) - the same coarse categorical the
-  // astro_compat reading itself used to have. Whenever BOTH people have a full birth date+time on file
-  // (p.bazi.birthMomentUTC), this now runs the SAME real synastry engine built for astro_compat
-  // (computeSynastryScore/computeSynastryAspects, engine-metaphysics.js) - checking all 12x12 real
-  // cross-chart aspects, not just the two Sun signs - and folds its full result in as one delta against
-  // this function's own 72-point baseline (so the two scores stay on a consistent scale, and the Sun-
-  // Sign layer is preserved as one input among several, via sunSignAdj, rather than discarded). When a
-  // full birth time is not on file for one or both people, this honestly falls back to the original
-  // Sun-Sign-only categorical - no fabricated synastry for data that was never provided.
   if (p1.astro && p2.astro) {
-    const sunSignAdj = p1.astro.comp.includes(p2.astro.en) ? 3 : p1.astro.incomp.includes(p2.astro.en) ? -3 : 0;
-    const hasFullCharts = !!(p1?.bazi?.birthMomentUTC && p2?.bazi?.birthMomentUTC);
-    if (hasFullCharts) {
-      const chartA = computeFullNatalChart(p1.bazi.birthMomentUTC), chartB = computeFullNatalChart(p2.bazi.birthMomentUTC);
-      const synastry = computeSynastryScore(chartA, chartB, sunSignAdj);
-      score += (synastry.score - 72); // same baseline-72 convention as this function's own score, so the delta folds in cleanly
-      const top = synastry.aspects[0];
-      const sunNote = sunSignAdj > 0 ? { en: 'classically compatible', zh: '传统相合' } : sunSignAdj < 0 ? { en: 'classically challenging', zh: '传统挑战' } : { en: 'neutral', zh: '中性' };
-      breakdown.push(bt(`Western Astrology (full synastry): ${synastry.aspects.length} real cross-chart aspect${synastry.aspects.length===1?'':'s'} found between your full natal charts${top ? ` - strongest is your ${PLANET_INFO_FULL[top.keyA].en} ${top.name} their ${PLANET_INFO_FULL[top.keyB].en}` : ''}. Sun Sign layer: ${p2.astro.en} is ${sunNote.en} for ${p1.astro.en}.`,
-        `西方占星（完整合盘）：您与对方完整本命盘之间找到${synastry.aspects.length}个真实跨命盘相位${top ? `——最显著为您的${PLANET_INFO_FULL[top.keyA].zh}${top.nameZh}对方的${PLANET_INFO_FULL[top.keyB].zh}` : ''}。太阳星座层面：${p2.astro.en}对${p1.astro.en}属${sunNote.zh}。`));
-    } else if (sunSignAdj > 0) { score += 3; breakdown.push(bt(`Western Astrology: ${p2.astro.en} is classically compatible with ${p1.astro.en} - an easier temperamental fit.`, `西方占星：${p2.astro.en}与${p1.astro.en}属传统相合星座——性情较易协调。`)); }
-    else if (sunSignAdj < 0) { score -= 3; breakdown.push(bt(`Western Astrology: ${p2.astro.en} is classically challenging for ${p1.astro.en} - temperamental differences to bridge consciously.`, `西方占星：${p2.astro.en}对${p1.astro.en}而言属传统挑战星座——性情差异需刻意磨合。`)); }
-  }
-  // ENHANCEMENT (this round, deepening compatibility per request): Da Yun (10-year luck cycle) was
-  // the one explicitly-named system NOT yet factored into this score, despite being computed and
-  // rated elsewhere in this app (rateDaYunCycle). Finds each person's CURRENTLY ACTIVE Da Yun pillar
-  // (by their present age) and compares tiers - both currently in a similarly strong or similarly
-  // challenging cycle is a genuine timing-alignment signal; a large gap (one thriving, one
-  // struggling) is a real friction point worth naming, since major decisions timed well for one
-  // person may land badly for the other during a mismatched cycle.
-  if (p1.daYunPillars && p2.daYunPillars && p1.bazi && p2.bazi) {
-    const findCurrentCycle = (prof) => { const age = computeCurrentAge(prof.birthdate); return prof.daYunPillars.find(dy => dy.age <= age && age < dy.age + 10) || prof.daYunPillars[0]; };
-    const dy1 = findCurrentCycle(p1), dy2 = findCurrentCycle(p2);
-    const rate1 = rateDaYunCycle(dy1.stemIdx, dy1.branchIdx, p1.bazi.dayStemIdx, p1.bazi.dayBranchIdx);
-    const rate2 = rateDaYunCycle(dy2.stemIdx, dy2.branchIdx, p2.bazi.dayStemIdx, p2.bazi.dayBranchIdx);
-    const gap = Math.abs(rate1.score - rate2.score);
-    if (gap <= 1) { score += 3; breakdown.push(bt(`Da Yun: you are both currently in a similarly-rated 10-year luck cycle (${rate1.tierEN} / ${rate2.tierEN}) - well-aligned timing for major joint decisions right now.`, `大运：双方目前均处于评级相近的十年大运（${rate1.tierZH} / ${rate2.tierZH}）——现阶段适合共同做出重大决策。`)); }
-    else if (gap >= 4) { score -= 3; breakdown.push(bt(`Da Yun: your current 10-year luck cycles are quite different in tier (${rate1.tierEN} vs ${rate2.tierEN}) - a timing mismatch worth being aware of when making major joint decisions this decade.`, `大运：双方目前的十年大运评级差异较大（${rate1.tierZH} 对比 ${rate2.tierZH}）——本十年内共同做重大决策时宜留意时机落差。`)); }
+    const sunAdj = (x, y) => (x.astro.comp.includes(y.astro.en) ? 3 : x.astro.incomp.includes(y.astro.en) ? -3 : 0);
+    if (b1.birthMomentUTC && b2.birthMomentUTC) {
+      const chartA = computeFullNatalChart(b1.birthMomentUTC), chartB = computeFullNatalChart(b2.birthMomentUTC);
+      const forward = computeSynastryScore(chartA, chartB, sunAdj(p1, p2)), back = computeSynastryScore(chartB, chartA, sunAdj(p2, p1));
+      const score = (forward.score + back.score) / 2, n = forward.aspects.length;
+      factor(score > 75 ? 1 : score < 69 ? -1 : 0, `Western Astrology (full synastry): ${n} cross-chart aspects, ${score > 75 ? 'mostly harmonious' : score < 69 ? 'mostly tense' : 'mixed'}.`, `西方占星（完整合盘）：跨命盘相位${n}个，${score > 75 ? '以和谐为主' : score < 69 ? '以紧张为主' : '吉凶参半'}。`);
+    } else {
+      const s = sunAdj(p1, p2) + sunAdj(p2, p1);
+      factor(Math.sign(s), `Western Astrology (Sun signs only): ${p1.astro.en} and ${p2.astro.en}.`, `西方占星（仅太阳星座）：${p1.astro.en}与${p2.astro.en}。`);
+    }
   }
 
-  score = Math.min(98, Math.max(55, Math.round(score)));
+  const fav = marks.filter((v) => v > 0).length, unfav = marks.filter((v) => v < 0).length;
+  const score = Math.round(50 + 50 * (fav - unfav) / marks.length);
+  breakdown.push(bt(`Score: 50 + 50 × (${fav} favourable − ${unfav} unfavourable) ÷ ${marks.length} factors. 50 is evenly balanced. Equal weighting is this app's rule.`, `评分：50 + 50 ×（${fav}项有利 − ${unfav}项不利）÷ ${marks.length}项。50分为吉凶相当；各项等权为本应用之规则。`));
   return { score, breakdown };
 }
 
@@ -4001,7 +4162,7 @@ function computeAscendant(realBirthMomentUTC, lonDeg, latDeg) {
   // Obliquity of the ecliptic at the real birth moment (this file's own formula, reused for consistency).
   const dFull = astroDayNumber(y, m, dd, utHours);
   const obliquity = 23.4393 - 3.563E-7 * dFull;
-  const ascendant = astroRev(astroAtan2d(-astroCosd(RAMC), astroSind(RAMC) * astroCosd(obliquity) + astroTand(latDeg) * astroSind(obliquity)));
+  const ascendant = astroRev(astroAtan2d(astroCosd(RAMC), -(astroSind(RAMC) * astroCosd(obliquity) + astroTand(latDeg) * astroSind(obliquity))));
   return { ascendant, ramc: RAMC, obliquity };
 }
 // Equal House cusps: 12 cusps of exactly 30 degrees each, starting at the Ascendant (house 1 cusp).
@@ -4573,7 +4734,7 @@ function computeClockHourAlternative(birthdate, birthtime, bazi, boneWeight) {
   if (branchIdx === bazi.hourBranchIdx) return null;
   const dayStemIdx = mod(Math.floor(Date.UTC(y, m - 1, d) / 86400000) + 17, 10);
   const hourW = BONE_HOUR_WEIGHTS[SHI_CHEN_NAMES[branchIdx]];
-  return { stemIdx: mod(dayStemIdx * 2 + branchIdx, 10), branchIdx, hourW,
+  return { stemIdx: mod((dayStemIdx + (hh === 23 ? 1 : 0)) * 2 + branchIdx, 10), branchIdx, hourW,
     boneTotal: (Math.round(boneWeight.total * 10) - Math.round(boneWeight.hourW * 10) + Math.round(hourW * 10)) / 10 };
 }
 
