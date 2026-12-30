@@ -1,6 +1,22 @@
 # Illuminate — Update Notes & Instructions
 
-_Last updated: 30 December 2026 — Tai Yi one-word rating removed._
+_Last updated: 2026-12-30._ Eight fixes from the verification report.
+
+**Requested:** "fix all", then another full verification with the issues listed for approval.
+
+**Found and fixed:**
+1. Luck cycle (Da Yun) deep readings could say the opposite of their rating. They now take favourable or unfavourable from the Useful God (用神), and the positives and negatives follow the table rating.
+2. The same readings called unfavourable elements "support". The five-element relation is now stated neutrally and the Useful God line says whether it helps.
+3. Da Liu Ren ratings ignored the Useful God. The branch's element now sets the direction (2 for or against); a Six Clash or Harmony changes only the strength. Applies to the daily, hourly and combined readings.
+4. Astrology compatibility was clamped to 55-98. It is now 50 + 50 x (supportive - challenging weight) / all weight, the same 0-100 scale as overall compatibility. Thresholds were rebased (factor >55 / <45; wording 58 and 45; remedies below 48). The weights are this app's own.
+5. The English name percentage and the blended English + Chinese percentage are removed. The letter-value grids are still shown, unscored; Expression, Soul Urge and Personality numbers are unchanged.
+6. Number and plate check results now appear fully in Chinese.
+7. Text typed into the plate and number checkers is escaped before display.
+8. The lunar table now starts in 1850 (was 1899). 1850-1898 rows come from lunar-javascript; they differ from the ICU Chinese calendar on 148 of 17,895 days (parts of 1890, 1896, 1897). Outside 1850-2100 the lunar birth date says it is not available.
+
+**Verified:** new `tests/test_eight_fixes.js`; four tests updated to the new behaviour; full suite; Chrome run of the Chinese screens and both checkers (an injected tag did not run); English and Chinese PDFs exported.
+
+_Earlier update, 30 December 2026 — Tai Yi one-word rating removed._
 
 **Requested:** "drop the word".
 

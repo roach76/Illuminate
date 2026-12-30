@@ -507,8 +507,8 @@ function calculateEnglishNameBaziCompat(englishLastName, englishFirstName, daySt
   ].map(g => ({ ...g, rating: rate(g.elem) }));
   const favCount = grids.filter(g => g.rating === 'favourable').length;
   const unfavCount = grids.filter(g => g.rating === 'unfavourable').length;
-  const percent = Math.max(20, Math.min(99, Math.round(55 + (favCount / grids.length) * 45 - (unfavCount / grids.length) * 30)));
-  return { grids, dmElem, favCount, unfavCount, percent, tianGe, renGe, diGe, waiGe, zongGe };
+  // No percentage: the Five Grids are built on Chinese stroke counts, so a score from English letters would have no basis.
+  return { grids, dmElem, favCount, unfavCount, tianGe, renGe, diGe, waiGe, zongGe };
 }
 function getKua(yy, isMale) { let sum = [...String(yy)].reduce((a, b) => a + +b, 0); while (sum > 9) sum = [...String(sum)].reduce((a, b) => a + +b, 0); let kua = isMale ? 11 - sum : 4 + sum; while (kua > 9) kua -= 9; if (kua === 5) kua = isMale ? 2 : 8; return kua; }
 
@@ -781,22 +781,14 @@ function rateDaYunCycle(stemIdx, branchIdx, dayBranchIdx, favElems) {
   const tier = DAYUN_TIER_LABELS.find(t => score >= t.min);
   return { score, tierEN: tier.en, tierZH: tier.zh, tierColor: tier.color, tierAbbr: tier.abbr, tierAbbrZh: tier.abbrZh };
 }
-// ENHANCEMENT 6 FIX: branch-only rating (no stem component) for systems like Da Liu Ren's San Chuan
-// where the value being rated is a bare Earthly Branch, not a stem-branch pair - avoids injecting a
-// meaningless dummy-stem signal into the score.
-function rateBranchOnly(branchIdx, dmStemIdx, dayBranchIdx) {
-  const dmElem = Math.floor(dmStemIdx / 2);
-  const branchElem = BRANCH_ELEM_IDX[branchIdx];
-  function relScore(elem) {
-    if (elem === dmElem) return 2;
-    if (mod(elem + 1, 5) === dmElem) return 3;
-    if (mod(dmElem + 1, 5) === elem) return 0;
-    if (mod(dmElem + 2, 5) === elem) return 1;
-    return -1;
-  }
-  let score = relScore(branchElem) * 2; // scaled up since there's no separate stem term to combine with
-  if (SIX_CLASH[dayBranchIdx] === branchIdx) score -= 3;
-  if (SIX_HARMONY[dayBranchIdx] === branchIdx) score += 2;
+// Rating for a bare Earthly Branch, as in Da Liu Ren's Three Transmissions. As with a pillar, the Useful God (用神)
+// decides the direction from the branch's element (2 for or against); a Six Clash (-2) or Six Harmony (+2) with the
+// natal day branch changes the strength and never turns it the other way. The points are this app's own.
+function rateBranchOnly(branchIdx, favElems, dayBranchIdx) {
+  const favourable = favElems.includes(BRANCH_ELEM_IDX[branchIdx]);
+  let score = favourable ? 2 : -2;
+  if (SIX_CLASH[dayBranchIdx] === branchIdx) score -= 2; else if (SIX_HARMONY[dayBranchIdx] === branchIdx) score += 2;
+  score = favourable ? Math.max(0, score) : Math.min(0, score);
   const tier = DAYUN_TIER_LABELS.find(t => score >= t.min);
   return { score, tierEN: tier.en, tierZH: tier.zh, tierColor: tier.color, tierAbbr: tier.abbr, tierAbbrZh: tier.abbrZh };
 }
@@ -1911,6 +1903,11 @@ function convertGregorianToLunar(yy, mm, dd) {
     const yStem = stemCN[mod(date.year - 4, 10)]; const yBranch = branchCN[mod(date.year - 4, 12)];
     const noteEN = counted !== date.month ? ` (counted as Month ${counted} in calculations)` : '';
     const noteCN = counted !== date.month ? `（推算时作${counted}月）` : '';
+    if (date.outOfRange) return {
+      year: date.year, month: date.month, day: date.day, isLeap: date.isLeap, outOfRange: true,
+      fullLunarEN: 'Not available: this date is outside the lunar calendar table (1850 to 2100). Readings that depend on the lunar date are not reliable.',
+      fullLunarCN: '无法提供：此日期超出农历资料范围（1850至2100年）。依农历推算的内容并不可靠。'
+    };
     return {
       year: date.year, month: date.month, day: date.day, isLeap: date.isLeap,
       fullLunarEN: `Lunar ${date.year} (${yStem}-${yBranch} Year), ${date.isLeap ? 'Leap Month' : 'Month'} ${date.month}, Day ${date.day}${noteEN}`,
@@ -2472,19 +2469,19 @@ function getDailyQmdjForProfile(p) {
 
 // ENHANCEMENT 6 FIX: cast Da Liu Ren for a GIVEN moment (today's real day pillar + a specific hour
 // branch - true to how Da Liu Ren is traditionally used, cast fresh for "the moment of the question"
-// rather than reused from a natal chart), then rate the Chu Chuan's favourability against the PROFILE's
-// own Day Master (not the transient day-of-question stem), so the reading is personalised.
-function castDaLiuRenForMoment(yy, mm, dd, hourBranchIdx, dmStemIdx, dayBranchIdx) {
+// rather than reused from a natal chart), then rate the Chu Chuan by the PROFILE's Useful God, so the reading is
+// personalised.
+function castDaLiuRenForMoment(yy, mm, dd, hourBranchIdx, favElems, dayBranchIdx) {
   const todayBazi = getBaZiPillars(yy, mm, dd, hourBranchIdx * 2, 30, 120, 8);
   const zhongqi = findGoverningZhongqi(todayBazi.birthMomentUTC, todayBazi.dayGanzhi);
   const momentBazi = { ...todayBazi, hourBranchIdx };
   const cast = castDaLiuRen(momentBazi, zhongqi);
-  const chuChuanRating = rateBranchOnly(cast.chuChuan, dmStemIdx, dayBranchIdx);
+  const chuChuanRating = rateBranchOnly(cast.chuChuan, favElems, dayBranchIdx);
   return { ...cast, zhongqi, chuChuanRating };
 }
 function getDailyDaLiuRenForProfile(p) {
   const now = new Date();
-  const cast = castDaLiuRenForMoment(now.getFullYear(), now.getMonth() + 1, now.getDate(), Math.floor(mod(now.getHours() + 1, 24) / 2), p.bazi.dayStemIdx, p.bazi.dayBranchIdx);
+  const cast = castDaLiuRenForMoment(now.getFullYear(), now.getMonth() + 1, now.getDate(), Math.floor(mod(now.getHours() + 1, 24) / 2), p.favElems, p.bazi.dayBranchIdx);
   return cast;
 }
 // This year's Tai Yi cast, with the same lunar-new-year boundary as the natal one.
@@ -2567,7 +2564,7 @@ function computeHourlySingleBlock(p, dayOffset, shi, nowOverride) {
 
   // ENHANCEMENT 6 FIX: San Shi (Da Liu Ren) cast fresh for THIS hour block, folded into the overall
   // hourly rating alongside the existing BaZi/QMDJ signals.
-  const dlr = castDaLiuRenForMoment(yy, mm, dd, hourQmdj ? mod(hourBazi.hourBranchIdx, 12) : shi, dmStemIdx, p.bazi.dayBranchIdx);
+  const dlr = castDaLiuRenForMoment(yy, mm, dd, hourQmdj ? mod(hourBazi.hourBranchIdx, 12) : shi, p.favElems, p.bazi.dayBranchIdx);
   const baseRating = rateHourlyBlock(rel, isClash, isHarmony, doorRating, personPalace === hourQmdj.yiMaPalace, hourQmdj.kongWangPalaces.includes(personPalace));
   const combinedScore = baseRating.score + Math.round(dlr.chuChuanRating.score / 3); // San Shi contributes a smaller weight, folded into the same tier scale
   const combinedTier = HOURLY_TIER_LABELS.find(t => combinedScore >= t.min);
@@ -2927,11 +2924,18 @@ function getShiChenIndex(hh) {
 // SOURCE: Hong Kong Observatory, "Gregorian-Lunar Calendar Conversion Table", 1901-2100
 // (https://www.hko.gov.hk/en/gts/time/calendar/text/files/T<year>e.txt). One row per lunar year from
 // 1901: [leap month number or 0, month-length bits (bit i set = the i-th month of that year has 30 days)].
-// The first row's Lunar New Year is 1899-02-10; every later one follows from the month lengths. 2057 follows the two
+// 1850-1900 come from the lunar-javascript tables; they differ from the ICU Chinese calendar in a few months of
+// 1890, 1896 and 1897, where the new moon or solar term falls close to midnight.
+// The first row's Lunar New Year is 1850-02-12; every later one follows from the month lengths. 2057 follows the two
 // references above where its new moon falls within seconds of midnight.
-const LUNAR_FIRST_YEAR = 1899, LUNAR_FIRST_DAY = -25892;
+const LUNAR_FIRST_YEAR = 1850, LUNAR_FIRST_DAY = -43787;
 const LUNAR_YEARS = [
-  [0,2773],[8,5842], // 1899 and 1900, from the lunar-javascript tables, checked against the ICU Chinese calendar
+  [0,2853],[8,6731],[0,2381],[0,2733],[7,5482],[0,1460],[0,2985],[5,7506],[0,3474],[0,3365],
+  [3,6733],[0,2390],[8,4789],[0,2774],[0,1748],[5,3497],[0,3785],[0,3730],[4,3366],[0,1319],
+  [10,2647],[0,2395],[0,2906],[6,5844],[0,1876],[0,1865],[5,5779],[0,2707],[0,1323],[3,2651],
+  [0,2413],[7,2922],[0,3498],[0,2980],[5,6985],[0,3401],[0,2709],[4,5419],[0,1325],[0,2733],
+  [2,5482],[0,3498],[6,7588],[0,3748],[0,3402],[5,2709],[0,2711],[0,1366],[3,2741],
+  [0,2773],[8,5842], // 1899 and 1900
   [0,1874],[0,3749],[5,5706],[0,1611],[0,2715],[4,5462],[0,1386],[0,2905],[2,5970],[0,1874],
   [6,6949],[0,2853],[0,2635],[5,5291],[0,685],[0,1387],[2,2921],[0,3497],[7,7570],[0,3730],
   [0,3365],[5,6733],[0,2646],[0,694],[4,5557],[0,1748],[0,3753],[2,7826],[0,3730],[6,3366],
@@ -2965,7 +2969,7 @@ function lunarYearStarts() {
   return (lunarYearStartsCache = starts);
 }
 // The calendar date as the calendar prints it: lunar year, month (1-12), day and whether it is a leap month.
-// Dates outside the table (before 1901-02-19 or after early 2100) are clamped to its edge and marked outOfRange.
+// Dates outside the table (before 1850-02-12 or after early 2101) are clamped to its edge and marked outOfRange.
 function getLunarDate(yy, mm, dd) {
   const starts = lunarYearStarts();
   const wanted = Math.round(Date.UTC(yy, mm - 1, dd) / 86400000);
@@ -3171,7 +3175,7 @@ function calculateTrueCompatibility(p1, p2, isBusiness = false) {
       const chartA = computeFullNatalChart(b1.birthMomentUTC), chartB = computeFullNatalChart(b2.birthMomentUTC);
       const forward = computeSynastryScore(chartA, chartB, sunAdj(p1, p2)), back = computeSynastryScore(chartB, chartA, sunAdj(p2, p1));
       const score = (forward.score + back.score) / 2, n = forward.aspects.length;
-      factor(score > 75 ? 1 : score < 69 ? -1 : 0, `Western Astrology (full synastry): ${n} cross-chart aspects, ${score > 75 ? 'mostly harmonious' : score < 69 ? 'mostly tense' : 'mixed'}.`, `西方占星（完整合盘）：跨命盘相位${n}个，${score > 75 ? '以和谐为主' : score < 69 ? '以紧张为主' : '吉凶参半'}。`);
+      factor(score > 55 ? 1 : score < 45 ? -1 : 0, `Western Astrology (full synastry): ${n} cross-chart aspects, ${score > 55 ? 'mostly harmonious' : score < 45 ? 'mostly tense' : 'mixed'}.`, `西方占星（完整合盘）：跨命盘相位${n}个，${score > 55 ? '以和谐为主' : score < 45 ? '以紧张为主' : '吉凶参半'}。`);
     } else {
       const s = sunAdj(p1, p2) + sunAdj(p2, p1);
       factor(Math.sign(s), `Western Astrology (Sun signs only): ${p1.astro.en} and ${p2.astro.en}.`, `西方占星（仅太阳星座）：${p1.astro.en}与${p2.astro.en}。`);
@@ -4478,15 +4482,15 @@ function scoreSynastryAspect(a) {
   const weight = (SYNASTRY_PLANET_WEIGHT[a.keyA] + SYNASTRY_PLANET_WEIGHT[a.keyB]) / 2;
   return base * orbMultiplier * weight;
 }
-// Combines the real synastry aspect grid above into one percentage, using the SAME baseline-72/clamped-
-// 55-98 convention already used by calculateTrueCompatibility, so every compatibility score in this app
-// reads on the same scale. `sunSignAdj` folds in the pre-existing classic Sun-sign compatible/
-// incompatible check (kept, not discarded, as one real input among several - just no longer the only one).
+// Combines the synastry aspect grid into one percentage on the same scale as the overall compatibility score:
+// 50 + 50 x (supportive weight - challenging weight) / (all weight), so 0-100 with 50 evenly balanced. The weights
+// are this app's own. `sunSignAdj` adds the classic Sun-sign compatible or incompatible check as one more input.
 function computeSynastryScore(chartA, chartB, sunSignAdj = 0) {
   const aspects = computeSynastryAspects(chartA, chartB);
   const scored = aspects.map(a => ({ ...a, weightedScore: scoreSynastryAspect(a) })).sort((x, y) => Math.abs(y.weightedScore) - Math.abs(x.weightedScore));
   const total = scored.reduce((s, a) => s + a.weightedScore, 0) + sunSignAdj;
-  const score = Math.min(98, Math.max(55, Math.round(72 + total)));
+  const weight = scored.reduce((s, a) => s + Math.abs(a.weightedScore), 0) + Math.abs(sunSignAdj);
+  const score = weight ? Math.round(50 + 50 * total / weight) : 50;
   return { score, aspects: scored };
 }
 
