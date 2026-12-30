@@ -1,6 +1,31 @@
 # Illuminate — Update Notes & Instructions
 
-_Last updated: 30 December 2026 — ten issues from the verification round fixed._
+_Last updated: 30 December 2026 — issues 1, 2, 3, 4 and 9 of the independent check fixed._
+
+**Requested:** "fix 1,2,3,4,5,9; 6,7,8 follow the app".
+
+**Checked against:** lunar-javascript (calendar, pillars, luck cycles, nine stars), iztro (Zi Wei) and astronomy-engine
+(planets, solar terms), installed only in a temporary folder.
+
+**Fixed:**
+- (1, 2) Luck cycles, years and months use one verdict from the Useful God (用神): stem 2 and branch 1 for or against;
+  a day-branch clash or harmony (2) and one with the pillar above (1) change the strength, never the direction set by
+  the stem. A year whose months average the other way reads Neutral. The month score is now Da Yun x0.5 + Liu Nian x1
+  + Liu Yue x1. These points and weights are this app's own. **Ratings change for saved profiles.**
+- (3) Bone weight, Zi Wei, Mei Hua and the lunar birth date use the true solar date, as the BaZi Day Pillar does. From
+  true solar 23:00 the lunar systems still count the next day (the existing late-Zi convention).
+- (4) Lunar dates for 1899-1900 added; 2057 corrected. All days 1900-2099 now agree with lunar-javascript.
+- (9) On the day a solar term changes, the monthly flying star and date selection use the new month all day.
+- (5) Not a fault: the "run together" text came from the check's own scanner dropping line breaks.
+
+**Kept as the app has them:** Qi Men life palace, bone weight and luck-cycle start where they differ from the private
+reference sheet.
+
+**Verified:** 2904 checks, 0 failed; real browser with invented profiles, English and Chinese PDFs, no page errors.
+
+---
+
+_Earlier update, 30 December 2026 — ten issues from the verification round fixed._
 
 **Requested:** "fix all" for the ten issues listed after the previous verification.
 

@@ -767,20 +767,20 @@ const DAYUN_TIER_LABELS = [
   { min: -4, en: 'Very Bad', zh: '很差', abbr: 'VB', abbrZh: '很差', color: '#d84315' },
   { min: -Infinity, en: 'Extremely Bad', zh: '极差', abbr: 'EB', abbrZh: '极差', color: '#b71c1c' }
 ];
-function rateDaYunCycle(stemIdx, branchIdx, dmStemIdx, dayBranchIdx) {
-  const dmElem = Math.floor(dmStemIdx / 2);
-  const stemElem = Math.floor(stemIdx / 2);
-  const branchElem = BRANCH_ELEM_IDX[branchIdx];
-  function relScore(elem) {
-    if (elem === dmElem) return 2; // Peer - same element
-    if (mod(elem + 1, 5) === dmElem) return 3; // generates DM - Resource
-    if (mod(dmElem + 1, 5) === elem) return 0; // DM generates - Output
-    if (mod(dmElem + 2, 5) === elem) return 1; // DM controls - Wealth
-    return -1; // controls DM - Officer/Pressure
-  }
-  let score = relScore(stemElem) + Math.round(relScore(branchElem) / 2);
-  if (SIX_CLASH[dayBranchIdx] === branchIdx) score -= 3;
-  if (SIX_HARMONY[dayBranchIdx] === branchIdx) score += 2;
+// One verdict for luck cycles, years and months. The Useful God (用神) decides the direction: the pillar's stem counts
+// 2 and its branch 1, for or against. A Six Clash (-2) or Six Harmony (+2) with the natal day branch, and a clash (-1)
+// or harmony (+1) with the pillar above it, adjust the strength but never turn a favourable stem into an unfavourable
+// rating or the reverse. The points are this app's own.
+function usefulPillarScore(favElems, stemIdx, branchIdx, dayBranchIdx, upperBranchIdx) {
+  const favourable = favElems.includes(Math.floor(stemIdx / 2));
+  let score = (favourable ? 2 : -2) + (favElems.includes(BRANCH_ELEM_IDX[branchIdx]) ? 1 : -1);
+  let relation = null;
+  if (SIX_CLASH[dayBranchIdx] === branchIdx) { score -= 2; relation = 'clash'; } else if (SIX_HARMONY[dayBranchIdx] === branchIdx) { score += 2; relation = 'harmony'; }
+  if (upperBranchIdx !== undefined) { if (SIX_CLASH[upperBranchIdx] === branchIdx) score -= 1; else if (SIX_HARMONY[upperBranchIdx] === branchIdx) score += 1; }
+  return { score: favourable ? Math.max(0, score) : Math.min(0, score), favourable, relation };
+}
+function rateDaYunCycle(stemIdx, branchIdx, dayBranchIdx, favElems) {
+  const { score } = usefulPillarScore(favElems, stemIdx, branchIdx, dayBranchIdx);
   const tier = DAYUN_TIER_LABELS.find(t => score >= t.min);
   return { score, tierEN: tier.en, tierZH: tier.zh, tierColor: tier.color, tierAbbr: tier.abbr, tierAbbrZh: tier.abbrZh };
 }
@@ -1457,7 +1457,7 @@ function computeFlyingStarTemporalOverlay(now) {
   // Reuses the app's own already-verified Li Chun boundary correction (via getBaZiPillars) to
   // determine which zodiac year currently governs, rather than a naive calendar-year assumption -
   // the Monthly star's zodiac grouping needs the true solar year, not the Jan 1 calendar year.
-  const todayBazi = getBaZiPillars(year, month, day, 12, 0, 103.8198, 8);
+  const todayBazi = getBaZiPillars(year, month, day, 23, 30, 120, 8); // a solar-term day counts wholly to the new month
   return {
     annual: { chart: computeAnnualFlyingStar(todayBazi.yearForPillar), year: todayBazi.yearForPillar },
     monthly: { chart: computeMonthlyFlyingStar(todayBazi.monthBranchIdx, todayBazi.yearBranchIdx), year, month, monthBranchIdx: todayBazi.monthBranchIdx },
@@ -2245,6 +2245,8 @@ function getProfileData(customProfile = null) {
   // BUG 3 FIX: generate enough Da Yun cycles to run all the way to age 100 (not a fixed 10 cycles
   // counted from the start age), so the current cycle through the age-100 cycle are always available.
   let daYunPillars = [];
+  const strength = assessDayMaster(bazi);
+  const cycleFav = computeUsefulGod(computeElementIdxFromStemIdx(bazi.dayStemIdx), strength.dmStrength, strength.strengthScore).favourable;
   const forward = daYunCalc.forward;
   const realJiaoYunStart = computeRealJiaoYunStart(bazi.realBirthMomentUTC, forward);
   const startAgeClamped = Math.max(0, nominalStartAge);
@@ -2256,7 +2258,7 @@ function getProfileData(customProfile = null) {
       daYunPillars.push({ age, stemIdx: mod(bazi.monthStemIdx + offset, 10), branchIdx: mod(bazi.monthBranchIdx + offset, 12), calendarYearStart: daYunStartYear + (i * 10),
         // exact Jiao Yun (交运) instant of this cycle (see computeRealJiaoYunStart): the first cycle's start plus 10 years per cycle
         startISO: (() => { const d = new Date(realJiaoYunStart.getTime()); d.setUTCFullYear(d.getUTCFullYear() + i * 10); return d.toISOString(); })(),
-        rating: rateDaYunCycle(mod(bazi.monthStemIdx + offset, 10), mod(bazi.monthBranchIdx + offset, 12), bazi.dayStemIdx, bazi.dayBranchIdx) });
+        rating: rateDaYunCycle(mod(bazi.monthStemIdx + offset, 10), mod(bazi.monthBranchIdx + offset, 12), bazi.dayBranchIdx, cycleFav) });
   }
 
   // Bug 2/6 FIX: Ming Li Base Colors - now bilingual (previously English-only, causing "Ming Li table
@@ -2342,7 +2344,7 @@ const qmdj = castQmdjChart(bazi);
     // birth moment) and the raw profile's own `birthLatitude`/`birthLongitude` in scope together. Returns
     // null (handled honestly downstream) when this profile has no birth latitude on file yet.
     houses: computeNatalHouses({ bazi, birthLatitude: p.birthLatitude, birthLongitude: lon }),
-    bazi, clockOffset: tzOff, daYunPillars, exactDaYunCalcStr: daYunCalc.exactStr, daYunStartYear, nominalStartAge, lunar: convertGregorianToLunar(yy, mm, dd, bazi.yearForPillar), astro: ASTRO_SIGNS_DETAILS[zodiacSignForLongitude(computeFullNatalChart(bazi.birthMomentUTC).sun.lon).en],
+    bazi, clockOffset: tzOff, daYunPillars, exactDaYunCalcStr: daYunCalc.exactStr, daYunStartYear, nominalStartAge, lunar: convertGregorianToLunar(bazi.trueSolarMoment.getUTCFullYear(), bazi.trueSolarMoment.getUTCMonth() + 1, bazi.trueSolarMoment.getUTCDate(), bazi.yearForPillar), astro: ASTRO_SIGNS_DETAILS[zodiacSignForLongitude(computeFullNatalChart(bazi.birthMomentUTC).sun.lon).en],
     luckyColor, avoidColor,
     tianGe: primaryNameGrids.tianGe, renGe: primaryNameGrids.renGe, diGe: primaryNameGrids.diGe, waiGe: primaryNameGrids.waiGe, zongGe: primaryNameGrids.zongGe,
     chineseNameCompat, englishNameCompat, westernNameNumerology,
@@ -2928,9 +2930,11 @@ function getShiChenIndex(hh) {
 // SOURCE: Hong Kong Observatory, "Gregorian-Lunar Calendar Conversion Table", 1901-2100
 // (https://www.hko.gov.hk/en/gts/time/calendar/text/files/T<year>e.txt). One row per lunar year from
 // 1901: [leap month number or 0, month-length bits (bit i set = the i-th month of that year has 30 days)].
-// The first row's Lunar New Year is 1901-02-19; every later one follows from the month lengths.
-const LUNAR_FIRST_YEAR = 1901, LUNAR_FIRST_DAY = -25153;
+// The first row's Lunar New Year is 1899-02-10; every later one follows from the month lengths. 2057 follows the two
+// references above where its new moon falls within seconds of midnight.
+const LUNAR_FIRST_YEAR = 1899, LUNAR_FIRST_DAY = -25892;
 const LUNAR_YEARS = [
+  [0,2773],[8,5842], // 1899 and 1900, from the lunar-javascript tables, checked against the ICU Chinese calendar
   [0,1874],[0,3749],[5,5706],[0,1611],[0,2715],[4,5462],[0,1386],[0,2905],[2,5970],[0,1874],
   [6,6949],[0,2853],[0,2635],[5,5291],[0,685],[0,1387],[2,2921],[0,3497],[7,7570],[0,3730],
   [0,3365],[5,6733],[0,2646],[0,694],[4,5557],[0,1748],[0,3753],[2,7826],[0,3730],[6,3366],
@@ -2946,7 +2950,7 @@ const LUNAR_YEARS = [
   [0,1366],[0,2741],[2,5554],[0,1746],[6,3749],[0,1829],[0,1611],[5,3223],[0,3243],[0,1370],
   [3,2774],[0,2921],[11,5970],[0,2898],[0,2853],[6,6731],[0,2635],[0,1195],[5,1371],[0,1453],
   [0,2922],[2,6994],[0,3474],[7,7461],[0,3365],[0,2645],[5,5293],[0,1206],[0,1461],[3,3498],
-  [0,3785],[8,7826],[0,3730],[0,3366],[6,2646],[0,2647],[0,1366],[4,1749],[0,1877],[0,1865],
+  [0,3785],[8,7826],[0,3730],[0,3366],[6,2646],[0,2647],[0,1238],[4,1749],[0,1877],[0,1865],
   [3,3731],[0,1683],[7,5419],[0,1323],[0,2651],[5,5466],[0,1386],[0,2917],[4,5962],[0,2890],
   [8,6805],[0,2709],[0,1325],[6,2733],[0,2741],[0,1450],[4,2981],[0,3493],[0,3402],[3,7317],
   [0,3222],[7,6478],[0,1366],[0,2741],[5,5554],[0,1746],[0,3749],[4,3658],[0,1675],[8,3223],
@@ -3004,8 +3008,9 @@ function calculateBoneWeight(yy, mm, dd, hh, min, bazi) {
   // Stem-Branch shown beside the weight is that same lunar year.
   // ALSO FIX: per the traditional rule, a birth time in the 23:00-23:59 "late Zi" window counts
   // toward the FOLLOWING lunar day for weight purposes - previously not applied.
-  const lateZi = hh === 23;
-  const weightDate = lateZi ? new Date(Date.UTC(yy, mm - 1, dd + 1)) : new Date(Date.UTC(yy, mm - 1, dd));
+  // The date and hour are both true solar, the same day the BaZi Day Pillar uses.
+  const solar = bazi.trueSolarMoment;
+  const weightDate = new Date(Date.UTC(solar.getUTCFullYear(), solar.getUTCMonth(), solar.getUTCDate() + (bazi.adjHh === 23 ? 1 : 0)));
   const wYY = weightDate.getUTCFullYear(), wMM = weightDate.getUTCMonth() + 1, wDD = weightDate.getUTCDate();
   const { lunarMonth, lunarDay } = approximateLunarMonthDay(wYY, wMM, wDD);
   const lunarDate = getLunarDate(wYY, wMM, wDD);
@@ -3201,59 +3206,25 @@ const MONTHLY_TIER_LABELS = [
 ];
 function classifyMonthlyTier(score) { return MONTHLY_TIER_LABELS.find(t => score >= t.min); }
 
-// Shared cascading Wu Xing relation scorer, generalising the same convention already used by
-// rateDaYunCycle's own local relScore (reimplemented here as a standalone, reusable function rather
-// than touching that existing, already-verified function): 2 = Peer/same element, 3 = target
-// generates ref (Resource - favourable), 0 = ref generates target (Output - drains ref), 1 = ref
-// controls target (Wealth - mildly favourable, exerting control outward), -1 = target controls ref
-// (Officer/Pressure - unfavourable). "ref" is whichever pillar is being fed INTO by the next stage of
-// the cascade (Day Master for stage 1, that Da Yun pillar for stage 2, that Liu Nian for stage 3).
-function wuxingRelScore(refElemIdx, targetElemIdx) {
-  if (targetElemIdx === refElemIdx) return 2;
-  if (mod(targetElemIdx + 1, 5) === refElemIdx) return 3;
-  if (mod(refElemIdx + 1, 5) === targetElemIdx) return 0;
-  if (mod(refElemIdx + 2, 5) === targetElemIdx) return 1;
-  return -1;
-}
-const WUXING_REL_LABEL = {
-  2: { en: 'reinforces it directly (Peer)', zh: '直接增强（比肩）' },
-  3: { en: 'generates and nourishes it (Resource)', zh: '生扶滋养（印）' },
-  0: { en: 'drains outward from it (Output)', zh: '耗泄外流（食伤）' },
-  1: { en: 'is exerted control over, Wealth-style (Wealth)', zh: '受其向外施加克制（財）' },
-  '-1': { en: 'presses down on it (Officer/Pressure)', zh: '受其压制（官殺）' }
-};
-
-// Cascading three-stage score for ONE calendar month: Day-Master<->DaYun (decade-level backdrop,
-// weight 1.0), DaYun<->LiuNian (this year's overlay on that decade, weight 0.6), LiuNian<->LiuYue
-// (this month's overlay on that year, weight 0.4) - a genuine compounding chain (each stage's
-// reference element is the PREVIOUS stage's own pillar, not always the Day Master), not three
-// independent Day-Master comparisons summed together.
-function scoreDaYunMonth(dmStemIdx, dmBranchIdx, dyStemIdx, dyBranchIdx, lnStemIdx, lnBranchIdx, lyStemIdx, lyBranchIdx) {
-  const dmElem = getElementIdx(dmStemIdx), dyElem = getElementIdx(dyStemIdx), lnElem = getElementIdx(lnStemIdx), lyElem = getElementIdx(lyStemIdx);
-  const dyBranchElem = BRANCH_ELEM_IDX[dyBranchIdx], lnBranchElem = BRANCH_ELEM_IDX[lnBranchIdx], lyBranchElem = BRANCH_ELEM_IDX[lyBranchIdx];
-
-  const s1Stem = wuxingRelScore(dmElem, dyElem);
-  let s1 = s1Stem + Math.round(wuxingRelScore(dmElem, dyBranchElem) / 2);
-  if (SIX_CLASH[dmBranchIdx] === dyBranchIdx) s1 -= 3; else if (SIX_HARMONY[dmBranchIdx] === dyBranchIdx) s1 += 2;
-
-  const s2Stem = wuxingRelScore(dyElem, lnElem);
-  let s2 = s2Stem + Math.round(wuxingRelScore(dyElem, lnBranchElem) / 2);
-  if (SIX_CLASH[dyBranchIdx] === lnBranchIdx) s2 -= 2; else if (SIX_HARMONY[dyBranchIdx] === lnBranchIdx) s2 += 1;
-
-  const s3Stem = wuxingRelScore(lnElem, lyElem);
-  let s3 = s3Stem + Math.round(wuxingRelScore(lnElem, lyBranchElem) / 2);
-  if (SIX_CLASH[lnBranchIdx] === lyBranchIdx) s3 -= 1; else if (SIX_HARMONY[lnBranchIdx] === lyBranchIdx) s3 += 1;
-
-  const total = (s1 * 1.0) + (s2 * 0.6) + (s3 * 0.4);
-  // Dominant stage = the largest-magnitude weighted contributor, used to write a genuine (not generic
-  // filler) one-line reason for this specific month, rather than only exposing the final number.
+// Score for one calendar month: the Da Yun pillar (weight 0.5), the year's pillar (1.0) and the month's pillar (1.0),
+// each judged by usefulPillarScore, so the same Useful God verdict runs through the cycle, the year and the month.
+function scoreDaYunMonth(favElems, dmBranchIdx, dyStemIdx, dyBranchIdx, lnStemIdx, lnBranchIdx, lyStemIdx, lyBranchIdx) {
+  const dayun = usefulPillarScore(favElems, dyStemIdx, dyBranchIdx, dmBranchIdx);
+  const liunian = usefulPillarScore(favElems, lnStemIdx, lnBranchIdx, dmBranchIdx, dyBranchIdx);
+  const liuyue = usefulPillarScore(favElems, lyStemIdx, lyBranchIdx, dmBranchIdx, lnBranchIdx);
   const stages = [
-    { key: 'dm_dayun', weighted: s1 * 1.0, stemRel: s1Stem },
-    { key: 'dayun_liunian', weighted: s2 * 0.6, stemRel: s2Stem },
-    { key: 'liunian_liuyue', weighted: s3 * 0.4, stemRel: s3Stem }
+    Object.assign({ key: 'dayun', weighted: dayun.score * 0.5 }, dayun),
+    Object.assign({ key: 'liunian', weighted: liunian.score * 1.0 }, liunian),
+    Object.assign({ key: 'liuyue', weighted: liuyue.score * 1.0 }, liuyue)
   ];
+  const total = stages.reduce((t, x) => t + x.weighted, 0);
   const dominant = stages.reduce((a, b) => Math.abs(b.weighted) > Math.abs(a.weighted) ? b : a);
-  return { total, s1, s2, s3, dominant };
+  return { total, s1: dayun.score, s2: liunian.score, s3: liuyue.score, dominant };
+}
+// What the strongest stage says, in words.
+function describeMonthFactor(d) {
+  const rel = d.relation === 'clash' ? [', and its branch clashes your day branch', '，地支冲日支'] : d.relation === 'harmony' ? [', and its branch combines with your day branch', '，地支合日支'] : ['', ''];
+  return { en: `has a ${d.favourable ? 'favourable' : 'unfavourable'} stem element for you${rel[0]}`, zh: `天干五行属${d.favourable ? '有利' : '不利'}${rel[1]}` };
 }
 
 // Liu Yue (流月, flowing month) stem/branch for a given Liu Nian stem and calendar month, reusing the
@@ -3283,6 +3254,7 @@ function computeLiuYuePillar(liuNianStemIdx, calendarMonth) {
 // (more robust across a Dec/Jan boundary than re-deriving age from a birthdate string here).
 function compute3YearDaYunMonthly(p) {
   const dmStemIdx = p.bazi.dayStemIdx, dmBranchIdx = p.bazi.dayBranchIdx;
+  const fav = p.favElems;
   const now = new Date();
   const startYear = now.getFullYear(), startMonth = now.getMonth() + 1;
   const months = [];
@@ -3294,7 +3266,7 @@ function compute3YearDaYunMonthly(p) {
     const liuYue = computeLiuYuePillar(liuNian.stemIdx, month);
     let cycle = (p.daYunPillars || []).find(dy => year >= dy.calendarYearStart && year < dy.calendarYearStart + 10);
     if (!cycle) cycle = (p.daYunPillars && p.daYunPillars[p.daYunPillars.length - 1]) || { stemIdx: dmStemIdx, branchIdx: dmBranchIdx };
-    const scored = scoreDaYunMonth(dmStemIdx, dmBranchIdx, cycle.stemIdx, cycle.branchIdx, liuNian.stemIdx, liuNian.branchIdx, liuYue.stemIdx, liuYue.branchIdx);
+    const scored = scoreDaYunMonth(fav, dmBranchIdx, cycle.stemIdx, cycle.branchIdx, liuNian.stemIdx, liuNian.branchIdx, liuYue.stemIdx, liuYue.branchIdx);
     const tier = classifyMonthlyTier(scored.total);
     months.push({
       year, month,
@@ -3358,7 +3330,7 @@ function computeDaYunAnnualDeepReading(p, yearsCount) {
     const months = [];
     for (let m = 1; m <= 12; m++) {
       const liuYue = computeLiuYuePillar(liuNian.stemIdx, m);
-      const scored = scoreDaYunMonth(dmStemIdx, bazi.dayBranchIdx, cycle.stemIdx, cycle.branchIdx, liuNian.stemIdx, liuNian.branchIdx, liuYue.stemIdx, liuYue.branchIdx);
+      const scored = scoreDaYunMonth(favourableElems, bazi.dayBranchIdx, cycle.stemIdx, cycle.branchIdx, liuNian.stemIdx, liuNian.branchIdx, liuYue.stemIdx, liuYue.branchIdx);
       months.push({
         year, month: m, liuYueStemIdx: liuYue.stemIdx, liuYueBranchIdx: liuYue.branchIdx,
         liuYueGod: getTenGod(dmStemIdx, liuYue.stemIdx),
@@ -3366,7 +3338,10 @@ function computeDaYunAnnualDeepReading(p, yearsCount) {
         score: scored.total, tier: classifyMonthlyTier(scored.total), dominant: scored.dominant
       });
     }
-    const avg = months.reduce((s, m) => s + m.score, 0) / months.length;
+    // The year's rating follows the Useful God verdict on its own stem: months and the decade can weaken it to Neutral,
+    // not reverse it.
+    const mean = months.reduce((s, m) => s + m.score, 0) / months.length;
+    const avg = favourableElems.includes(computeElementIdxFromStemIdx(liuNian.stemIdx)) ? Math.max(0, mean) : Math.min(0, mean);
     const sorted = months.slice().sort((a, b) => b.score - a.score);
     const tierCounts = {};
     months.forEach(m => { tierCounts[m.tier.en] = (tierCounts[m.tier.en] || 0) + 1; });

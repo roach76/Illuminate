@@ -6957,20 +6957,20 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       const elemNamesZH = {Wood:'木',Fire:'火',Earth:'土',Metal:'金',Water:'水'};
       const dmElem = elemNamesEN[getElementIdx(p.bazi.dayStemIdx)];
       const monthLabel = (m) => `${m.year}-${String(m.month).padStart(2,'0')}`;
-      const stageNameEN = { dm_dayun: 'Day Master vs Da Yun', dayun_liunian: "Da Yun vs this year's Liu Nian", liunian_liuyue: "Liu Nian vs this month's Liu Yue" };
-      const stageNameZH = { dm_dayun: '日主与大运', dayun_liunian: '大运与今年流年', liunian_liuyue: '流年与本月流月' };
-      const dominantEN = (m) => `${stageNameEN[m.dominant.key]} (${WUXING_REL_LABEL[m.dominant.stemRel].en})`;
-      const dominantZH = (m) => `${stageNameZH[m.dominant.key]}（${WUXING_REL_LABEL[m.dominant.stemRel].zh}）`;
+      const stageNameEN = { dayun: 'the Da Yun pillar', liunian: "this year's Liu Nian", liuyue: "this month's Liu Yue" };
+      const stageNameZH = { dayun: '大运', liunian: '今年流年', liuyue: '本月流月' };
+      const dominantEN = (m) => `${stageNameEN[m.dominant.key]}, which ${describeMonthFactor(m.dominant).en}`;
+      const dominantZH = (m) => `${stageNameZH[m.dominant.key]}（${describeMonthFactor(m.dominant).zh}）`;
       const tierCounts = {};
       fc.months.forEach(m => { tierCounts[m.tier.en] = (tierCounts[m.tier.en] || 0) + 1; });
       const tierZhByEn = {}; MONTHLY_TIER_LABELS.forEach(t => tierZhByEn[t.en] = t.zh);
       const distEN = Object.keys(tierCounts).map(k => `${k} (${tierCounts[k]})`).join(', ');
       const distZH = Object.keys(tierCounts).map(k => `${tierZhByEn[k]}（${tierCounts[k]}）`).join('、');
 
-      chars = bt(`Scored all 36 months from ${monthLabel(fc.months[0])} through ${monthLabel(fc.months[35])} by cascading your ${dmElem} Day Master through the Da Yun pillar governing each point in time, that year's Liu Nian, and that month's own Liu Yue - a compounding chain, not three separate unrelated scores.`,
-        `依序连锁计算：您的${elemNamesZH[dmElem]}日主 → 当期大运 → 当年流年 → 当月流月，逐月评算${monthLabel(fc.months[0])}至${monthLabel(fc.months[35])}共36个月——为层层承接的综合评级，并非三组各自独立的评分。`);
-      exp = bt(`Real BaZi timing analysis reads a given month through a nested chain: the Da Yun (10-year cycle) sets the decade's overall tone against your Day Master, the Liu Nian (flowing year) either supports or strains that decade's pillar in turn, and the Liu Yue (flowing month) does the same against the year again. This reading computes exactly that chain for each of the next 36 months and buckets the compounded result into this app's 7-tier scale (Extremely Auspicious to Extremely Inauspicious). Like the Da Yun cycle rating elsewhere in this app, this is a simplified heuristic - not a full "Useful God" (用神) analysis accounting for your chart's overall strength - so treat it as a general orientation for timing, not a precise forecast.`,
-        `真正的八字择时分析，会以嵌套链条解读某个月份：大运（十年周期）先为整个十年对日主定下基调，流年再对该大运之柱形成扶抑，流月又对该流年形成扶抑。此解读针对未来36个月逐一计算完整链条，并将综合结果归入本应用的七级量表（极为吉利至极为不吉）。与本应用其他大运评级相同，此为简化推算（并非考量命局整体强弱的完整「用神」分析）——请视为时机大方向参考，而非精确预测。`);
+      chars = bt(`Scored all 36 months from ${monthLabel(fc.months[0])} through ${monthLabel(fc.months[35])}: the governing Da Yun pillar, that year's Liu Nian and that month's Liu Yue, each judged against your Useful God (用神).`,
+        `逐月评算${monthLabel(fc.months[0])}至${monthLabel(fc.months[35])}共36个月：当期大运、当年流年、当月流月，皆依您的用神判断。`);
+      exp = bt(`A month is read through three pillars: the Da Yun (10-year cycle), the Liu Nian (year) and the Liu Yue (month). Each counts for or against you by your Useful God (用神); clashes and combinations change the strength. The weights (0.5, 1, 1) and the 7-tier scale are this app's own.`,
+        `逐月以三柱判断：大运（十年）、流年、流月。各依您的用神论利与不利，冲合增减强弱。权重（0.5、1、1）与七级量表为本应用自定。`);
       traits = bt(`Tier distribution across this 36-month window: ${distEN}.`, `此36个月窗口内各评级分布：${distZH}。`);
       hl = [
         bt(`Most auspicious month: ${monthLabel(fc.best)} - ${fc.best.tier.en} (dominant factor: ${dominantEN(fc.best)}).`, `最吉利月份：${monthLabel(fc.best)} —— ${fc.best.tier.zh}（主导因素：${dominantZH(fc.best)}）。`),
@@ -6980,7 +6980,7 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       pos = [bt(`${monthLabel(fc.best)} stacks a genuinely supportive Da Yun-Liu Nian-Liu Yue chain - ${dominantEN(fc.best)} is the strongest single contributor.`, `${monthLabel(fc.best)}的大运-流年-流月链条层层助力——${dominantZH(fc.best)}为最主要的助力来源。`)];
       neg = [bt(`${monthLabel(fc.worst)}'s chain compounds pressure rather than support - ${dominantEN(fc.worst)} is the dominant strain that month.`, `${monthLabel(fc.worst)}的链条累积压力而非助力——本月主要压力来自${dominantZH(fc.worst)}。`)];
       cau = [
-        bt('This is a simplified elemental heuristic (not a full "Useful God" analysis) - treat a 1-tier difference between neighbouring months as noise, not a meaningful signal.', '此为简化的五行推算（并非完整「用神」分析）——相邻月份间一级的评级差异应视为误差范围，而非具有实际意义的信号。'),
+        bt('The Useful God here is judged by the basic support-and-suppress method only, so treat a 1-tier difference between neighbouring months as noise.', '此处用神仅以扶抑法判断——相邻月份间一级的评级差异应视为误差范围。'),
         bt('This window is always "now through +3 years", not fixed calendar dates - recompute whenever you revisit this reading in a later month.', '此窗口恒为「现在起至未来三年」，并非固定日期——日后重新查看此解读时应重新计算。')
       ];
   } else if (type === 'dayun_annual_deep' && extraData && extraData.yearData) {
@@ -6994,8 +6994,8 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       const good = yd.months.filter(m => m.score >= 1.5).length, caution = yd.months.filter(m => m.score < -1.5).length;
       chars = bt(`${yd.year} (${d.pillar}): ${yd.tier.en} overall - ${good} of 12 months favourable or better, ${caution} cautionary or worse. The year's stem is ${yd.god.en} to your Day Master.`,
         `${yd.year}年（${d.pillar}）：整体评级${yd.tier.zh}——12个月中${good}个吉月以上、${caution}个慎月以下。流年天干相对您的日主为「${yd.god.cn}」。`);
-      exp = bt(`Built from your own BaZi chart, not a generic yearly template: the Liu Nian (flowing year) pillar's Ten God relative to your Day Master and its hidden stems, whether its element is favourable per your Useful God (用神) verdict, the Da Yun pillar governing the year, and whether the year's branch clashes or combines (Six Clash 六冲 / Six Harmony 六合) with each of your four natal branches and the Da Yun branch. The overall tier is the average of all 12 calendar months of the year, each scored by the same Day Master - Da Yun - Liu Nian - Liu Yue cascade as the 36-month forecast in this section, so the two can never disagree.`,
-        `依据您本人的八字命盘，而非通用的年度模板：流年柱相对日主的十神及其藏干、其五行依您的用神判断是否有利、当年当令的大运柱，以及流年地支与您本命四支及大运地支是否相冲（六冲）或相合（六合）。整体评级取该年12个公历月份的平均，各月以与本节36个月表格相同的「日主—大运—流年—流月」连锁方式评分，因此两者不会互相矛盾。`);
+      exp = bt(`Built from your own BaZi chart, not a generic yearly template: the Liu Nian (flowing year) pillar's Ten God relative to your Day Master and its hidden stems, whether its element is favourable per your Useful God (用神) verdict, the Da Yun pillar governing the year, and whether the year's branch clashes or combines (Six Clash 六冲 / Six Harmony 六合) with each of your four natal branches and the Da Yun branch. The overall tier is the average of the 12 calendar months, scored as in the 36-month table in this section; where that average would point against the year stem's own Useful God verdict, the year reads Neutral.`,
+        `依据您本人的八字命盘，而非通用的年度模板：流年柱相对日主的十神及其藏干、其五行依您的用神判断是否有利、当年当令的大运柱，以及流年地支与您本命四支及大运地支是否相冲（六冲）或相合（六合）。整体评级取该年12个公历月份（评分方式同本节36个月表格）的平均；若平均值与流年天干的用神判断相反，则该年记为平和。`);
       const L = (en, zh, text) => `<strong>${bt(en, zh)}:</strong> ${text}`;
       traits = [
         L('Year theme', '年度主题', d.theme),
@@ -7108,7 +7108,7 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
         [`周期五行：${dyElemZH}（与日主关系：${relLabelZH}）。`, `实际公历年份：${extraData.calendarYearStart}至${extraData.calendarYearStart+9}年。`, `干支：${dyStemCN}${dyBranchCN}。`]);
       // The table's rating also weighs the cycle's branch and any Six Clash/Harmony, so it can differ from what
       // the stem element alone suggests. Say so, and never call a cycle rated Bad "supportive".
-      const cycleRating = rateDaYunCycle(extraData.dyStemIdx, extraData.dyBranchIdx, p.bazi.dayStemIdx, p.bazi.dayBranchIdx);
+      const cycleRating = rateDaYunCycle(extraData.dyStemIdx, extraData.dyBranchIdx, p.bazi.dayBranchIdx, p.favElems);
       const ratedBad = cycleRating.tierEN.includes('Bad'), ratedGood = cycleRating.tierEN.includes('Good');
       const leansSupport = rel === 'same' || rel === 'generates';
       hl.push(bt(`Overall table rating: ${cycleRating.tierEN}. It weighs the cycle's branch and any Six Clash or Harmony as well as the stem element described above.`, `评级表整体评级：${cycleRating.tierZH}。除上述天干五行外，亦计入地支五行与六冲、六合。`));
@@ -7472,11 +7472,11 @@ function describeDaYunAnnualYear(p, yd) {
   const bodySys = WUXING_BODY_SYSTEMS[computeElementIdxFromStemIdx(p.bazi.dayStemIdx)];
   const healthFull = tr(F.health) + ' ' + bt(`Traditionally, your own ${bodySys.elemEN} element corresponds to ${bodySys.en} - the system to keep an eye on. (Traditional symbolic framework for reflection only, never medical advice.)`, `依传统，您自身的${bodySys.elemZH}对应${bodySys.zh}——是值得留意的系统。（此为传统象征性框架，仅供反思，绝非医疗建议。）`);
 
-  const stageEN = { dm_dayun: 'Day Master vs Da Yun', dayun_liunian: 'Da Yun vs Liu Nian', liunian_liuyue: 'Liu Nian vs Liu Yue' };
-  const stageZH = { dm_dayun: '日主与大运', dayun_liunian: '大运与流年', liunian_liuyue: '流年与流月' };
+  const stageEN = { dayun: 'the Da Yun pillar', liunian: "the year's Liu Nian", liuyue: "the month's Liu Yue" };
+  const stageZH = { dayun: '大运', liunian: '流年', liuyue: '流月' };
   const monthLine = (m) => {
     const lyPillar = `${stemCN[m.liuYueStemIdx]}${branchCN[m.liuYueBranchIdx]}`;
-    const rel = WUXING_REL_LABEL[m.dominant.stemRel];
+    const rel = describeMonthFactor(m.dominant);
     const dayRel = m.dayBranchRelation === 'clash' ? bt(' The month branch also clashes your Day Branch.', ' 当月地支亦冲您的日支。')
       : m.dayBranchRelation === 'harmony' ? bt(' The month branch also combines with your Day Branch.', ' 当月地支亦与您的日支相合。') : '';
     return bt(`${m.year}-${String(m.month).padStart(2, '0')} (Liu Yue ${lyPillar}, ${m.liuYueGod.en}): ${m.tier.en} - strongest factor ${stageEN[m.dominant.key]}, which ${rel.en}.${dayRel}`,
@@ -7960,7 +7960,7 @@ const ZERI_AZURE_DRAGON_START = [8,10,0,2,4,6,8,10,0,2,4,6]; // by month (or day
 function zeriPathGod(branchIdx, fromBranchIdx) { return ZERI_PATH_GODS[mod(branchIdx - ZERI_AZURE_DRAGON_START[fromBranchIdx], 12)]; }
 function zeriPairs(list) { return list.map(([en, zh]) => bt(en, zh)); }
 function zeriDayInfo(dateObj) {
-  const bz = getBaZiPillars(dateObj.getFullYear(), dateObj.getMonth() + 1, dateObj.getDate(), 12, 0, 120, 8);
+  const bz = getBaZiPillars(dateObj.getFullYear(), dateObj.getMonth() + 1, dateObj.getDate(), 23, 30, 120, 8); // almanacs give the whole Jie day to the new month
   const dayBranchIdx = bz.dayBranchIdx;
   return { dayBranchIdx, monthBranchIdx: bz.monthBranchIdx, officer: ZERI_OFFICERS[mod(dayBranchIdx - bz.monthBranchIdx, 12)], god: zeriPathGod(dayBranchIdx, bz.monthBranchIdx) };
 }
@@ -9048,7 +9048,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
       </table>
       ${renderRatingLegend(DAYUN_TIER_LABELS)}
     </div>
-    <div class="calc-box" style="font-size:10px;margin-top:8px">${bt('This rating is a simplified heuristic based on each cycle\'s elemental relationship to your Day Master and Six Clash/Harmony against your natal Day Branch - not a full "Useful God" (用神) analysis, which requires determining your chart\'s overall strength. Treat this as a general orientation, not a precise forecast.', '此评级为简化推算，依据每个大运与您日主的五行关系及与本命日支的六冲/六合而定——并非完整的「用神」分析（需先判断命局强弱）。请将此视为大方向参考，而非精确预测。')}</div>
+    <div class="calc-box" style="font-size:10px;margin-top:8px">${bt('The rating follows your Useful God (用神): the cycle\'s stem and branch elements count for or against, and a Six Clash or Harmony with your day branch changes the strength but not the direction. The points are this app\'s own; treat it as general orientation.', '评级依您的用神判断：大运干支五行有利则加分、不利则减分；与日支的六冲、六合只增减强弱，不改变方向。分值为本应用自定，仅供大方向参考。')}</div>
   `;
   let daYunBreakdown = `<div style="margin-top:15px">`;
   p.daYunPillars.forEach(dy => {
@@ -9065,8 +9065,8 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
   // for the genuine cascading Day-Master/Da-Yun/Liu-Nian/Liu-Yue Wu Xing computation behind this table.
   const dayun3yr = compute3YearDaYunMonthly(p);
   const monthlyTierZhByEn = {}; MONTHLY_TIER_LABELS.forEach(t => monthlyTierZhByEn[t.en] = t.zh);
-  const dayunStageNameEN = { dm_dayun: 'Day Master vs Da Yun', dayun_liunian: 'Da Yun vs Liu Nian', liunian_liuyue: 'Liu Nian vs Liu Yue' };
-  const dayunStageNameZH = { dm_dayun: '日主与大运', dayun_liunian: '大运与流年', liunian_liuyue: '流年与流月' };
+  const dayunStageNameEN = { dayun: 'Da Yun', liunian: 'Liu Nian', liuyue: 'Liu Yue' };
+  const dayunStageNameZH = { dayun: '大运', liunian: '流年', liuyue: '流月' };
   const dayun3yrRows = dayun3yr.months.map(m => {
     const isBest = m === dayun3yr.best, isWorst = m === dayun3yr.worst;
     // ENHANCEMENT (reported: the reason was generic): now also names the actual Liu Yue pillar, its Ten
@@ -9075,17 +9075,17 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
     // reading is in the Da Yun Annual Deep Reading cards above this table.
     const monthGod = getTenGod(p.bazi.dayStemIdx, m.liuYueStemIdx);
     const monthDayRel = SIX_CLASH[m.liuYueBranchIdx] === p.bazi.dayBranchIdx ? 'clash' : (SIX_HARMONY[m.liuYueBranchIdx] === p.bazi.dayBranchIdx ? 'harmony' : null);
-    const reasonEN = `${dayunStageNameEN[m.dominant.key]}: ${WUXING_REL_LABEL[m.dominant.stemRel].en}. Liu Yue ${stemCN[m.liuYueStemIdx]}${branchCN[m.liuYueBranchIdx]} = ${monthGod.en}${monthDayRel === 'clash' ? '; clashes your Day Branch' : monthDayRel === 'harmony' ? '; combines with your Day Branch' : ''}.`;
-    const reasonZH = `${dayunStageNameZH[m.dominant.key]}：${WUXING_REL_LABEL[m.dominant.stemRel].zh}。流月${stemCN[m.liuYueStemIdx]}${branchCN[m.liuYueBranchIdx]}＝${monthGod.cn}${monthDayRel === 'clash' ? '；冲您的日支' : monthDayRel === 'harmony' ? '；与您的日支相合' : ''}。`;
+    const reasonEN = `${dayunStageNameEN[m.dominant.key]}: ${describeMonthFactor(m.dominant).en}. Liu Yue ${stemCN[m.liuYueStemIdx]}${branchCN[m.liuYueBranchIdx]} = ${monthGod.en}${monthDayRel === 'clash' ? '; clashes your Day Branch' : monthDayRel === 'harmony' ? '; combines with your Day Branch' : ''}.`;
+    const reasonZH = `${dayunStageNameZH[m.dominant.key]}：${describeMonthFactor(m.dominant).zh}。流月${stemCN[m.liuYueStemIdx]}${branchCN[m.liuYueBranchIdx]}＝${monthGod.cn}${monthDayRel === 'clash' ? '；冲您的日支' : monthDayRel === 'harmony' ? '；与您的日支相合' : ''}。`;
     // Tooltip: the full cascade behind this month - the three pillars with their Ten Gods, and each stage's own
     // score, so the one-line Reason above can be traced to the exact numbers (same scoreDaYunMonth the table uses).
-    const sc = scoreDaYunMonth(p.bazi.dayStemIdx, p.bazi.dayBranchIdx, m.dayunStemIdx, m.dayunBranchIdx, m.liuNianStemIdx, m.liuNianBranchIdx, m.liuYueStemIdx, m.liuYueBranchIdx);
+    const sc = scoreDaYunMonth(p.favElems, p.bazi.dayBranchIdx, m.dayunStemIdx, m.dayunBranchIdx, m.liuNianStemIdx, m.liuNianBranchIdx, m.liuYueStemIdx, m.liuYueBranchIdx);
     const fmt = (n) => (n > 0 ? '+' : '') + n;
     const dyG = getTenGod(p.bazi.dayStemIdx, m.dayunStemIdx), lnG = getTenGod(p.bazi.dayStemIdx, m.liuNianStemIdx);
     const monthTip = [
       bt(`${m.year}-${String(m.month).padStart(2,'0')}: ${m.tier.en}`, `${m.year}-${String(m.month).padStart(2,'0')}：${m.tier.zh}`),
       bt(`Da Yun ${stemCN[m.dayunStemIdx]}${branchCN[m.dayunBranchIdx]} (${dyG.en}) · Liu Nian ${stemCN[m.liuNianStemIdx]}${branchCN[m.liuNianBranchIdx]} (${lnG.en}) · Liu Yue ${stemCN[m.liuYueStemIdx]}${branchCN[m.liuYueBranchIdx]} (${monthGod.en})`, `大运${stemCN[m.dayunStemIdx]}${branchCN[m.dayunBranchIdx]}（${dyG.cn}）· 流年${stemCN[m.liuNianStemIdx]}${branchCN[m.liuNianBranchIdx]}（${lnG.cn}）· 流月${stemCN[m.liuYueStemIdx]}${branchCN[m.liuYueBranchIdx]}（${monthGod.cn}）`),
-      bt(`Stage scores: Day Master vs Da Yun ${fmt(sc.s1)} (x1.0) · Da Yun vs Liu Nian ${fmt(sc.s2)} (x0.6) · Liu Nian vs Liu Yue ${fmt(sc.s3)} (x0.4)`, `分段评分：日主与大运 ${fmt(sc.s1)}（×1.0）· 大运与流年 ${fmt(sc.s2)}（×0.6）· 流年与流月 ${fmt(sc.s3)}（×0.4）`),
+      bt(`Scores: Da Yun ${fmt(sc.s1)} (x0.5) · Liu Nian ${fmt(sc.s2)} (x1.0) · Liu Yue ${fmt(sc.s3)} (x1.0)`, `分段评分：大运 ${fmt(sc.s1)}（×0.5）· 流年 ${fmt(sc.s2)}（×1.0）· 流月 ${fmt(sc.s3)}（×1.0）`),
       bt(`Weighted total ${sc.total.toFixed(1)} → ${m.tier.en}`, `加权总分 ${sc.total.toFixed(1)} → ${m.tier.zh}`)
     ].join('\n');
     return `<tr${tipAttr(monthTip)} style="${isBest ? 'background:#e8f5e9' : isWorst ? 'background:#fdeaea' : ''}">
@@ -9100,7 +9100,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
   const artDaYun3YearMonthly = `
     <article class="reading">
       <span class="pill">${trPill('3-Year Monthly Da Yun Forecast')}</span>
-      <div class="calc-box" style="font-size:11px">${bt('Every one of the next 36 months, scored by cascading your Day Master through its currently-governing Da Yun pillar, that year\'s Liu Nian, and that month\'s Liu Yue.', '未来36个月逐一评分，依序连锁计算您的日主、当期大运、当年流年及当月流月。')}</div>
+      <div class="calc-box" style="font-size:11px">${bt('Each of the next 36 months, scored by how the Da Yun pillar, that year\'s Liu Nian and that month\'s Liu Yue stand to your Useful God (用神).', '未来36个月逐一评分：依当期大运、当年流年及当月流月与您用神的关系。')}</div>
       <div style="overflow-x:auto;margin-top:8px">
         <table style="width:100%;border-collapse:collapse">
           <tr style="background:#f4f4f4">
