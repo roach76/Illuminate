@@ -1,6 +1,26 @@
 # Illuminate — Update Notes & Instructions
 
-_Last updated: 30 December 2026 (calculation corrections and replacement of unsourced methods).
+_Last updated: 30 December 2026 (number scoring, three lucky numbers, Tai Yi from a classical source, remaining fixes).
+**Requested:** three lucky numbers for each profile; fix the second check's list; number checks to read sequence, number
+elements and the profile without easily scoring 99; top three vehicle and mobile suggestions; a reliable Tai Yi source;
+highlight profiles with no birth latitude (deleting them was asked for, then withdrawn - no profile is removed).
+**Tai Yi:** rebuilt on 《太乙金鏡式經》 (唐 王希明, 四庫全書 text, zh.wikisource). The yearly cast is always 陽局; Tai Yi moves
+forward only (the old backward "Yin Dun" half was wrong); Host Eye runs the 18-step round from 武德; counts stop before
+Tai Yi's palace; 三才 and the 掩擊囚格對迫關 conditions come from the same book; Three Foundations count from 戌; spirit
+names corrected. The Day-Master "macro theme" proxy is gone; the one-word rating of the conditions is the app's own.
+Checked against the book's 72-bureau table (host count differs only where the print breaks its own rule, bureaus 39, 50).
+**Number scoring:** 40 + 59 x (digit sequence 35%, He Tu digit elements against useful elements 35%, 81 number 15%,
+Life Path and Ba Zhai group 15%). Weights are the app's own. In a 2,000-number sample none scored 99; optimised
+suggestions reach about 98. Lucky numbers are the three best 4-digit numbers per profile and per combination.
+Suggestions are the three best mobile or vehicle numbers, built only from favourable digits and pairs.
+**Fixed:** Zi Wei uses the lunar year; TOTO Group 4 is 3%; "Avoid numbers", solar/lunar, sign-date, grammar and Chinese
+date-tier wording; a record with no birth latitude no longer gets Singapore's (the birth city or country's is used); the
+home page names records that lack one; 4D/TOTO picks no longer use arithmetic on the life number or hexagram (useful and
+draw-day elements, then past frequency; the screen says draws are random; saved picks are unchanged); the mobile
+"Auto" prefix button, which failed with an error, works.
+**Verified:** full regression suite.
+
+_Earlier update, 30 December 2026 (calculation corrections and replacement of unsourced methods).
 **Requested:** after a full check of the engines, "fix all, for 10-12, calculate it properly instead"; then predicted life
 expectancy from the chart, by Hyleg/Alcocoden.
 **Fixed:** (1) the Ascendant was 180 degrees out, so houses were too; (2) Zi Wei life and body palaces were one place out;

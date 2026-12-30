@@ -11,273 +11,93 @@ function parseToDigits(inputStr) {
     return digits;
 }
 
+const ELEMENT_EN = ['Wood', 'Fire', 'Earth', 'Metal', 'Water'], ELEMENT_ZH = ['木', '火', '土', '金', '水'];
+
+// The element side of a number check: each digit's He Tu element against the useful-god elements of the person
+// (and of the partner when the number is shared).
 function analyzeNumbersDynamic(digitsStr, p, partnerP, isZh) {
-   const dmElemZH = ['木','木','火','火','土','土','金','金','水','水']; const dmElemStr = ['Wood','Wood','Fire','Fire','Earth','Earth','Metal','Metal','Water','Water'];
-   const numToElem = {1:'Water',6:'Water', 2:'Fire',7:'Fire', 3:'Wood',8:'Wood', 4:'Metal',9:'Metal', 5:'Earth',0:'Earth'};
-   const numToElemZH = {1:'水',6:'水', 2:'火',7:'火', 3:'木',8:'木', 4:'金',9:'金', 5:'土',0:'土'};
-
-   // BUG 3 FIX: was reading p.dayStemIdx (always undefined - the real path is p.bazi.dayStemIdx),
-   // which silently broke the elemental filtering for vehicle/mobile number generation and scoring
-   // (via JS "undefined" propagating through, and mod()'s NaN-safety net masking it by always
-   // returning 0 - producing "0000" every time instead of a real elementally-supportive candidate).
-   const e1 = dmElemStr[p.bazi.dayStemIdx]; const e2 = partnerP ? dmElemStr[partnerP.bazi.dayStemIdx] : null;
-   let counts = {Water:0, Fire:0, Wood:0, Metal:0, Earth:0};
-   for (let d of digitsStr) counts[numToElem[d]]++;
-   const generates = { 'Water':'Wood', 'Wood':'Fire', 'Fire':'Earth', 'Earth':'Metal', 'Metal':'Water' };
-   const clashes = { 'Water':'Fire', 'Fire':'Metal', 'Metal':'Wood', 'Wood':'Earth', 'Earth':'Water' };
-   
-   let clashCount = 0; let supportCount = 0; let clashElems = new Set(); let supportElems = new Set();
-   Object.keys(counts).forEach(elem => {
-     if(counts[elem] > 0) {
-       if (clashes[elem] === e1 || clashes[e1] === elem) { clashCount += counts[elem]; clashElems.add(elem); }
-       if (generates[elem] === e1 || elem === e1) { supportCount += counts[elem]; supportElems.add(elem); }
-       if (e2) {
-         if (clashes[elem] === e2 || clashes[e2] === elem) { clashCount += counts[elem]; clashElems.add(elem); }
-         if (generates[elem] === e2 || elem === e2) { supportCount += counts[elem]; supportElems.add(elem); }
-       }
-     }
-   });
-
-   let scoreMod = (supportCount * 5) - (clashCount * 4);
-   let text = isZh 
-     ? `<strong>五行成分:</strong> 本命[${dmElemZH[p.bazi.dayStemIdx]}]${e2 ? `，伴侣[${dmElemZH[partnerP.bazi.dayStemIdx]}]` : ''}。组合包含 ${digitsStr.split('').map(d=>d+`(${numToElemZH[d]})`).join(', ')}。`
-     : `<strong>Elements:</strong> You [${e1}]${e2 ? `, Partner [${e2}]` : ''}. Contains ${digitsStr.split('').map(d=>d+`(${numToElem[d]})`).join(', ')}.`;
-
-   const maxElem = Object.keys(counts).reduce((a, b) => counts[a] > counts[b] ? a : b) || 'Earth';
-   const maxElemZH = maxElem === 'Water'?'水':maxElem === 'Wood'?'木':maxElem === 'Fire'?'火':maxElem === 'Earth'?'土':'金';
-   const netBalance = supportCount - clashCount;
-   const dominant = netBalance > 0 ? 'supportive' : netBalance < 0 ? 'draining' : 'neutral';
-
-   // BUG FIX: hl (beyond item 1), pos, neg, cau were static boilerplate regardless of the actual
-   // digits entered - the score changed but the "Deep Analysis" text never did. All four arrays now
-   // reflect the real support/clash counts and which specific elements are driving them.
-   let hl = [
-       isZh ? `检测到强烈的 [${maxElemZH}] 元素共振 (出现 ${counts[maxElem]} 次)。` : `Strong resonance with [${maxElem}] element (appears ${counts[maxElem]}x).`,
-       isZh ? `${supportCount} 位生扶本命日主，${clashCount} 位形成冲克。` : `${supportCount} digit(s) support your Day Master vs ${clashCount} clashing digit(s).`,
-       isZh ? `整体五行倾向：${dominant === 'supportive' ? '助力' : dominant === 'draining' ? '耗损' : '中性'}。` : `Overall elemental tilt: ${dominant} (net ${netBalance >= 0 ? '+' : ''}${netBalance}).`
-   ];
-   
-   let pos = supportCount > 0
-     ? [
-       isZh ? `${[...supportElems].join('、')} 元素直接生扶日主，提供长效助力。` : `The ${[...supportElems].join('/')} digits directly support your Day Master, providing sustained help.`,
-       isZh ? `${supportCount} 组生扶数字有助稳定日常能量。` : `${supportCount} supportive digit(s) build steady, positive momentum through daily use.`,
-       isZh ? '有助催旺贵人运与隐藏资源。' : 'Helps activate benefactor luck and hidden resources.'
-     ]
-     : [
-       isZh ? '虽无直接生扶数字，但也未形成强烈冲克。' : 'No directly-supportive digits, but also no severe clash - a neutral baseline.',
-       isZh ? '可作为中性号码长期使用。' : 'Workable as a neutral, low-risk number for daily use.',
-       isZh ? '搭配幸运颜色可进一步增强效果。' : 'Pairing with your lucky colors can help reinforce this number\'s effect.'
-     ];
-
-   let neg = clashCount > 0
-     ? [
-       isZh ? `${[...clashElems].join('、')} 元素与日主形成冲克，可能带来能量耗损。` : `The ${[...clashElems].join('/')} digits clash with your Day Master, which may drain energy over time.`,
-       isZh ? `${clashCount} 组冲克数字需要留意使用场合。` : `${clashCount} clashing digit(s) mean this number may amplify stress in high-pressure situations.`,
-       isZh ? '长期高频使用可能放大冲克影响。' : 'Frequent, high-stakes use could amplify the clash over time.'
-     ]
-     : [
-       isZh ? '数字构成独立闭环，不干扰本命核心。' : 'No clashing digits detected - the number does not work against your Day Master.',
-       isZh ? '能量内敛，适合低调行事。' : 'Energy is reserved, suitable for low-profile, steady use.',
-       isZh ? '不易被外界负面磁场冲刷。' : 'Resistant to external negative magnetic interference.'
-     ];
-
-   let cau = [
-       clashCount > supportCount
-         ? (isZh ? '冲克数字多于生扶，建议搭配化解物品或考虑更换。' : 'Clashing digits outweigh supportive ones - consider a remedy item or a different number if this is for a major purchase.')
-         : (isZh ? '保持平和心态，切勿因好运而盲目冒进。' : 'Maintain grounded execution; do not blindly over-leverage even a supportive number.'),
-       isZh ? '注意观察使用此号码后的前三个月能量变化。' : 'Observe energetic shifts within the first 3 months of usage.',
-       isZh ? '若感觉受阻，可搭配幸运色衣物进行化解。' : 'If feeling blocked, deploy lucky colors as a physical remedy.'
-   ];
-
-   return { text, hl, pos, neg, cau, scoreMod, supportCount, clashCount };
-}
-
-// Three further readings applied to every number check (mobile, vehicle, address), on top of the Five
-// Elements audit above. All use tables the app already relies on; the point sizes are this app's weighting.
-//  - Digit order: the Eight Mansions star of each neighbouring pair (digitPairStars), averaged, up to
-//    +/-12. This is the only part that depends on sequence together with the 81 number.
-//  - 81 number (数理): the last four digits, reduced by 80 as gridFortune does, +/-4.
-//  - Life Path: the digit total reduced to one digit, against the person's favourable / avoid numbers, +/-4
-//    (averaged when a number is shared with a partner).
-function readNumberMetaphysics(digits, p, partnerP, isZh) {
-   const pairs = digitPairStars(digits);
-   const pairMod = pairs.length ? Math.round(pairs.reduce((t, s) => t + STAR_POINTS[s.star], 0) / pairs.length * 3) : 0;
-   const last4 = Number(digits.slice(-4));
-   const grid = gridFortune(last4 % 80 || 80);
-   const gridMod = grid.verdict === '吉' ? 4 : grid.verdict === '凶' ? -4 : 0;
-   const root = reduceNumFull([...digits].reduce((t, d) => t + Number(d), 0));
+   const names = isZh ? ELEMENT_ZH : ELEMENT_EN, join = (list) => list.map((e) => names[e]).join(isZh ? '、' : '/');
+   const elems = [...digitsStr].map((d) => HETU_DIGIT_ELEMENT[Number(d)]);
    const people = [p, partnerP].filter(Boolean);
-   const lifeMod = Math.round(people.reduce((t, x) => t + (x.numCompat.includes(root) ? 4 : x.numAvoid.includes(root) ? -4 : 0), 0) / people.length);
-   const signed = n => (n > 0 ? '+' : '') + n;
-   const pairText = pairs.map(s => `${s.pair} ${isZh ? BAZHAI_STAR_INFO[s.star].zh : s.star}`).join(' · ') || (isZh ? '无可读数字对' : 'no readable pair');
-   const lines = isZh
-     ? [`数字顺序（八星）：${pairText}（${signed(pairMod)}）。`, `81数理：尾四位得 ${grid.number}「${grid.theme}」${grid.verdict}（${signed(gridMod)}）。`, `生命数字：总和化为 ${root}（${signed(lifeMod)}）。`]
-     : [`Digit order (Eight Mansions pairs): ${pairText} (${signed(pairMod)}).`, `81-number table: the last four digits give ${grid.number}, ${grid.theme} ${grid.verdict} (${signed(gridMod)}).`, `Life Path fit: the digits total ${root} (${signed(lifeMod)}).`];
-   return { total: pairMod + gridMod + lifeMod, pairs, lines };
+   const supportCount = elems.reduce((t, e) => t + people.filter((x) => x.favElems.includes(e)).length, 0);
+   const clashCount = elems.reduce((t, e) => t + people.filter((x) => x.unfavElems.includes(e)).length, 0);
+   const supportElems = [...new Set(elems.filter((e) => people.some((x) => x.favElems.includes(e))))];
+   const clashElems = [...new Set(elems.filter((e) => people.some((x) => x.unfavElems.includes(e))))];
+   const counts = [0, 1, 2, 3, 4].map((e) => elems.filter((x) => x === e).length);
+   const top = counts.indexOf(Math.max(...counts));
+   const net = supportCount - clashCount;
+   const text = isZh
+     ? `<strong>数字五行:</strong> ${[...digitsStr].map((d, i) => `${d}(${ELEMENT_ZH[elems[i]]})`).join(', ')}。本人喜用：${join(p.favElems)}${partnerP ? `；伴侣喜用：${join(partnerP.favElems)}` : ''}。`
+     : `<strong>Number elements:</strong> ${[...digitsStr].map((d, i) => `${d}(${ELEMENT_EN[elems[i]]})`).join(', ')}. Your useful elements: ${join(p.favElems)}${partnerP ? `; partner's: ${join(partnerP.favElems)}` : ''}.`;
+   const hl = [
+       isZh ? `以[${names[top]}]为主（${counts[top]}位）。` : `Mostly ${names[top]} (${counts[top]} digit(s)).`,
+       isZh ? `喜用五行${supportCount}次，忌神五行${clashCount}次。` : `${supportCount} favourable element hit(s), ${clashCount} unfavourable.`
+   ];
+   const pos = supportCount
+     ? [isZh ? `${join(supportElems)}属喜用五行。` : `The ${join(supportElems)} digits carry your useful elements.`]
+     : [isZh ? '没有喜用五行的数字。' : 'No digit carries a useful element.'];
+   const neg = clashCount
+     ? [isZh ? `${join(clashElems)}属忌神五行。` : `The ${join(clashElems)} digits carry unfavourable elements.`]
+     : [isZh ? '没有忌神五行的数字。' : 'No digit carries an unfavourable element.'];
+   const cau = [net < 0
+       ? (isZh ? '忌神数字多于喜用，重要号码宜另选。' : 'Unfavourable elements outweigh favourable ones - for an important number, choose another.')
+       : (isZh ? '号码只是辅助，切勿据此冒进。' : 'A number is only a minor influence; do not rely on it for decisions.')];
+   return { text, hl, pos, neg, cau, supportCount, clashCount };
 }
 
-// Applied after the base score has been limited to 40-99, so that a poor digit order still shows on a
-// number whose elements alone would have reached the ceiling.
-function finishNumberAudit(base, digits, p, partnerP, explanation, elemCheck) {
+// The score and the lines that explain it (scoring is in engine-metaphysics.js, scoreNumber).
+function readNumberMetaphysics(digits, p, partnerP, isZh) {
+   const r = scoreNumber(digits, [p, partnerP].filter(Boolean).map(numberFactor));
+   const pct = (x) => Math.round(x * 100) + '%';
+   const pairText = r.pairs.map(s => `${s.pair} ${isZh ? BAZHAI_STAR_INFO[s.star].zh : s.star}`).join(' · ') || (isZh ? '无可读数字对' : 'no readable pair');
+   const lines = isZh
+     ? [`数字顺序（八星，占35）：${pairText}，得${pct(r.sequence)}。`, `数字五行对喜用神（占35）：得${pct(r.elements)}。`, `81数理（占15）：尾四位得 ${r.fortune.number}「${r.fortune.theme}」${r.fortune.verdict}。`, `个人（占15）：总和化为生命数字${r.root}，八宅命组数字占${pct(r.kua)}，得${pct(r.person)}。`, '总分＝40＋59×加权得分；比重为本应用自定。']
+     : [`Sequence (Eight Mansions pairs, weight 35): ${pairText} - ${pct(r.sequence)}.`, `Number elements against your useful elements (weight 35): ${pct(r.elements)}.`, `81-number table (weight 15): the last four digits give ${r.fortune.number}, ${r.fortune.theme} ${r.fortune.verdict}.`, `You (weight 15): the digits total ${r.root} (Life Path fit) and ${pct(r.kua)} are in your Ba Zhai group - ${pct(r.person)}.`, 'Score = 40 + 59 x the weighted result; the weights are this app\'s own.'];
+   return { score: r.score, pairs: r.pairs, lines };
+}
+
+function finishNumberAudit(digits, p, partnerP, explanation, elemCheck) {
    const reading = readNumberMetaphysics(digits, p, partnerP, lang === 'zh');
    return {
-       score: Math.min(99, Math.max(40, Math.min(99, Math.max(40, base)) + reading.total)),
+       score: reading.score,
        explanation: `${explanation}<br>${reading.lines.join('<br>')}`,
        hl: [...elemCheck.hl, ...reading.lines], pos: elemCheck.pos, neg: elemCheck.neg, cau: elemCheck.cau
    };
 }
 
-// One starting point for mobile, vehicle and address checks, so the same digits score the same everywhere. What moves
-// it is the Five Element support and clash count here and the three readings in readNumberMetaphysics; the point
-// sizes are this app's weighting.
-const NUMBER_BASE_SCORE = 80;
-
+// Mobile, vehicle and address checks share one scoring, so the same digits score the same everywhere.
+function auditNumber(inputVal, p, partnerP, label) {
+   const digits = parseToDigits(inputVal); if (!digits.length) return { score: 50, explanation: '' };
+   const sum = [...digits].map(Number).reduce((a, b) => a + b, 0); const elemCheck = analyzeNumbersDynamic(digits, p, partnerP, lang === 'zh');
+   return finishNumberAudit(digits, p, partnerP, `${label(sum)}<br>${elemCheck.text}`, elemCheck);
+}
 function auditVehicleScore(inputVal, p, partnerP) {
-   const digits = parseToDigits(inputVal); if (!digits.length) return { score: 50, explanation: '' };
-   const sum = [...digits].map(Number).reduce((a, b) => a + b, 0); const elemCheck = analyzeNumbersDynamic(digits, p, partnerP, lang === 'zh');
-   return finishNumberAudit(NUMBER_BASE_SCORE + elemCheck.scoreMod, digits, p, partnerP,
-       lang === 'zh' ? `字符转化总和: ${sum}。<br>${elemCheck.text}` : `Parsed Sum: ${sum}.<br>${elemCheck.text}`, elemCheck);
+   return auditNumber(inputVal, p, partnerP, (sum) => (lang === 'zh' ? `字符转化总和: ${sum}。` : `Parsed Sum: ${sum}.`));
 }
-
 function auditMobileScore(inputVal, p, partnerP) {
-   const digits = parseToDigits(inputVal); if (!digits.length) return { score: 50, explanation: '' };
-   const sum = [...digits].map(Number).reduce((a, b) => a + b, 0); const elemCheck = analyzeNumbersDynamic(digits, p, partnerP, lang === 'zh');
-   return finishNumberAudit(NUMBER_BASE_SCORE + elemCheck.scoreMod, digits, p, partnerP,
-       lang === 'zh' ? `总和: ${sum}。<br>${elemCheck.text}` : `Sum: ${sum}.<br>${elemCheck.text}`, elemCheck);
+   return auditNumber(inputVal, p, partnerP, (sum) => (lang === 'zh' ? `总和: ${sum}。` : `Sum: ${sum}.`));
 }
-
-// ENHANCEMENT (this round): "Check Address Compatibility" - reuses the EXACT SAME verified digit/
-// elemental-audit engine already built and tested for Mobile Number and Vehicle Plate (parseToDigits +
-// analyzeNumbersDynamic), rather than attempting real geocoding (which this app deliberately does not
-// do - see renderHomeDetailsBlock's own honesty note). An address is turned into a digit string the
-// same way a plate or phone number is: letters fold down to single digits via the same A=1..Z=26
-// repeated-digit-sum rule, house/unit/postal numbers pass through as-is, and any other punctuation is
-// ignored - so "123 Orchard Road, Singapore" and "Blk 456 Ang Mo Kio Ave 3 #12-34" both yield a real,
-// deterministic digit string to cross-reference against the household's Day Master(s), exactly the way
-// a plate number already is. This gives a genuine, computed, non-fabricated compatibility score for
-// "the address to be checked" without ever claiming to know anything about the physical property
-// itself (facing direction / construction year remain their own, separate, real Flying Star inputs).
+// Addresses: the same digit reading (letters fold to digits as on a plate); it says nothing about the property itself,
+// which facing direction and Flying Star cover separately.
 function auditAddressScore(inputVal, p, partnerP) {
-   const digits = parseToDigits(inputVal); if (!digits.length) return { score: 50, explanation: '' };
-   const sum = [...digits].map(Number).reduce((a, b) => a + b, 0); const elemCheck = analyzeNumbersDynamic(digits, p, partnerP, lang === 'zh');
-   return finishNumberAudit(NUMBER_BASE_SCORE + elemCheck.scoreMod, digits, p, partnerP,
-       lang === 'zh' ? `地址转化数字总和: ${sum}。<br>${elemCheck.text}` : `Address-derived digit sum: ${sum}.<br>${elemCheck.text}`, elemCheck);
+   return auditNumber(inputVal, p, partnerP, (sum) => (lang === 'zh' ? `地址转化数字总和: ${sum}。` : `Address-derived digit sum: ${sum}.`));
 }
 
-// BUG 1/2 FIX: previously the generator FAKED a 95-99% score (overwriting whatever the real audit
-// returned) while the "Check" button used the real audit formula - so the same number could show two
-// different scores depending on which button produced it. The generator now builds candidates purely
-// from digits that are elementally supportive (same element as, or generating, the Day Master's
-// element - and the partner's, if shared) so the REAL audit score reliably clears 95%, and it reports
-// that real score directly instead of a fabricated one.
-const NUM_TO_ELEM = {1:'Water',6:'Water', 2:'Fire',7:'Fire', 3:'Wood',8:'Wood', 4:'Metal',9:'Metal', 5:'Earth',0:'Earth'};
-const ELEM_GENERATES = { 'Water':'Wood', 'Wood':'Fire', 'Fire':'Earth', 'Earth':'Metal', 'Metal':'Water' };
-const ELEM_CLASHES = { 'Water':'Fire', 'Fire':'Metal', 'Metal':'Wood', 'Wood':'Earth', 'Earth':'Water' };
-const DM_ELEM_STR = ['Wood','Wood','Fire','Fire','Earth','Earth','Metal','Metal','Water','Water'];
-
-function buildSafeDigitPool(p, partnerP) {
-   const e1 = DM_ELEM_STR[p.bazi.dayStemIdx]; const e2 = partnerP ? DM_ELEM_STR[partnerP.bazi.dayStemIdx] : null;
-   const isSafe = (elem) => {
-     const supportsE1 = elem === e1 || ELEM_GENERATES[elem] === e1;
-     const clashesE1 = ELEM_CLASHES[elem] === e1 || ELEM_CLASHES[e1] === elem;
-     if (clashesE1) return false;
-     if (e2) {
-       const clashesE2 = ELEM_CLASHES[elem] === e2 || ELEM_CLASHES[e2] === elem;
-       if (clashesE2) return false;
-     }
-     return supportsE1 || (e2 && (elem === e2 || ELEM_GENERATES[elem] === e2));
-   };
-   const pool = Object.keys(NUM_TO_ELEM).filter(d => isSafe(NUM_TO_ELEM[d]));
-   // Guaranteed non-empty: every element either supports, is neutral, or is filtered by clash - if the
-   // pool ever comes back empty (only possible in a same-element-clash edge case), fall back to all
-   // non-clashing digits so a candidate can still always be built.
-   if (pool.length) return pool;
-   return Object.keys(NUM_TO_ELEM).filter(d => !(ELEM_CLASHES[NUM_TO_ELEM[d]] === e1 || ELEM_CLASHES[e1] === NUM_TO_ELEM[d]));
+// The three highest-rated suggestions. `prefix` is '8', '9' or 'auto' (both are searched) and applies to 8-digit
+// mobiles only. Each suggestion carries the full result of the ordinary check, so the two always agree.
+function suggestNumbers(length, starts, p, partnerP, audit) {
+   const people = [p, partnerP].filter(Boolean).map(numberFactor);
+   return starts.flatMap((start) => topNumbers(people, length, start))
+     .sort((a, b) => b.score - a.score || a.permCount - b.permCount || (a.number < b.number ? -1 : 1))
+     .slice(0, 3)
+     .map((x) => Object.assign(audit(x.number, p, partnerP), { number: x.number, permCount: x.permCount }));
 }
-
-// ENHANCEMENT FIX: 4D-style "System Roll" permutation count for a 4-digit string (used to prioritise
-// vehicle plates / mobile last-4-digits that are cheaper/easier to bet as a 4D number: a number with
-// repeated digits has fewer unique permutations - 24 (all different) is the most expensive/least
-// preferred category, so we only fall back to it if nothing at 12-or-fewer clears the score bar).
-function countPermutations4(str) {
-  const counts = {};
-  for (const c of str) counts[c] = (counts[c] || 0) + 1;
-  let denom = 1;
-  const fact = n => { let r = 1; for (let i = 2; i <= n; i++) r *= i; return r; };
-  Object.values(counts).forEach(c => { denom *= fact(c); });
-  return fact(str.length) / denom;
+function suggestMobileNumbers(p, partnerP, mDigits, prefix) {
+   const starts = mDigits === 4 ? [''] : prefix === 'auto' || !prefix ? ['8', '9'] : [String(prefix)];
+   return suggestNumbers(mDigits === 4 ? 4 : 7, starts, p, partnerP, auditMobileScore);
 }
-
-// Numbers are built only from digit pairs that form a favourable star, so an unfavourable sequence is never
-// generated, let alone scored. Repeating a digit is Fu Wei (favourable), so a next digit always exists;
-// 5 and 0 are read across, so the pair is judged against the last digit that does have a trigram.
-// True when some OTHER digit in the pool forms a favourable star with d, so a number need not just repeat it.
-function hasStrongerPartner(d, pool) {
-   return d !== '5' && d !== '0' && pool.some(x => x !== d && x !== '5' && x !== '0' && STAR_POINTS[digitPairStars(d + x)[0].star] > 0);
-}
-
-// The "Auto" mobile prefix: 8 or 9, preferring one that leaves a real choice of next digit for this profile.
-function chooseMobilePrefix(p, partnerP) {
-   const pool = buildSafeDigitPool(p, partnerP);
-   const open = ['9', '8'].filter(d => pool.some(x => x !== d && hasStrongerPartner(x, pool) && x !== '5' && x !== '0' && STAR_POINTS[digitPairStars(d + x)[0].star] > 0));
-   return open.length ? open[Math.floor(Math.random() * open.length)] : '9';
-}
-
-function buildFavourableSequence(start, length, pool) {
-   const usable = d => d !== '5' && d !== '0';
-   let digits = start, last = [...start].reverse().find(usable);
-   while (digits.length < start.length + length) {
-     const favourable = pool.filter(d => !last || !usable(d) || STAR_POINTS[digitPairStars(last + d)[0].star] > 0);
-     // A repeated digit is Fu Wei, the weakest favourable star, so it is used only when nothing else fits.
-     const stronger = favourable.filter(d => d !== last && d !== digits[digits.length - 1]);
-     const openers = pool.filter(d => hasStrongerPartner(d, pool));
-     const next = !last ? (openers.length ? openers : pool) : (stronger.length ? stronger : [last]);
-     const d = next[Math.floor(Math.random() * next.length)];
-     digits += d;
-     if (usable(d)) last = d;
-   }
-   return digits;
-}
-
-// Cheap rejections before the full audit: an unlucky 81-number ending, or a digit total that falls in
-// the avoid numbers of anyone the number is for.
-function isUnsuitableNumber(digits, p, partnerP) {
-   const last4 = Number(digits.slice(-4));
-   if (gridFortune(last4 % 80 || 80).verdict === '凶') return true;
-   const root = reduceNumFull([...digits].reduce((t, d) => t + Number(d), 0));
-   return [p, partnerP].some(x => x && x.numAvoid.includes(root));
-}
-
-// Draws suitable candidates and returns the first that scores 95+ with 12 or fewer permutations, else the
-// highest real score found. If the rules leave nothing at all for a short number, the ending and total
-// rules are relaxed (the favourable sequence never is) and the audit score shows the cost.
-function pickGeneratedNumber(start, length, p, partnerP, audit) {
-   const pool = buildSafeDigitPool(p, partnerP);
-   const seen = new Set();
-   let best = null;
-   const consider = (cand, attempts) => {
-     const res = audit(cand, p, partnerP);
-     res.number = cand; res.attempts = attempts; res.permCount = countPermutations4(cand.slice(-4).padStart(4, cand[0]));
-     if (!best || res.score > best.score) best = res;
-     return res.score >= 95 && res.permCount <= 12;
-   };
-   for (let tries = 1; tries <= 300; tries++) {
-     const cand = buildFavourableSequence(start, length, pool);
-     if (seen.has(cand)) continue;
-     seen.add(cand);
-     if (isUnsuitableNumber(cand, p, partnerP)) continue;
-     if (consider(cand, tries)) return best;
-   }
-   if (!best) consider(buildFavourableSequence(start, length, pool), 301);
-   return best;
-}
-
-function generateUnanchoredMobile(p, partnerP, mDigits, prefix, offsetIndex = 0) {
-   return pickGeneratedNumber(mDigits === 4 ? '' : String(prefix), mDigits === 4 ? 4 : 7, p, partnerP, auditMobileScore);
-}
-
-function generateUnanchoredVehicle(p, partnerP, vDigits, offsetIndex = 0) {
-   return pickGeneratedNumber('', vDigits, p, partnerP, auditVehicleScore);
+function suggestVehicleNumbers(p, partnerP, vDigits) {
+   return suggestNumbers(vDigits, [''], p, partnerP, auditVehicleScore);
 }
 
 // BUG 4 FIX: shared date formatter so "Upcoming" prediction dates use the EXACT SAME style as actual
@@ -388,12 +208,9 @@ function buildSetsFromHistory(gameKey, isoDate, p, allDraws) {
   if (prior.length < 5) return null;
   const [y, m, d] = isoDate.split('-').map(Number);
   const dayKey = y * 10000 + m * 100 + d;
-  const tier = (typeof classifyDateTier === 'function') ? classifyDateTier(new Date(y, m - 1, d), p) : 'Auspicious';
-  const correlation = computeMetaphysicsCorrelation({ fourD: gameKey === 'fourD' ? prior : [], toto: gameKey === 'toto' ? prior : [] }, gameKey);
-  const bonus = correlation ? Math.round(correlation.deviation) : 0;
   return gameKey === 'fourD'
-    ? generate4DSetsFromModel(p, dayKey, tier, buildFourDFrequencyModel(prior), bonus)
-    : generateTotoSetsFromModel(p, dayKey, tier, buildTotoFrequencyModel(prior), bonus);
+    ? generate4DSetsFromModel(p, dayKey, buildFourDFrequencyModel(prior))
+    : generateTotoSetsFromModel(p, dayKey, buildTotoFrequencyModel(prior));
 }
 // Returns the SAVED sets for isoDate if there are any (never regenerating them). Otherwise makes them once from
 // the loaded results and saves them: as a forecast before the draw closes, as a back-test after it. With no
@@ -498,7 +315,7 @@ const TOTO_GROUP_INFO = {
   1: { requirement: { en: 'Match all 6 winning numbers', zh: '中6个中奖号码' }, prize: { en: 'Jackpot - shares 38% of the prize pool (min S$1 million)', zh: '头奖 - 均分奖池38%（最低S$100万）' } },
   2: { requirement: { en: 'Match 5 winning numbers + additional number', zh: '中5个中奖号码+特别号' }, prize: { en: 'Shares 8% of the prize pool', zh: '均分奖池8%' } },
   3: { requirement: { en: 'Match 5 winning numbers', zh: '中5个中奖号码' }, prize: { en: 'Shares 5.5% of the prize pool', zh: '均分奖池5.5%' } },
-  4: { requirement: { en: 'Match 4 winning numbers + additional number', zh: '中4个中奖号码+特别号' }, prize: { en: 'Shares 9% of the prize pool', zh: '均分奖池9%' } },
+  4: { requirement: { en: 'Match 4 winning numbers + additional number', zh: '中4个中奖号码+特别号' }, prize: { en: 'Shares 3% of the prize pool', zh: '均分奖池3%' } },
   5: { requirement: { en: 'Match 4 winning numbers', zh: '中4个中奖号码' }, prize: { en: 'Fixed prize of S$50', zh: '固定奖金 S$50' } },
   6: { requirement: { en: 'Match 3 winning numbers + additional number', zh: '中3个中奖号码+特别号' }, prize: { en: 'Fixed prize of S$25', zh: '固定奖金 S$25' } },
   7: { requirement: { en: 'Match 3 winning numbers', zh: '中3个中奖号码' }, prize: { en: 'Fixed prize of S$10', zh: '固定奖金 S$10' } }
@@ -1104,19 +921,32 @@ function buildTotoFrequencyModel(sourceDraws) {
   sourceDraws.forEach(d => { d.winning.forEach(n => histNumFreq[n]++); histNumFreq[d.additional]++; });
   return { HIST_HOT_TOTO_NUMS: Object.keys(histNumFreq).map(Number).sort((a,b) => histNumFreq[b]-histNumFreq[a]) };
 }
-function generate4DSetsFromModel(p, dayKey, tier, model, corrBonus4D) {
-  const w = TIER_WEIGHT[tier] || 0;
-  let sets = [];
-  for(let s=1;s<=5;s++) {
-    let digs=[];
-    for(let i=0;i<4;i++) {
-      const posList = (model.HIST_HOT_4D_BY_POS[i] && model.HIST_HOT_4D_BY_POS[i].length) ? model.HIST_HOT_4D_BY_POS[i] : model.HIST_HOT_4D_DIGITS;
-      const histPick = posList[mod((p.life*13 + dayKey + i*17 + s*11 + w*3 + corrBonus4D), posList.length)];
-      digs.push(histPick);
-    }
-    sets.push(digs.join(''));
+// How picks are ranked. Draws are random: nothing here changes the odds of winning.
+//  - A digit (or a TOTO number, by its last digit) has the He Tu element of that digit. It ranks higher when that element
+//    is favourable in the person's birth chart, and higher again when it is also the element of the draw date's Day Stem.
+//  - Within the same rank, the more frequently drawn one in the earlier results comes first.
+// The ranking is this app's own; no classical text covers lottery draws.
+function drawDayElement(dayKey) {
+  const y = Math.floor(dayKey / 10000), m = Math.floor(dayKey / 100) % 100, d = dayKey % 100;
+  return Math.floor(getBaZiPillars(y, m, d, 12, 0, 103.8, 8).dayStemIdx / 2);
+}
+function rankForDraw(candidates, p, dayKey) {
+  const day = drawDayElement(dayKey);
+  const tier = (n) => { const e = HETU_DIGIT_ELEMENT[n % 10]; return (p.favElems.includes(e) ? 2 : 0) + (e === day ? 1 : 0); };
+  return candidates.map((n, frequencyRank) => ({ n, frequencyRank })) // candidates arrive most frequent first
+    .sort((a, b) => tier(b.n) - tier(a.n) || a.frequencyRank - b.frequencyRank).map((x) => x.n);
+}
+// Five 4-digit sets: at each position the best three digits for this draw, combined in order of total rank.
+function generate4DSetsFromModel(p, dayKey, model) {
+  const top = [0, 1, 2, 3].map((i) => {
+    const list = (model.HIST_HOT_4D_BY_POS[i] && model.HIST_HOT_4D_BY_POS[i].length) ? model.HIST_HOT_4D_BY_POS[i] : model.HIST_HOT_4D_DIGITS;
+    return rankForDraw(list, p, dayKey).slice(0, 3);
+  });
+  const combos = [];
+  for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) for (let c = 0; c < 3; c++) for (let d = 0; d < 3; d++) {
+    combos.push({ rank: a + b + c + d, number: `${top[0][a]}${top[1][b]}${top[2][c]}${top[3][d]}` });
   }
-  return sets;
+  return combos.sort((x, y) => x.rank - y.rank || (x.number < y.number ? -1 : 1)).slice(0, 5).map((x) => x.number);
 }
 // ENHANCEMENT: generates a System 7 entry (7 numbers) per set, rather than a plain 6-number
 // ("Ordinary") entry. Singapore Pools allows buying up to 12 numbers per line (System 7 through
@@ -1129,19 +959,10 @@ function generate4DSetsFromModel(p, dayKey, tier, model, corrBonus4D) {
 // those winners + the additional number) independently wins Group 2 - not possible with a plain
 // 6-number entry, where matching all 6 leaves no room for the additional number in those same 6 slots.
 const TOTO_SYSTEM_SIZE = 7;
-function generateTotoSetsFromModel(p, dayKey, tier, model, corrBonusToto) {
-  const w = TIER_WEIGHT[tier] || 0;
-  let res = [];
-  for(let s=1;s<=5;s++) {
-    let balls=new Set(); let c=1;
-    while(balls.size<TOTO_SYSTEM_SIZE) {
-      const pick = model.HIST_HOT_TOTO_NUMS[mod((p.life*7 + dayKey + c*13 + s + w*4 + corrBonusToto), model.HIST_HOT_TOTO_NUMS.length)];
-      balls.add(Math.max(1, Math.min(49, pick + (mod(p.hexNo, 5) - 2))));
-      c++;
-    }
-    res.push([...balls].sort((a,b)=>a-b));
-  }
-  return res;
+// The 35 best-ranked numbers are dealt in turn into five sets of seven.
+function generateTotoSetsFromModel(p, dayKey, model) {
+  const ranked = rankForDraw(model.HIST_HOT_TOTO_NUMS, p, dayKey).slice(0, TOTO_SYSTEM_SIZE * 5);
+  return [0, 1, 2, 3, 4].map((s) => ranked.filter((n, i) => i % 5 === s).sort((a, b) => a - b));
 }
 
 // BUG 5 FIX: the refreshSeed parameter is no longer needed - predictions are permanent once
@@ -1213,12 +1034,6 @@ function renderLotteryPredictions(p, _unusedRefreshSeed) {
    const drawDateTier = (dateObj) => (typeof classifyDateTier === 'function') ? classifyDateTier(dateObj, p) : 'Auspicious';
    const tierWeight = TIER_WEIGHT;
 
-   // ENHANCEMENT (this round): fold the honest historical correlation into the Upcoming picks too -
-   // a small nudge only, matching the correlation's own (expected-to-be-near-zero) deviation, so this
-   // is included for completeness per the request without overstating its real predictive weight.
-   const corrBonus4D = correlationFourD ? Math.round(correlationFourD.deviation) : 0;
-   const corrBonusToto = correlationToto ? Math.round(correlationToto.deviation) : 0;
-
    // Picks are saved per draw date (see getOrCreatePrediction) and are only made from loaded results.
    if (liveLotteryHistory) {
      repairPredictionLog('fourD', p); repairPredictionLog('toto', p);
@@ -1282,7 +1097,7 @@ function renderLotteryPredictions(p, _unusedRefreshSeed) {
 
    html4D += `<h4 style="margin-top:20px;color:var(--plum);border-bottom:1px solid var(--sand);padding-bottom:5px">${isZh ? '未来 3 期高潜预测' : 'Upcoming 3 Draws Prediction'}</h4>
    <div style="font-size:10px;color:var(--muted);margin-bottom:6px">${liveDataUsed
-     ? (isZh ? `建议号码依据 ${historyDrawsUsedFor4D} 期历史开奖的数字位置频率及您的命理数据推算，一经生成即永久保存，不会重新生成或变更。` : `Suggestions are derived from per-position digit frequency across ${historyDrawsUsedFor4D} historical draws plus your metaphysics data. Once generated for a given draw date, a prediction is saved permanently and never regenerated or changed.`)
+     ? (isZh ? `开奖纯属随机，任何号码中奖机率相同。本组号码先取命局喜用五行（及开奖日天干五行）的数字，再按 ${historyDrawsUsedFor4D} 期历史开奖的位置频率排序。生成后永久保存，不再变更。` : `Draws are random: every number has the same chance of winning. These picks put first the digits whose element is favourable in your chart (and matches the draw day's element), then order them by how often each appeared in that position over ${historyDrawsUsedFor4D} draws. A saved pick is never changed.`)
      : (isZh ? `注：尚未连接实时数据源，当前依据 ${historyDrawsUsedFor4D} 期快照数据推算，一经生成即永久保存。` : `Note: no live source configured yet - suggestions are based on a ${historyDrawsUsedFor4D}-draw static snapshot. Once generated, predictions are saved permanently.`)}</div>
    ${renderAccuracyBlock(computeHistoricalAccuracy('fourD'), 'fourD', isZh)}
    ${renderFavouriteAccuracyBlock(computeFavouriteAccuracy('fourD', p), 'fourD', isZh)}`;
@@ -1336,7 +1151,7 @@ function renderLotteryPredictions(p, _unusedRefreshSeed) {
 
    htmlToto += `<h4 style="margin-top:20px;color:var(--plum);border-bottom:1px solid var(--sand);padding-bottom:5px">${isZh ? '未来 3 期高潜预测（7数系统投注）' : 'Upcoming 3 Draws Prediction (System 7 entry)'}</h4>
    <div style="font-size:10px;color:var(--muted);margin-bottom:6px">${liveDataUsed
-     ? (isZh ? `建议号码依据 ${historyDrawsUsedForToto} 期历史开奖的号码频率及您的命理数据推算，一经生成即永久保存，不会重新生成或变更。每组为7数系统投注，涵盖该7个号码中所有可能的6个号码组合。` : `Suggestions are derived from number frequency across ${historyDrawsUsedForToto} historical draws plus your metaphysics data. Once generated for a given draw date, a prediction is saved permanently and never regenerated or changed. Each set is a System 7 entry, covering every possible 6-number combination within those 7 numbers.`)
+     ? (isZh ? `开奖纯属随机，任何号码中奖机率相同。本组号码先取末位数字五行合命局喜用（及开奖日天干五行）者，再按 ${historyDrawsUsedForToto} 期历史开奖频率排序。生成后永久保存，不再变更。每组为7数系统投注，涵盖该7个号码中所有6数组合。` : `Draws are random: every number has the same chance of winning. These picks put first the numbers whose last digit's element is favourable in your chart (and matches the draw day's element), then order them by how often each appeared over ${historyDrawsUsedForToto} draws. A saved pick is never changed. Each set is a System 7 entry, covering every 6-number combination within its 7 numbers.`)
      : (isZh ? `注：尚未连接实时数据源，当前依据 ${historyDrawsUsedForToto} 期快照数据推算，一经生成即永久保存。每组为7数系统投注。` : `Note: no live source configured yet - suggestions are based on a ${historyDrawsUsedForToto}-draw static snapshot. Once generated, predictions are saved permanently. Each set is a System 7 entry.`)}</div>
    ${renderAccuracyBlock(computeHistoricalAccuracy('toto'), 'toto', isZh)}
    ${renderFavouriteAccuracyBlock(computeFavouriteAccuracy('toto', p), 'toto', isZh)}`;

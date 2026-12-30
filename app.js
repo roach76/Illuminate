@@ -392,7 +392,7 @@ function renderNumberCheckerGeneratorBlock(prefix, p, prof) {
         ${showVehicleShared ? `<label class="checkbox-field" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="sharedPartnerVehicle_${prefix}" class="sharedPartnerVehicle" data-prefix="${prefix}" autocomplete="off"><span style="font-size:12px">${bt('Generate as Shared Vehicle Plate with Life Partner', '生成与生活伴侣共用车牌')}</span></label>` : ''}
       </div>
       <div class="calc-box" style="margin-top:8px"><strong id="vehicleNumberDisplay_${prefix}" style="font-size:20px;color:var(--plum);letter-spacing:1px">---</strong></div>
-      <button class="btnRegenVehicle pdf-exclude" data-prefix="${prefix}" style="margin-top:8px;background:var(--sand);border:0;border-radius:8px;font-size:12px;font-weight:700;padding:10px 16px;cursor:pointer">${bt('🔄 Regenerate >95% Number', '🔄 重新生成 >95% 号码')}</button>
+      <button class="btnRegenVehicle pdf-exclude" data-prefix="${prefix}" style="margin-top:8px;background:var(--sand);border:0;border-radius:8px;font-size:12px;font-weight:700;padding:10px 16px;cursor:pointer">${bt('Show Top 3 Numbers', '显示评分最高的三个号码')}</button>
       <div id="vehicleCalcDetails_${prefix}" style="margin-top:10px"></div>
     </article>
   ` : '';
@@ -419,7 +419,7 @@ function renderNumberCheckerGeneratorBlock(prefix, p, prof) {
         </label>
         <label class="field"><span style="font-size:12px">${bt('Singapore Mobile Prefix', '新加坡手机前缀')}</span>
           <select id="mobilePrefixSelect_${prefix}" class="mobilePrefixSelect" data-prefix="${prefix}" autocomplete="off">
-            <option value="auto" selected>${bt('Auto-Derived (Default 9)', '自动生成（默认 9）')}</option>
+            <option value="auto" selected>${bt('Auto (8 or 9)', '自动（8或9）')}</option>
             <option value="8">${bt('Force 8 Prefix', '强制 8 开头')}</option>
             <option value="9">${bt('Force 9 Prefix', '强制 9 开头')}</option>
           </select>
@@ -427,7 +427,7 @@ function renderNumberCheckerGeneratorBlock(prefix, p, prof) {
         <label class="checkbox-field" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="sharedPartnerMobile_${prefix}" class="sharedPartnerMobile" data-prefix="${prefix}" autocomplete="off"><span style="font-size:12px">${bt('Generate as Shared Mobile Number with Life Partner', '生成与生活伴侣共用号码')}</span></label>
       </div>
       <div class="calc-box" style="margin-top:8px"><strong id="mobileNumberDisplay_${prefix}" style="font-size:20px;color:var(--plum);letter-spacing:1px">---</strong></div>
-      <button class="btnRegenMobile pdf-exclude" data-prefix="${prefix}" style="margin-top:8px;background:var(--sand);border:0;border-radius:8px;font-size:12px;font-weight:700;padding:10px 16px;cursor:pointer">${bt('🔄 Regenerate >95% Number', '🔄 重新生成 >95% 号码')}</button>
+      <button class="btnRegenMobile pdf-exclude" data-prefix="${prefix}" style="margin-top:8px;background:var(--sand);border:0;border-radius:8px;font-size:12px;font-weight:700;padding:10px 16px;cursor:pointer">${bt('Show Top 3 Numbers', '显示评分最高的三个号码')}</button>
       <div id="mobileCalcDetails_${prefix}" style="margin-top:10px"></div>
     </article>
   `;
@@ -641,7 +641,7 @@ function renderHomeDetailsBlock(u, fsDirVal) {
   return `
     <article class="reading" id="homeAddressBlock">
       <span class="pill">${bt('Check Address Compatibility (for Feng Shui Analysis)','核对地址契合度（用于风水分析）')}</span>${needsInputBadge(profReady)}
-      <div style="font-size:11px;color:var(--muted);margin-bottom:8px">${bt('Your home address is entered and edited on your Profile page, then reused automatically here, and across Ba Zhai and Flying Star below. This app performs no geocoding or location lookup on the address text; each compatibility score below is derived purely from that address\'s own digits/characters, cross-referenced against your household\'s Day Master(s) - the same method already used for Mobile Number and Vehicle Plate. Note: floor plans are not analysed by this app - see the Flying Star section below for why, and what to do instead.', '您的住家地址在您的个人档案页面中输入及修改，本处及下方八宅与飞星分析将自动重复使用。本应用不会对地址文字进行地理位置查询；下方各项契合度评分均纯粹依据该地址文字本身的数字／字符，与您家庭的八字日主交叉比对推算得出——与手机号码及车牌号码所采用的方法相同。说明：本应用不分析户型图——原因及替代方案请见下方飞星部分。')}</div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:8px">${bt('Your home address is entered and edited on your Profile page, then reused automatically here, and across Ba Zhai and Flying Star below. This app performs no geocoding or location lookup on the address text; each compatibility score below is derived purely from that address\'s own digits/characters, scored for your household exactly as a mobile number or vehicle plate is. Note: floor plans are not analysed by this app - see the Flying Star section below for why, and what to do instead.', '您的住家地址在您的个人档案页面中输入及修改，本处及下方八宅与飞星分析将自动重复使用。本应用不会对地址文字进行地理位置查询；下方各项契合度评分均纯粹依据该地址文字本身的数字／字符，按手机号码及车牌号码相同的方法为您的家庭评分。说明：本应用不分析户型图——原因及替代方案请见下方飞星部分。')}</div>
       <div style="font-size:12px;font-weight:700;color:var(--plum);margin-top:6px;display:flex;justify-content:space-between;align-items:center;gap:8px">
         <span>${bt('Your Home Address (managed on Profile page)', '您的住家地址（于个人档案页面管理）')}</span>
         <button class="btnEditHomeAddressOnProfile pdf-exclude" style="border:0;background:var(--plum);color:#fff;padding:4px 10px;border-radius:6px;font-size:10px;font-weight:700;cursor:pointer;flex-shrink:0">${bt('Edit on Profile', '在个人档案中编辑')}</button>
@@ -1515,7 +1515,7 @@ function buildNativeProfileSections(prefix) {
         { label: bt('Bone Weight','骨重'), value: `${p.boneWeight.displayStr} (${p.boneWeight.total} ${bt('Liang','两')})` },
         { label: bt('Da Yun (Current Cycle)','大运（当前）'), value: `${bt('Start Age','起运年龄')} ${p.nominalStartAge} (${p.daYunStartYear})` },
         { label: bt('Predicted Life Expectancy','预测寿命'), value: `${p.lifespan} ${bt('Yrs','岁')}` },
-        { label: bt('Numerology Life Path','生命数字'), value: `${p.life} (${bt('Lucky No.','幸运号码')}: ${p.lifeLuckyNumber})` },
+        { label: bt('Numerology Life Path','生命数字'), value: `${p.life} (${bt('Lucky Nos.','幸运号码')}: ${p.lifeLuckyNumber})` },
         { label: bt('Sun Sign','太阳星座'), value: p.astro.en },
         { label: bt('I Ching Hexagram','易经本命卦'), value: `#${p.hexNo}` },
         { label: bt('Zi Wei Life Palace','紫微命宫'), value: p.ziwei.lifePalaceName },
@@ -1536,7 +1536,7 @@ function buildNativeProfileSections(prefix) {
         [bt('Ba Zhai Kua','八宅命卦'), `${p.kuaGroup} - ${bt('Kua','卦')} ${p.kuaNum}`],
         [bt('Children Affinity','子女缘'), childrenAffinityValue(p)],
         [bt('I Ching Natal Hexagram','易经本命卦'), `#${p.hexNo}`],
-        [bt('Numerology Life Path','生命数字'), `${p.life} (${bt('Lucky Number','幸运号码')}: ${p.lifeLuckyNumber})`],
+        [bt('Numerology Life Path','生命数字'), `${p.life} (${bt('Lucky Numbers','幸运号码')}: ${p.lifeLuckyNumber})`],
         [bt('Sun Sign','太阳星座'), p.astro.en],
       ];
       rows.forEach(([label, value]) => w.addParagraph(`${label}: ${value}`, { fontSize: 9 }));
@@ -4531,6 +4531,13 @@ function renderCityOptionsHTML(country, selectedCityIdx) {
     `<option value="${idx}" ${String(idx) === String(selectedCityIdx) ? 'selected' : ''}>${escapeHtml(c.city)}</option>`
   ).join('');
 }
+// The latitude of a person's recorded birth city or country, for records saved without one; '' when unknown.
+function latitudeForPerson(person) {
+  const { country, cityIdx } = matchPersonLocationToCountry(person);
+  const city = (MULTI_TIMEZONE_COUNTRY_CITIES[country] || [])[cityIdx === '' ? -1 : cityIdx];
+  const lat = (city || COUNTRY_LONGITUDE_TIMEZONE[country] || {}).lat;
+  return typeof lat === 'number' ? lat : '';
+}
 function renderPersonFieldsForm(person, formIdPrefix) {
   const showApprox = (person.roles || []).includes('occupant');
   const v = (field) => escapeHtml(person[field] !== undefined && person[field] !== null ? String(person[field]) : '');
@@ -4550,7 +4557,7 @@ function renderPersonFieldsForm(person, formIdPrefix) {
       <input type="hidden" id="${formIdPrefix}Location" value="${v('birthLocation') || 'Singapore'}" autocomplete="off">
       <input type="hidden" id="${formIdPrefix}Longitude" value="${v('birthLongitude') || '103.8198'}" autocomplete="off">
       <input type="hidden" id="${formIdPrefix}Timezone" value="${v('birthTimezone') || '8'}" autocomplete="off">
-      <input type="hidden" id="${formIdPrefix}Latitude" value="${v('birthLatitude') || '1.35'}" autocomplete="off">
+      <input type="hidden" id="${formIdPrefix}Latitude" value="${v('birthLatitude') || latitudeForPerson(person)}" autocomplete="off">
       <label class="field" style="margin:0;flex:1;min-width:120px"><span style="font-size:11px">${bt('Mobile Number','手机号码')}</span><input type="text" id="${formIdPrefix}-mobile" value="${v('mobileNumber')}" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px" autocomplete="off"></label>
       <label class="field" style="margin:0;flex:1;min-width:120px"><span style="font-size:11px">${bt('Business Mobile Number','商务手机号码')}</span><input type="text" id="${formIdPrefix}-bizmobile" value="${v('businessMobileNumber')}" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px" autocomplete="off"></label>
       <label class="field" style="margin:0;flex:1;min-width:120px"><span style="font-size:11px">${bt('Vehicle Plate Number (Life/Business Partner only)','车牌号码（仅限生活伴侣/事业伙伴）')}</span><input type="text" id="${formIdPrefix}-vehicle" value="${(person.vehicles && person.vehicles.length === 1) ? escapeHtml(person.vehicles[0].number) : ''}" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px" autocomplete="off"></label>
@@ -5251,11 +5258,11 @@ const ROW_LABEL_ZH = {
   'Life Zodiac':'生肖','Zodiac Allies':'生肖三合','Hidden Ally':'暗合','Conflict':'生肖相冲',
   'Natal Hexagram':'本命卦','Self Trigram':'体卦','Compatible Trigrams':'相合体卦','Incompatible Trigrams':'相克体卦',
   'Day Master':'日主','Solar Term / Dun Type':'节气／遁类型',"Today's Solar Term / Dun":'今日节气／遁类型','Your Palace Today':'今日值宫','Your Door Today':'今日值门','Ju Shu (Bureau Number)':'局数','Life Palace':'命宫','Life Door':'生门位','Wealth Palace':'财帛宫',
-  'Tai Yi Macro Rating':'太乙宏观评级',
+  'Bureau (太乙局)':'太乙局','Tai Yi Palace (太乙落宮)':'太乙落宫','Ji Shen (計神)':'计神','Host Eye (天目文昌)':'天目文昌','Guest Eye (地目始擊)':'地目始击','Host Count (主算)':'主算','Guest Count (客算)':'客算','Host General / Deputy (主大將／參將)':'主大将／参将','Guest General / Deputy (客大將／參將)':'客大将／参将','Jun Ji (君基)':'君基','Chen Ji (臣基)':'臣基','Min Ji (民基)':'民基','Birth-Year Reading (年運總評)':'年运总评',
   'Life Palace (命宫)':'命宫','Body Palace (身宫)':'身宫',
   'Lunar Year Weight':'农历年重量','Lunar Month Weight':'农历月重量','Lunar Day Weight':'农历日重量','Birth Hour Weight':'出生时辰重量','Total Bone Weight':'总骨重','Fate Tier':'命格等级',
   'Ba Zhai Kua':'八宅命卦',
-  'Life Path Number':'生命数字','Life Lucky Number (4-digit)':'幸运号码（四位）','Favorable Numbers':'有利数字','Avoid Numbers':'避免数字',
+  'Life Path Number':'生命数字','Lucky Numbers (4-digit)':'幸运号码（四位）','Favorable Numbers':'有利数字','Avoid Numbers':'避免数字',
   'Sun Sign':'太阳星座','Compatible Signs':'相合星座','Incompatible Signs':'不合星座',
   'Da Yun Start Year':'大运起运年','Exact Start Calculation':'精确起运计算','Current Age':'现龄',
   'Overall Compatibility Score':'总体契合度评分','Total Bone Weight Gap':'骨重差距',
@@ -5645,22 +5652,22 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
         33: { en: 'Master Teacher - an amplified 6, carrying a pull toward large-scale, selfless service and guidance of others, alongside a real risk of self-neglect if that pull isn\'t balanced.', zh: '大师导师数——是6的强化版，具备大规模无私服务与指导他人的倾向，若未能取得平衡，也伴随忽略自身需求的真实风险。' }
       };
       const masterNote = p.isMasterNumber ? masterInfo[p.life] : null;
-      chars = bt(`Life Path Number: ${p.life}${p.isMasterNumber ? ' (a Master Number)' : ''}. Life Lucky Number: ${p.lifeLuckyNumber}.`, `生命数字：${p.life}${p.isMasterNumber ? '（大师数）' : ''}。幸运号码：${p.lifeLuckyNumber}。`);
+      chars = bt(`Life Path Number: ${p.life}${p.isMasterNumber ? ' (a Master Number)' : ''}. Lucky Numbers: ${p.lifeLuckyNumber}.`, `生命数字：${p.life}${p.isMasterNumber ? '（大师数）' : ''}。幸运号码：${p.lifeLuckyNumber}。`);
       exp = p.isMasterNumber
         ? bt(`Your Life Path reduces to ${p.life}, one of the three Master Numbers (11, 22, 33) - by standard numerological convention, this is preserved rather than reduced further to its base digit (${{11:2,22:4,33:6}[p.life]}). ${masterNote.en}`,
              `您的生命数字简化至${p.life}，属三大师数（11、22、33）之一——依数字命理惯例，此数保留而不再简化为其基础数字（${{11:2,22:4,33:6}[p.life]}）。${masterNote.zh}`)
-        : bt(`Your Life Path Number is reduced from your birth date and represents your core numerological identity, while the Favorable/Avoid numbers indicate which digits harmonise or clash with that identity.`,
-             `您的生命数字由出生日期简化推算而来，代表核心数字命理身份；有利／避免数字则指出哪些数字与此身份相合或相冲。`);
+        : bt(`Your Life Path Number is reduced from your birth date and represents your core numerological identity, while the favourable numbers are those in the same Pythagorean triad (1-5-7, 2-4-8, 3-6-9).`,
+             `您的生命数字由出生日期简化推算而来，代表核心数字命理身份；有利数字则为同一组毕达哥拉斯数（1-5-7、2-4-8、3-6-9）的数字。`);
       traits = bt(`Number ${p.life} natives tend to express its qualities most clearly when favourable numbers (${p.numCompat.join(', ')}) are present in significant dates, addresses, or identifiers.${p.isMasterNumber ? ' Many people with a Master Number Life Path spend years primarily expressing its base-digit form before growing into the fuller Master Number expression.' : ''}`,
         `生命数字为${p.life}者，当有利数字（${p.numCompat.join('、')}）出现在重要日期、地址或标识中时，其特质表现得最为明显。${p.isMasterNumber ? '许多大师数命主会先经历多年基础数字的表现，之后才逐渐成长至完整的大师数境界。' : ''}`);
-      hl = bt([`Life Path ${p.life}${p.isMasterNumber ? ' (Master Number)' : ''} is your core numerological signature.`, `Favorable numbers: ${p.numCompat.join(', ')}.`, `4-digit Life Lucky Number: ${p.lifeLuckyNumber}.`],
-        [`生命数字${p.life}${p.isMasterNumber ? '（大师数）' : ''}是您核心的数字命理印记。`, `有利数字：${p.numCompat.join('、')}。`, `四位数幸运号码：${p.lifeLuckyNumber}。`]);
+      hl = bt([`Life Path ${p.life}${p.isMasterNumber ? ' (Master Number)' : ''} is your core numerological signature.`, `Favorable numbers: ${p.numCompat.join(', ')}.`, `Three 4-digit lucky numbers: ${p.lifeLuckyNumber}.`],
+        [`生命数字${p.life}${p.isMasterNumber ? '（大师数）' : ''}是您核心的数字命理印记。`, `有利数字：${p.numCompat.join('、')}。`, `三个四位数幸运号码：${p.lifeLuckyNumber}。`]);
       pos = bt(['Favorable numbers can be woven into passwords, dates, or minor identifiers for subtle reinforcement.', 'Provides an easy, memorable personal reference point.', 'Complements the Bone Weight and BaZi readings with a third, independent framework.'],
         ['有利数字可融入密码、日期或次要标识中，起到潜移默化的强化作用。', '提供一个简单易记的个人参考点。', '作为独立的第三套体系，补充称骨与八字分析。']);
       neg = bt(['The concord system names compatible numbers only; a number outside your group is neutral, not harmful.', 'Numerology is a broad-strokes system - do not over-index on it for major decisions.', p.isMasterNumber ? 'A Master Number is not a claim of greater spiritual advancement or luck - it represents higher potential paired with correspondingly higher pressure and challenge.' : 'Effects are subtle and cumulative rather than dramatic.'],
         ['三合数理只论相合之数；组外数字属中性，并非有害。', '数字命理属于粗略体系，重大决策不宜过度依赖。', p.isMasterNumber ? '大师数并非代表更高的灵性境界或更好的运气——它代表更高的潜力，同时伴随相应更高的压力与挑战。' : '其影响是细微且累积性的，而非剧烈的。']);
-      cau = bt(['Use favorable numbers as a tiebreaker, not the primary decision factor.', 'Avoid becoming anxious about unavoidable exposure to Avoid numbers.', 'Recalculate if using a legal name change or different birth data.'],
-        ['有利数字宜作为决胜参考，而非主要决策因素。', '若无法避免接触避免数字，无需为此焦虑。', '如法定姓名变更或出生数据不同，应重新计算。']);
+      cau = bt(['Use favorable numbers as a tiebreaker, not the primary decision factor.', 'Numbers outside your group are neutral, so there is nothing to avoid.', 'Recalculate if using a legal name change or different birth data.'],
+        ['有利数字宜作为决胜参考，而非主要决策因素。', '组外数字属中性，无需刻意回避。', '如法定姓名变更或出生数据不同，应重新计算。']);
   } else if (type === 'zeri_date') {
       const isGoodTier = ZERI_GOOD_TIERS.includes(extraData.tier);
       chars = bt(`Date selected: ${extraData.dateStr}. Tier: ${extraData.tier}. That day is: ${extraData.dayLabel}.`,
@@ -5683,17 +5690,17 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
         : bt(['Postpone major signings or launches if possible.', 'Double-check details before committing.', 'Avoid confrontational conversations if avoidable.'], ['若可行，建议延后重要签约或启动事项。', '承诺前请再三核实细节。', '尽量避免可能引发对立的对话。']);
   } else if (type === 'mobile_number') {
       const res = extraData.auditResult; const num = extraData.number;
-      chars = bt(`Mobile Number ${num}: Elemental Compatibility Score ${res.score}%.`, `手机号码 ${num}：五行契合度评分 ${res.score}%。`);
-      exp = bt(`This number's digit-elements are cross-referenced against your BaZi Day Master to determine whether daily use of this number tends to reinforce or drain your natal chart.`, `此号码的数字五行已与您的八字日主交叉比对，以判断日常使用此号码倾向于助益还是耗损您的本命盘。`);
+      chars = bt(`Mobile Number ${num}: Compatibility Score ${res.score}%.`, `手机号码 ${num}：契合度评分 ${res.score}%。`);
+      exp = bt(`The score reads digit order, digit elements against the useful elements in your birth chart, the 81-number table, and your Life Path and Ba Zhai group.`, `评分依据数字顺序、数字五行对命局喜用神、81数理，以及生命数字与八宅命组。`);
       exp += ` ${res.explanation}`;
-      traits = res.score >= 80 ? bt('A strongly reinforcing number for your Day Master.','对您的日主有强力助益的号码。') : res.score >= 60 ? bt('A moderately supportive number, neither strongly reinforcing nor draining.','中度助益的号码，既非强力助益也非耗损。') : bt('A number whose elements lean toward draining rather than supporting your Day Master.','此号码的五行倾向耗损而非助益您的日主。');
+      traits = res.score >= 80 ? bt('A number that fits your chart well.','与您命盘相当契合的号码。') : res.score >= 60 ? bt('A moderately fitting number.','契合度中等的号码。') : bt('A number that fits your chart poorly.','与您命盘契合度偏低的号码。');
       hl = res.hl; pos = res.pos; neg = res.neg; cau = res.cau;
   } else if (type === 'vehicle_number') {
       const res = extraData.auditResult; const num = extraData.number; const shared = extraData.shared; const partnerP = extraData.partnerP;
-      chars = bt(`Vehicle Plate ${num}: Elemental Compatibility Score ${res.score}%${shared && partnerP ? ` (analysed as shared with ${partnerP.displayName})` : ''}.`, `车牌 ${num}：五行契合度评分 ${res.score}%${shared && partnerP ? `（已按与${partnerP.displayName}共用分析）` : ''}。`);
-      exp = bt(`This plate's digit-elements are cross-referenced against ${shared && partnerP ? `both your and ${partnerP.displayName}'s` : 'your'} BaZi Day Master${shared && partnerP ? 's' : ''} to determine daily elemental influence.`, `此车牌的数字五行已与${shared && partnerP ? `您与${partnerP.displayName}双方的` : '您的'}八字日主交叉比对，以判断日常五行影响。`);
+      chars = bt(`Vehicle Plate ${num}: Compatibility Score ${res.score}%${shared && partnerP ? ` (analysed as shared with ${partnerP.displayName})` : ''}.`, `车牌 ${num}：契合度评分 ${res.score}%${shared && partnerP ? `（已按与${partnerP.displayName}共用分析）` : ''}。`);
+      exp = bt(`The score reads digit order, digit elements against the useful elements in your birth chart, the 81-number table, and your Life Path and Ba Zhai group${shared && partnerP ? `, for you and ${partnerP.displayName} together` : ''}.`, `评分依据数字顺序、数字五行对命局喜用神、81数理，以及生命数字与八宅命组${shared && partnerP ? `（与${partnerP.displayName}共同评分）` : ''}。`);
       exp += ` ${res.explanation}`;
-      traits = res.score >= 80 ? bt('A strongly reinforcing plate number.','强力助益的车牌号码。') : res.score >= 60 ? bt('A moderately supportive plate number.','中度助益的车牌号码。') : bt('A plate whose elements lean toward draining rather than supporting.','此车牌的五行倾向耗损而非助益。');
+      traits = res.score >= 80 ? bt('A plate that fits your chart well.','与您命盘相当契合的车牌。') : res.score >= 60 ? bt('A moderately fitting plate.','契合度中等的车牌。') : bt('A plate that fits your chart poorly.','与您命盘契合度偏低的车牌。');
       hl = res.hl; pos = res.pos; neg = res.neg; cau = res.cau;
   } else if (type === 'address') {
       const res = extraData.auditResult; const addr = extraData.address; const partnerP = extraData.partnerP;
@@ -5707,7 +5714,7 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       // direction saved), this falls back to exactly the prior digit-only reading, unchanged.
       chars = bt(`Address Checked: "${addr}" - Compatibility Score ${overallScore}%${partnerP ? ` (analysed for the household - you & ${partnerP.displayName})` : ''}${full && (full.baZhai || full.flyingStar) ? ` (blended: digits + Ba Zhai${full.flyingStar ? ' + Flying Star' : ''})` : ''}.`,
         `已核对地址："${addr}"——契合度评分 ${overallScore}%${partnerP ? `（按家庭成员分析——您与${partnerP.displayName}）` : ''}${full && (full.baZhai || full.flyingStar) ? `（综合：数字五行 + 八宅${full.flyingStar ? ' + 飞星' : ''}）` : ''}。`);
-      exp = bt(`This app does not perform geocoding or know anything about the physical property itself - the digit-elemental component of this score means the address text's own digits and characters, folded down the same way a phone number or vehicle plate is, cross-referenced against ${partnerP ? `both your and ${partnerP.displayName}'s` : 'your'} BaZi Day Master${partnerP ? 's' : ''}.`, `本应用不进行地理位置查询，亦不掌握该房产本身的实际信息——此评分中的数字五行部分，是将地址文字本身的数字与字符（依手机号码／车牌相同的换算方式）与${partnerP ? `您与${partnerP.displayName}双方的` : '您的'}八字日主交叉比对所得。`);
+      exp = bt(`This app does not perform geocoding or know anything about the physical property itself - the digit-elemental component of this score means the address text's own digits and characters, folded down the same way a phone number or vehicle plate is, and scored like one for ${partnerP ? `you and ${partnerP.displayName}` : 'you'}.`, `本应用不进行地理位置查询，亦不掌握该房产本身的实际信息——此评分中的数字五行部分，是将地址文字本身的数字与字符（依手机号码／车牌相同的换算方式），并以相同方法为${partnerP ? `您与${partnerP.displayName}` : '您'}评分。`);
       if (full && full.baZhai) {
         exp += ' ' + bt(`This is now combined with your own Ba Zhai (8 Mansions) reading: your Kua number's star at this address's ${full.baZhai.direction} facing direction is ${full.baZhai.star} (${full.baZhai.rating}) - ${full.baZhai.desc}`, `现已结合您本人的八宅（八宅法）解读：您的命卦在此地址${DIR_LABEL_ZH[full.baZhai.direction] || full.baZhai.direction}朝向所对应之星为${full.baZhai.star}（${full.baZhai.rating}）——${full.baZhai.desc}`);
       } else {
@@ -6367,7 +6374,7 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       const isComp = ti.good; const isIncomp = !ti.good;
       const relation = isComp ? 'compatible' : isIncomp ? 'incompatible' : 'neutral';
       const relZh = isComp ? '相合' : isIncomp ? '相冲' : '中性';
-      chars = bt(`Your natal Hexagram #${p.hexNo} against ${partnerP.displayName}'s (${partnerLabel}) natal Hexagram #${partnerP.hexNo}: a ${relation} pairing.`,
+      chars = bt(`Your natal Hexagram #${p.hexNo} against ${partnerP.displayName}'s (${partnerLabel}) natal Hexagram #${partnerP.hexNo}: ${relation === 'incompatible' ? 'an' : 'a'} ${relation} pairing.`,
         `您的本命卦第${p.hexNo}卦，与${partnerLabel}${partnerP.displayName}的本命卦第${partnerP.hexNo}卦：属${relZh}配对。`);
       exp = bt(`In Mei Hua (梅花易数) reading, the trigram without the moving line stands for the person (体卦). Yours is ${ti.mine.trigram.cn} and ${partnerP.displayName}'s is ${ti.theirs.trigram.cn}: ${ti.kind.en}. Same or generating elements are read as agreeing, overcoming elements as at odds.`,
         `梅花易数以无动爻之卦为体，代表本人。您的体卦为${ti.mine.trigram.cn}，${partnerP.displayName}为${ti.theirs.trigram.cn}：${ti.kind.zh}。比和、相生为合，相克为不合。`);
@@ -6398,42 +6405,28 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       // ENHANCEMENT 3/4 FIX: Numerology compatibility deep analysis vs Life/Business Partner, with remedies.
       const isBiz = extraData?.isBusiness; const partnerLabel = bt(isBiz ? 'Business Partner' : 'Life Partner', isBiz ? '事业伙伴' : '人生伴侣');
       const partnerP = extraData?.partnerP;
-      const isFav = p.numCompat.includes(partnerP.life); const isAvoid = p.numAvoid.includes(partnerP.life);
-      const relation = isFav ? 'favourable' : isAvoid ? 'clashing' : 'neutral';
-      const relZh = isFav ? '有利' : isAvoid ? '相冲' : '中性';
+      const isFav = p.numCompat.includes(partnerP.life);
+      const relation = isFav ? 'favourable' : 'neutral';
+      const relZh = isFav ? '有利' : '中性';
       chars = bt(`Your Life Path ${p.life} against ${partnerP.displayName}'s (${partnerLabel}) Life Path ${partnerP.life}: a ${relation} numeric pairing.`,
         `您的生命数字${p.life}，与${partnerLabel}${partnerP.displayName}的生命数字${partnerP.life}：属${relZh}数字配对。`);
-      exp = relation === 'favourable'
-        ? bt(`${partnerP.displayName}'s Life Path Number (${partnerP.life}) is one of your own favourable numbers, suggesting a numerologically reinforcing dynamic - shared dates, addresses, or joint ventures using either number tend to carry supportive resonance for both of you.`,
-             `${partnerP.displayName}的生命数字（${partnerP.life}）正是您的有利数字之一，显示数字命理上具相互加强的动态——共用日期、地址或合作项目中使用任一数字，皆倾向为双方带来助力共鸣。`)
-        : relation === 'clashing'
-        ? bt(`${partnerP.displayName}'s Life Path Number (${partnerP.life}) falls within your own avoid-number set, suggesting a mildly clashing numeric dynamic - not severe, but worth being deliberate about shared numeric choices (joint account numbers, addresses, important dates).`,
-             `${partnerP.displayName}的生命数字（${partnerP.life}）落在您的避免数字之中，显示存在轻微数字相冲——程度不严重，但共同选择数字（联名账户号码、地址、重要日期）时宜多加留意。`)
-        : bt(`${partnerP.displayName}'s Life Path Number (${partnerP.life}) is numerologically neutral against your own - neither reinforcing nor clashing.`,
-             `${partnerP.displayName}的生命数字（${partnerP.life}）与您的数字属中性关系——既非加强也非相冲。`);
-      traits = relation === 'favourable' ? bt(`Joint numeric choices (dates, addresses, registration numbers) have a naturally supportive numerological backdrop.`, `共同的数字选择（日期、地址、登记号码）天然具备数字命理上的助力背景。`)
-        : relation === 'clashing' ? bt(`Worth choosing a THIRD, mutually favourable number for major joint decisions rather than defaulting to either person's own Life Path number.`, `重大共同决策宜另选双方皆有利的「第三数字」，而非直接采用任一方自己的生命数字。`)
-        : bt(`Numeric choices for joint decisions can be made on practical grounds without a strong numerological pull either way.`, `共同决策的数字选择可依实际考量而定，数字命理上并无明显偏向。`);
+      exp = isFav
+        ? bt(`${partnerP.displayName}'s Life Path Number (${partnerP.life}) is in your own triad, which numerology reads as mutually reinforcing for shared dates, addresses or joint ventures.`,
+             `${partnerP.displayName}的生命数字（${partnerP.life}）与您同属一组，数字命理视为相互加强，利于共用日期、地址或合作项目。`)
+        : bt(`${partnerP.displayName}'s Life Path Number (${partnerP.life}) is outside your triad, which numerology reads as neutral - neither reinforcing nor clashing.`,
+             `${partnerP.displayName}的生命数字（${partnerP.life}）不在您的数组内，属中性——既非加强也非相冲。`);
+      traits = isFav ? bt('Joint numeric choices have a supportive numerological backdrop.', '共同的数字选择具备数字命理上的助力。')
+        : bt('Joint numeric choices can be made on practical grounds.', '共同的数字选择可依实际考量而定。');
       hl = bt([`Your Life Path ${p.life} vs their ${partnerP.life}: ${relation}.`, `Your favourable numbers: ${p.numCompat.join(', ')}.`, 'Numbers outside your group are neutral, not harmful.'],
         [`您的生命数字${p.life} 对 对方${partnerP.life}：${relZh}。`, `您的有利数字：${p.numCompat.join('、')}。`, '组外数字属中性，并非有害。']);
-      pos = relation === 'favourable'
-        ? bt(['Shared dates/addresses naturally carry supportive numeric energy.', 'Joint ventures can lean on either Life Path number with confidence.', 'Simplifies numeric decision-making for major joint choices.'],
-             ['共用日期／地址天然带有助力数字能量。', '合作项目可安心采用任一方的生命数字。', '简化重大共同决策中的数字选择过程。'])
-        : bt(['A clear, specific number to avoid for major joint choices - easy to plan around.', 'Numerology is a minor supplementary factor, not a major obstacle.', 'A shared favourable number can be deliberately chosen instead.'],
-             ['明确知道重大共同选择应避开哪个数字，便于提前规划。', '数字命理只是次要参考因素，并非重大阻碍。', '可刻意另选双方皆有利的数字取代。']);
-      neg = relation === 'clashing'
-        ? bt(['Defaulting to either Life Path number for major joint numeric choices adds mild friction.', 'Easy to overlook until a specific date/address/number is already locked in.', 'Effect is subtle and cumulative, not dramatic.'],
-             ['重大共同数字选择若直接采用任一方生命数字，会增添轻微摩擦。', '容易在日期／地址／号码已经确定后才察觉。', '影响细微且需累积，并非剧烈冲突。'])
-        : bt(['A neutral or favourable numeric reading does not guarantee compatibility in other areas.', 'Should not be the deciding factor in major joint decisions.', 'Best treated as a minor supplementary signal.'],
-             ['数字中性或有利，不代表其他方面必然契合。', '不应作为重大共同决策的决定性因素。', '宜视为次要的补充参考信号。']);
-      cau = bt(['Use this only as a tiebreaker for joint numeric choices, not a major decision driver.', 'Recalculate if either party\'s birth date is corrected.', `Pair with the ${isBiz ? 'Business' : 'Life'} Partner Alignment Reading for the fuller picture.`],
-        ['此分析仅作共同数字选择的参考依据，不应成为重大决策的主导因素。', '若任一方出生日期有更正，请重新计算。', `请配合${isBiz ? '事业伙伴' : '人生伴侣'}契合度分析一并阅读，方为全面。`]);
-      opts = { remedies: relation === 'clashing'
-        ? bt([`For major joint numeric choices, prefer a number from the intersection of your favourable numbers (${p.numCompat.join(', ')}) and theirs, where possible.`, 'Avoid defaulting to either partner\'s own Life Path number for shared account numbers, addresses, or major dates.', 'Where a clash is unavoidable, pair it with a favourable number elsewhere (e.g. a supportive unit/floor number) to help balance it.'],
-             [`重大共同数字选择，宜优先采用您的有利数字（${p.numCompat.join('、')}）与对方有利数字的交集。`, '联名账户号码、地址或重要日期，避免直接采用任一方自己的生命数字。', '若相冲无法避免，可搭配其他有利数字（如单位／楼层号码）加以平衡。'])
-        : bt(['Continue leaning on shared favourable numbers for major joint choices where practical.', 'No specific remedy needed - maintain awareness rather than active correction.'],
-             ['重大共同选择宜继续尽量采用双方共同的有利数字。', '毋须特别化解，保持留意即可，无需主动调整。'])
-      };
+      pos = isFav
+        ? bt(['Either Life Path number suits shared dates and addresses.', 'A simple guide for joint numeric choices.'], ['任一方的生命数字皆宜用于共同日期与地址。', '共同数字选择有简明依据。'])
+        : bt(['Nothing to avoid on numerology grounds.', 'A number from either triad can be chosen on practical grounds.'], ['数字命理上无需回避任何数字。', '可按实际需要选用任一组数字。']);
+      neg = bt(['A numeric reading says nothing about compatibility in other areas.', 'Should not be the deciding factor in major joint decisions.'],
+        ['数字契合与否不代表其他方面。', '不应作为重大共同决策的决定因素。']);
+      cau = bt(['Use this only as a tiebreaker for joint numeric choices.', 'Recalculate if either birth date is corrected.', `Read with the ${isBiz ? 'Business' : 'Life'} Partner Alignment Reading for the fuller picture.`],
+        ['仅作共同数字选择的参考。', '任一方出生日期如有更正，请重新计算。', `请配合${isBiz ? '事业伙伴' : '人生伴侣'}契合度分析一并阅读。`]);
+      opts = { remedies: bt(['For shared numbers, one from both triads is the natural choice where there is one.'], ['共用号码宜选双方数组皆含之数（若有）。']) };
   } else if (type === 'astro_compat') {
       // ENHANCEMENT (requested directly: "for item 1 [all compatibility to show %], look at the western
       // astrology section. % is missing there"): this used to be a coarse 3-way categorical (Sun Sign
@@ -6566,10 +6559,10 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       };
   } else if (type === 'ziwei') {
       const z = p.ziwei;
-      chars = bt(`Life Palace (命宫) is anchored in the ${z.lifePalaceName} branch; Body Palace (身宫) in the ${z.bodyPalaceName} branch, derived from the solar birth month and the true-solar-time birth hour branch.`,
+      chars = bt(`Life Palace (命宫) is anchored in the ${z.lifePalaceName} branch; Body Palace (身宫) in the ${z.bodyPalaceName} branch, derived from the lunar birth month and the true-solar-time birth hour branch.`,
         `命宫落于${z.lifePalaceName}，身宫落于${z.bodyPalaceName}，由出生农历月份与真太阳时出生时辰地支推算所得。`);
-      exp = bt(`Zi Wei Dou Shu (紫微斗数) maps twelve palaces around the chart, each governing a different life domain. The Life Palace anchors your core destiny axis, while the Body Palace reflects how that destiny is actively lived out through choices and effort. A full chart additionally places 14 major stars into these palaces via the Zi Wei star-insertion algorithm; this reading gives the correctly-derived Life/Body Palace foundation as a simplified overview rather than the complete star chart.`,
-        `紫微斗数将命盘分为十二宫，各主管不同人生领域。命宫锚定您核心的命运轴线，身宫则反映该命运如何透过抉择与努力被实际活出。完整命盘还会以紫微星系安星法将十四主星排入各宫；本分析提供正确推算的命宫／身宫基础作为简化概览，而非完整星盘。`);
+      exp = bt(`Zi Wei Dou Shu (紫微斗数) maps twelve palaces around the chart, each governing a different life domain. The Life Palace anchors your core destiny axis, while the Body Palace reflects how that destiny is actively lived out through choices and effort. A full chart additionally places 14 major stars into these palaces via the Zi Wei star-insertion algorithm; this reading covers the Life and Body Palaces; the chart shown with it places the stars in all twelve palaces.`,
+        `紫微斗数将命盘分为十二宫，各主管不同人生领域。命宫锚定您核心的命运轴线，身宫则反映该命运如何透过抉择与努力被实际活出。完整命盘还会以紫微星系安星法将十四主星排入各宫；本解读只论命宫与身宫；随附命盘则列出十二宫星曜。`);
       traits = bt(`The relationship between Life and Body Palace shows how much your lived experience (Body) diverges from or reinforces your innate destiny axis (Life).`,
         `命宫与身宫的关系，显示您的实际人生经历（身宫）在多大程度上偏离或强化了先天命运轴线（命宫）。`);
       hl = bt([`Life Palace anchored at ${z.lifePalaceName}.`, `Body Palace anchored at ${z.bodyPalaceName}.`, z.lifePalaceBranchIdx === z.bodyPalaceBranchIdx ? 'Life and Body Palace coincide - destiny and lived experience are tightly aligned.' : 'Life and Body Palace differ - lived experience actively reshapes your destiny axis.'],
@@ -6582,20 +6575,21 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
         ['此为两宫概览，并非全盘解读。', '重大决策请以专业紫微命盘复核。', '出生时间宜尽量精确——宫位推算对时间十分敏感。']);
   } else if (type === 'tai_yi') {
       const ty = p.taiYi; const yc = ty.yearlyCast;
-      chars = bt(`Your natal-year Tai Yi Yearly Cast: Accumulated Years ${yc.accumulatedYears.toLocaleString()}, ${yc.dun === 'yang' ? 'Yang' : 'Yin'} Dun Bureau ${yc.bureauNumber}, Tai Yi resting in the ${yc.palace.name} (${yc.palace.cn}) palace, in its Year ${yc.yearInPalace} (${yc.phase.en}) phase, with Ji Shen at ${yc.jiShen.name}, Wen Chang (Host Eye) at ${yc.wenChang.sector.sector}, Shi Ji (Guest Eye) at ${yc.shiJi.sector.sector}, Host Count ${yc.hostCount} (${yc.hostHarmony ? yc.hostHarmony.en : ''}) with Primary General ${yc.hostGeneral.primary.name}/Vice General ${yc.hostGeneral.vice.name}, and Guest Count ${yc.guestCount} (${yc.guestHarmony ? yc.guestHarmony.en : ''}) with Primary General ${yc.guestGeneral.primary.name}/Vice General ${yc.guestGeneral.vice.name}. Supplementary macro theme: ${ty.tierEN}, derived from your Year Pillar's elemental relationship to your Day Master.`,
-        `您本命太乙年计：积年${yc.accumulatedYears.toLocaleString()}，${yc.dun === 'yang' ? '阳' : '阴'}遁${yc.bureauNumber}局，太乙落于${yc.palace.cn}宫，正值第${yc.yearInPalace}年（${yc.phase.zh}），计神位于${yc.jiShen.cn}，天目文昌位于${yc.wenChang.sector.cn}，地目始击位于${yc.shiJi.sector.cn}，主算${yc.hostCount}（${yc.hostHarmony ? yc.hostHarmony.zh : ''}），大将${yc.hostGeneral.primary.cn}／参将${yc.hostGeneral.vice.cn}；客算${yc.guestCount}（${yc.guestHarmony ? yc.guestHarmony.zh : ''}），大将${yc.guestGeneral.primary.cn}／参将${yc.guestGeneral.vice.cn}。辅助宏观主题评级为${ty.tierZH}，依据年柱与日主的五行关系推算。`);
-      exp = bt(`Tai Yi Shen Shu traditionally tracks the Supreme One celestial reference through 16 palaces to read macro/collective-scale conditions (state affairs, large-scale timing) rather than personal day-to-day matters. Following the Tai Yi Jin Jing (太乙金鏡) yearly-cast mechanics, the full classical cast above - Accumulated Years epoch, Bureau, Tai Yi's own real Palace position, Ji Shen, the Three Foundations, Wen Chang/Shi Ji (Host/Guest Eyes), "the palace behind Tai Yi," the Host/Guest Counts (with their Harmony/Discordant verdicts), and the Primary/Vice Generals - is now genuinely calculated from your birth year, not a proxy. The supplementary macro theme below reuses the same elemental-relationship scoring as your Da Yun rating, applied to your Year Pillar, as a secondary "large-scale environment" signal alongside the real palace cast.`,
-        `太乙神数传统上追踪「太乙」游历十六宫，以占测宏观／集体层面的状况（国家大事、大局时机），而非个人日常事务。依你提供的《太乙金镜》年计排演法，上方完整的古法排盘——积年、局数、太乙本身的真实落宫、计神、三基、文昌／始击（天目／地目）、「太乙落后一宫」、主算／客算（含和／不和判断）及大将／参将——现已全数依您的出生年份据实推算，不再是替代方案。下方辅助宏观主题则沿用与大运评级相同的五行关系算法，套用于您的年柱，作为搭配真实排盘的次要「大环境」参考。`);
-      traits = bt(`Tai Yi is currently in its Year ${yc.yearInPalace} (${yc.phase.en}) phase within the ${yc.palace.name} palace - a full 24-year cycle across all 8 palaces, 3 years each. Your Host Count (${yc.hostCount}) reads as ${yc.hostHarmony ? yc.hostHarmony.en : 'unclassified'}, commanded by Primary General ${yc.hostGeneral.primary.name}${yc.hostGeneral.besieged ? ' (besieged in the Center)' : ''} and Vice General ${yc.hostGeneral.vice.name}; your Guest Count (${yc.guestCount}) reads as ${yc.guestHarmony ? yc.guestHarmony.en : 'unclassified'}, commanded by Primary General ${yc.guestGeneral.primary.name}${yc.guestGeneral.besieged ? ' (besieged in the Center)' : ''} and Vice General ${yc.guestGeneral.vice.name}. The supplementary ${ty.tierEN} rating suggests the broader Day-Master-based environment leans ${ty.tierEN.includes('Good') ? 'supportive' : ty.tierEN === 'Neutral' ? 'neutral' : 'more effortful'} for you at a macro level.`,
-        `太乙目前于${yc.palace.cn}宫，正值第${yc.yearInPalace}年（${yc.phase.zh}）——完整周期为24年，历经全部8宫，每宫3年。您的主算（${yc.hostCount}）判为${yc.hostHarmony ? yc.hostHarmony.zh : '未判定'}，由大将${yc.hostGeneral.primary.cn}${yc.hostGeneral.besieged ? '（入中）' : ''}、参将${yc.hostGeneral.vice.cn}统领；客算（${yc.guestCount}）判为${yc.guestHarmony ? yc.guestHarmony.zh : '未判定'}，由大将${yc.guestGeneral.primary.cn}${yc.guestGeneral.besieged ? '（入中）' : ''}、参将${yc.guestGeneral.vice.cn}统领。辅助评级${ty.tierZH}显示，以日主为基准的大环境偏向${ty.tierEN.includes('Good') ? '有利' : ty.tierEN === 'Neutral' ? '中性' : '较为费力'}。`);
-      hl = bt([`Bureau: ${yc.dun === 'yang' ? 'Yang' : 'Yin'} Dun ${yc.bureauNumber}.`, `Tai Yi Palace: ${yc.palace.name} (${yc.palace.cn}), Year ${yc.yearInPalace} (${yc.phase.en}).`, `Wen Chang: ${yc.wenChang.sector.sector}. Shi Ji: ${yc.shiJi.sector.sector}.`, `Host Count ${yc.hostCount} (${yc.hostHarmony ? yc.hostHarmony.en : ''}), General ${yc.hostGeneral.primary.name}/${yc.hostGeneral.vice.name}; Guest Count ${yc.guestCount} (${yc.guestHarmony ? yc.guestHarmony.en : ''}), General ${yc.guestGeneral.primary.name}/${yc.guestGeneral.vice.name}.`],
-        [`局数：${yc.dun === 'yang' ? '阳' : '阴'}遁${yc.bureauNumber}局。`, `太乙落宫：${yc.palace.cn}宫，第${yc.yearInPalace}年（${yc.phase.zh}）。`, `文昌：${yc.wenChang.sector.cn}。始击：${yc.shiJi.sector.cn}。`, `主算${yc.hostCount}（${yc.hostHarmony ? yc.hostHarmony.zh : ''}），大将／参将${yc.hostGeneral.primary.cn}／${yc.hostGeneral.vice.cn}；客算${yc.guestCount}（${yc.guestHarmony ? yc.guestHarmony.zh : ''}），大将／参将${yc.guestGeneral.primary.cn}／${yc.guestGeneral.vice.cn}。`]);
-      pos = bt(['The Bureau, Tai Yi Palace, Ji Shen, Three Foundations, Wen Chang/Shi Ji, Host/Guest Counts, and Generals above are all real classical mechanics, not a stand-in.', 'The supplementary macro theme still offers a "big picture" lens distinct from day-to-day BaZi/QMDJ/Da Liu Ren readings, using a verified scoring method (same as Da Yun).'],
-        ['上方局数、太乙落宫、计神、三基、文昌／始击、主算／客算及大将／参将，均为真实传统排演，并非替代方案。', '辅助宏观主题仍可提供有别于日常八字／奇门／大六壬解读的「大局观」视角，且沿用已验证的评分方法（与大运相同）。']);
-      neg = bt(['The full classical cast is now complete, but this is one specific school\'s formula set (Tai Yi Jin Jing) - other lineages may derive some steps differently.', 'The supplementary macro theme is based only on the Year Pillar, so it changes just once every 12 months.'],
-        ['完整古法排盘现已齐备，但此为特定一派（《太乙金镜》）之算法——其他流派于个别步骤或有不同推演方式。', '辅助宏观主题仅依据年柱推算，每12个月才变化一次。']);
-      cau = bt(['Best read alongside, not instead of, your BaZi and QMDJ readings for day-to-day matters - Tai Yi Shen Shu is traditionally a macro/state-level lens.', 'A General "besieged" in the Center (入中) is a real classical condition, not an error - it denotes restricted maneuverability, per the source formula.'],
-        ['日常事务宜与八字、奇门遁甲解读一并参考，而非单独依赖——太乙神数传统上属宏观／国家层面之解读。', '大将或参将「入中」为真实古法现象，并非错误——依源头公式，意指调度受限。']);
+      const eye = (x, zh) => zh ? `${x.sector.cn}（${x.sector.deityCN}）` : `${x.sector.sector} (${x.sector.deity})`;
+      const gen = (g, zh) => zh ? `大將${g.primary.cn}／參將${g.vice.cn}` : `general ${g.primary.name} / deputy ${g.vice.name}`;
+      chars = bt(`Tai Yi yearly cast of your birth year: Bureau ${yc.bureauNumber}, Tai Yi in the ${yc.palace.name} (${yc.palace.cn}) palace (year ${yc.yearInPalace}, ${yc.phase.en}), Ji Shen at ${yc.jiShen.name}, Host Eye at ${eye(yc.wenChang)}, Guest Eye at ${eye(yc.shiJi)}. Host Count ${yc.hostCount} with ${gen(yc.hostGeneral)}; Guest Count ${yc.guestCount} with ${gen(yc.guestGeneral)}.`,
+        `本命太乙歲計：第${yc.bureauNumber}局，太乙在${yc.palace.cn}宮（第${yc.yearInPalace}年，${yc.phase.zh}），計神在${yc.jiShen.cn}，天目文昌在${eye(yc.wenChang, true)}，地目始擊在${eye(yc.shiJi, true)}。主算${yc.hostCount}，${gen(yc.hostGeneral, true)}；客算${yc.guestCount}，${gen(yc.guestGeneral, true)}。`);
+      exp = bt('Tai Yi Shen Shu is the oldest of the Three Styles (三式) and was used for matters of state and the year at large, not for one person\'s daily affairs. The cast follows the Tang-dynasty 太乙金鏡式經 by Wang Ximing, and is checked against that book\'s own table of 72 bureaus. The book reads two things from it: how Tai Yi, the two eyes and the four generals stand to one another, and which of the three powers (Heaven, Earth, Human) each count lacks.',
+        '太乙神數為三式之首，古時用以占國事與年運，並非個人日常事務。本排盤依唐代王希明《太乙金鏡式經》，並以該書七十二局立成表核對。書中據此觀兩事：太乙、二目與四將之間成何格局，以及主客二算於天地人三才何者有缺。');
+      traits = bt(`Conditions formed in your birth year: ${yc.conditions.length ? yc.conditions.map(c => c.en).join(' ') : 'none.'} Host Count ${yc.hostCount}: ${yc.hostHarmony.en}. Guest Count ${yc.guestCount}: ${yc.guestHarmony.en}. In the book the Host is the side that waits and responds, the Guest the side that moves first.`,
+        `出生年所成格局：${yc.conditions.length ? yc.conditions.map(c => c.zh).join('') : '無。'}主算${yc.hostCount}：${yc.hostHarmony.zh}。客算${yc.guestCount}：${yc.guestHarmony.zh}。書中以後應者為主、先動者為客。`);
+      hl = bt([`Bureau ${yc.bureauNumber} of 72.`, `Tai Yi: ${yc.palace.name} (${yc.palace.cn}), year ${yc.yearInPalace} of 3.`, `Overall: ${ty.tierEN}. ${ty.themeEN}`],
+        [`七十二局之第${yc.bureauNumber}局。`, `太乙在${yc.palace.cn}宮，三年中之第${yc.yearInPalace}年。`, `總評：${ty.tierZH}。${ty.themeZH}`]);
+      pos = bt(['A large-scale backdrop to read alongside your personal charts.', 'Every figure follows one named classical text.'], ['可作個人命盤之外的大局背景。', '各項推算均出自同一部古籍。']);
+      neg = bt(['Everyone born in the same year shares this cast - it says nothing personal.', 'Later schools (such as 太乙統宗) differ in some steps; this app follows the Tang text.'],
+        ['同年出生者盤面相同，不含個人差異。', '後世流派（如《太乙統宗》）部分步驟不同，本應用依唐本。']);
+      cau = bt(['Use your BaZi and Qi Men readings for personal decisions.', 'The one-word rating (Clear / Mixed / Obstructed) is this app\'s summary of the conditions, not a traditional score.'],
+        ['個人決策宜以八字、奇門為準。', '「清和／平／阻」一詞之評為本應用對格局的歸納，並非古法評分。']);
   } else if (type === 'da_liu_ren') {
       const dlr = p.daLiuRen;
       const gEN = (g) => g ? g.split(' ')[0] : ''; const gCN = (g) => g ? g.split('(')[1]?.replace(')','') : '';
@@ -6686,7 +6680,7 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       const palaceGap = Math.min(mod(p.qmdj.natalPalace - partnerP.qmdj.natalPalace, 9), mod(partnerP.qmdj.natalPalace - p.qmdj.natalPalace, 9));
       const relation = palaceGap === 0 ? 'aligned' : palaceGap <= 2 ? 'adjacent' : 'distant';
       const relZh = relation === 'aligned' ? '相同' : relation === 'adjacent' ? '相邻' : '相距较远';
-      chars = bt(`Your Life Palace (${p.palaceName}, ${p.dunType}) against ${partnerP.displayName}'s (${partnerLabel}) Life Palace (${partnerP.palaceName}, ${partnerP.dunType}): a ${relation} strategic pairing${sameGroup ? ', both operating under the same Dun type' : ', operating under different Dun types'}.`,
+      chars = bt(`Your Life Palace (${p.palaceName}, ${p.dunType}) against ${partnerP.displayName}'s (${partnerLabel}) Life Palace (${partnerP.palaceName}, ${partnerP.dunType}): ${/^[aeiou]/.test(relation) ? 'an' : 'a'} ${relation} strategic pairing${sameGroup ? ', both operating under the same Dun type' : ', operating under different Dun types'}.`,
         `您的命宫（${p.palaceName}，${p.dunType}）与${partnerLabel}${partnerP.displayName}的命宫（${partnerP.palaceName}，${partnerP.dunType}）：属${relZh}的策略配对${sameGroup ? '，且同属同一遁类型' : '，分属不同遁类型'}。`);
       exp = relation === 'aligned'
         ? bt(`You and ${partnerP.displayName} track to the same natal palace, meaning your strategic instincts and sense of timing for decisive action tend to move in step - useful for fast joint decisions, but with less natural checks-and-balances.`,
@@ -6727,7 +6721,7 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       const oppositeLife = mod(z1.lifePalaceBranchIdx - z2.lifePalaceBranchIdx, 12) === 6;
       const relation = sameLife ? 'mirrored' : oppositeLife ? 'complementary-opposite' : 'independent';
       const relZh = sameLife ? '同宫' : oppositeLife ? '互补对宫' : '各自独立';
-      chars = bt(`Your Life Palace (${z1.lifePalaceName}) against ${partnerP.displayName}'s (${partnerLabel}) Life Palace (${z2.lifePalaceName}): a ${relation} destiny-axis pairing.`,
+      chars = bt(`Your Life Palace (${z1.lifePalaceName}) against ${partnerP.displayName}'s (${partnerLabel}) Life Palace (${z2.lifePalaceName}): ${/^[aeiou]/.test(relation) ? 'an' : 'a'} ${relation} destiny-axis pairing.`,
         `您的命宫（${z1.lifePalaceName}）与${partnerLabel}${partnerP.displayName}的命宫（${z2.lifePalaceName}）：属${relZh}的命运轴线配对。`);
       exp = relation === 'mirrored'
         ? bt(`You share the same Life Palace branch, meaning your core destiny axes point in the same direction - life themes and major turning points tend to rhyme with each other, for better and for worse.`,
@@ -7033,8 +7027,8 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
 
       chars = bt(`Your natal Sun sign is ${fc.natalSign.en} (${natalEM.element}/${natalEM.modality}). For each of the next 36 months, this identifies which sign the Sun is genuinely transiting and rates the Element + Modality relationship between that transiting sign and your natal Sun on the same 7-tier scale used for the Da Yun reading above.`,
         `您的本命太阳星座为${fc.natalSign.zh}（${elemZH[natalEM.element]}／${modZH[natalEM.modality]}）。此解读针对未来36个月，逐月确定太阳实际行经的星座，并以与上方大运解读相同的七级量表，评定该行运星座与您本命太阳之间的元素与宫性关系。`);
-      exp = bt(`Be precise about what this is: the Sun's zodiac sign for any calendar date is a real, deterministic astronomical fact (the same sign-date boundaries used for your own natal Sun sign), so which sign transits in a given month is genuine astronomy, not invented. What follows is a standard, established Western-astrology reading of the ELEMENT (Fire/Earth/Air/Water) and MODALITY (Cardinal/Fixed/Mutable) relationship between that transiting sign and your natal Sun. It is NOT a full ephemeris-based transit or progression system - there is no Moon, no other planets, and no houses involved, only the Sun's own monthly sign. Treat this as a genuine but narrow companion reading, not a substitute for a complete astrological transit chart.`,
-        `请留意此解读的确切范围：任一日期太阳所在星座属于真实、确定的天文事实（与您本命太阳星座所用的相同星座日期边界一致），因此逐月太阳行经星座本身即为真实天文数据，并非虚构。以下则依据西方占星学标准、成熟惯例，解读该行运星座与您本命太阳之间的元素（火／土／风／水）与宫性（基本宫／固定宫／变动宫）关系。此并非完整的星历行运或推运系统——不涉及月亮、其他行星或宫位，仅以太阳每月所在星座为准。请将此视为一项真实但范围有限的辅助解读，而非完整占星行运盘的替代。`);
+      exp = bt(`Be precise about what this is: the Sun's zodiac sign for any calendar date is a real, deterministic astronomical fact (this monthly view uses the usual calendar sign dates; your own natal Sun sign is worked out from the Sun's exact position at birth), so which sign transits in a given month is genuine astronomy, not invented. What follows is a standard, established Western-astrology reading of the ELEMENT (Fire/Earth/Air/Water) and MODALITY (Cardinal/Fixed/Mutable) relationship between that transiting sign and your natal Sun. It is NOT a full ephemeris-based transit or progression system - there is no Moon, no other planets, and no houses involved, only the Sun's own monthly sign. Treat this as a genuine but narrow companion reading, not a substitute for a complete astrological transit chart.`,
+        `请留意此解读的确切范围：任一日期太阳所在星座属于真实、确定的天文事实（本月度解读采用通行的星座日期；您的本命太阳星座则按出生时太阳实际位置推算），因此逐月太阳行经星座本身即为真实天文数据，并非虚构。以下则依据西方占星学标准、成熟惯例，解读该行运星座与您本命太阳之间的元素（火／土／风／水）与宫性（基本宫／固定宫／变动宫）关系。此并非完整的星历行运或推运系统——不涉及月亮、其他行星或宫位，仅以太阳每月所在星座为准。请将此视为一项真实但范围有限的辅助解读，而非完整占星行运盘的替代。`);
       traits = bt(`Tier distribution across this 36-month window: ${distEN}.`, `此36个月窗口内各评级分布：${distZH}。`);
       hl = [
         bt(`Most auspicious month: ${monthLabel(fc.best)} - transiting ${fc.best.transitSign.en} (${relLabelEN(fc.best)}).`, `最吉利月份：${monthLabel(fc.best)} —— 太阳行经${fc.best.transitSign.zh}（${relLabelZH(fc.best)}）。`),
@@ -8194,7 +8188,7 @@ function renderHouseMatchHTML(p, facing) {
   const list = items => items.map(x => `${dir(x.direction)} (${bt(x.star, BAZHAI_STAR_INFO[x.star].zh)})`).join(bt(', ', '、'));
   const group = east => bt(east ? 'East' : 'West', east ? '东四' : '西四');
   const fav = computeDetailedReadingAnalysis(p).usefulGod.favourable;
-  const endings = Object.keys(NUM_TO_ELEM).filter(d => fav.some(i => ELEMENT_NAME_PAIRS[i][0] === NUM_TO_ELEM[d])).sort();
+  const endings = [0,1,2,3,4,5,6,7,8,9].filter(d => fav.includes(HETU_DIGIT_ELEMENT[d]));
   const li = x => `<li style="margin-bottom:4px">${x}</li>`;
   return `<div class="calc-box" style="margin-top:10px;border-left-color:${h.match ? 'var(--success)' : 'var(--warning)'}">
     <strong>${bt('House and Person (宅命相配)', '宅命相配')}</strong><br>
@@ -8525,19 +8519,42 @@ function renderLuckyNumberSummaryHTML(u) {
     const scores = members.filter(m => m.profile).map(m => auditVehicleScore(code, m.profile, null).score);
     if (!scores.length) return '';
     const average = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
-    return `<div class="lucky-note">${bt('Compatibility', '契合度')}: <strong>${average}%</strong>${scores.length > 1 ? ` (${bt('lowest', '最低')} ${Math.min(...scores)}%)` : ''}</div>`;
+    return `<strong>${average}%</strong>${scores.length > 1 ? ` (${bt('lowest', '最低')} ${Math.min(...scores)}%)` : ''}`;
   };
-  const row = (title, note, code, members) => `<div class="lucky-row"><div><strong>${title}</strong><div class="lucky-note">${note}</div>${code === '—' ? '' : `<div class="lucky-note">${bt('Digit order: ', '数字顺序：')}${pairs(code)}</div>${fit(code, members)}`}</div><div class="lucky-code">${code}</div></div>`;
+  const detail = (code, members) => `<div class="lucky-note"><strong>${code}</strong> · ${bt('Compatibility', '契合度')} ${fit(code, members)} · ${pairs(code)}</div>`;
+  const row = (title, note, codes, members) => `<div class="lucky-row"><div><strong>${title}</strong><div class="lucky-note">${note}</div>${codes.map(c => detail(c, members)).join('')}</div><div class="lucky-code">${codes.length ? codes.join('<br>') : '—'}</div></div>`;
   const people = data.people.map(m => row(nameOf(m), m.life === null
     ? `${roles[m.role]} · ${bt('needs a full birth date', '需要完整出生日期')}`
-    : `${roles[m.role]} · ${bt('Life Path', '生命数字')} ${m.life}`, m.code || '—', [m])).join('');
+    : `${roles[m.role]} · ${bt('Life Path', '生命数字')} ${m.life}`, m.codes || [], [m])).join('');
   const combined = data.combined.map(r => {
     const left = r.omitted.length ? ` · ${bt('left out (no full birth date): ', '未计入（缺完整出生日期）：')}${r.omitted.map(nameOf).join(', ')}` : '';
-    return row(kinds[r.kind](r), `${r.members.map(m => m.life).join(' + ')} → ${r.root}${left}`, r.code, r.members);
+    return row(kinds[r.kind](r), `${bt('Life Paths', '生命数字')} ${r.members.map(m => m.life).join(', ')}${left}`, r.codes, r.members);
   }).join('');
   return `<div class="lucky-group">${bt('Each person', '个人')}</div>${people}
     ${combined ? `<div class="lucky-group">${bt('Combined', '组合')}</div>${combined}` : ''}
-    <p class="lucky-note">${bt('A personal number comes from the birth date (numerology Life Path). A combined number adds those Life Path numbers and reduces the total to one digit. There are only nine possible results, so numbers can repeat. The digits are placed in the most favourable order by the Eight Mansions digit-pair method: each neighbouring pair forms a star (Sheng Qi, Tian Yi, Yan Nian and Fu Wei are favourable; Huo Hai, Liu Sha, Wu Gui and Jue Ming are not), and 5 is read across. For reflection and entertainment only.', '个人号码由出生日期（生命数字）推算；组合号码将各人生命数字相加后化为一位数。结果只有九种，号码可能重复。数字按八星数字能量法排出最吉顺序：相邻两数成一星（生气、天医、延年、伏位为吉；祸害、六煞、五鬼、绝命为凶），数字5略过连读。仅供娱乐参考。')}</p>`;
+    <p class="lucky-note">${bt('Each list holds the three highest-scoring 4-digit numbers, scored exactly like a plate or phone number: digit order (Eight Mansions pairs, 35%), digit elements against the useful elements in the birth chart (35%), the 81-number table (15%), and Life Path and Ba Zhai group (15%). Only favourable-element digits and favourable pairs are used; 5 and 0 are read across. A combined list is scored for all its members together. The weights are this app\'s own. For reflection and entertainment only.', '每组列出得分最高的三个四位数，评分方法与车牌、电话号码相同：数字顺序（八星，35%）、数字五行对命局喜用神（35%）、81数理（15%）、生命数字与八宅命组（15%）。仅用喜用五行的数字与吉星组合，5、0略过连读。组合号码按全体成员共同评分。比重为本应用自定。仅供娱乐参考。')}</p>`;
+}
+
+// Saved records with no birth latitude (older records). The Ascendant and houses need it, so they are named here;
+// nothing is changed or removed.
+function profilesMissingLatitude(u) {
+  const groups = [
+    [bt('You', '本人'), [u?.profile]], [bt('Life Partner', '生活伴侣'), [u?.partner]], [bt('Child', '子女'), u?.children || []],
+    [bt('Business Partner', '事业伙伴'), [u?.businessPartner, ...(u?.additionalBizPartners || [])]]
+  ];
+  return groups.flatMap(([role, list]) => list.filter((r) => r && r.birthdate && !(typeof r.birthLatitude === 'number' && !isNaN(r.birthLatitude)))
+    .map((r) => ({ role, name: [r.englishFirstName, r.englishLastName].filter(Boolean).join(' ') || role, country: r.birthLocation || r.birthCountry || '' })));
+}
+function renderLatitudeNotice(u) {
+  const el = document.getElementById('latitudeNotice');
+  if (!el) return;
+  const missing = profilesMissingLatitude(u);
+  el.classList.toggle('hidden', !missing.length);
+  el.innerHTML = missing.length ? `<div style="border-left:4px solid var(--warning);padding-left:10px">
+    <strong>${bt('Profiles with no birth latitude', '缺少出生纬度的档案')} (${missing.length})</strong>
+    <ul style="margin:6px 0;padding-left:20px">${missing.map((m) => `<li><strong>${escapeHtml(m.name)}</strong> — ${m.role}${m.country ? ` · ${escapeHtml(m.country)}` : ''}</li>`).join('')}</ul>
+    <div style="font-size:11px;color:var(--muted)">${bt('Open each profile, check the birth country and region, and save it: the latitude is filled in from them. Until then the rising sign and houses are not shown and the predicted life expectancy uses the birth country.', '请打开各档案核对出生国家与地区后保存，纬度会自动填入。在此之前不显示上升星座与宫位，预测寿命以出生国纬度推算。')}</div>
+  </div>` : '';
 }
 
 function renderLuckyNumberSummaryCard(u) {
@@ -8675,7 +8692,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
         ${overviewTile(bt('Da Yun (Current Cycle)','大运（当前）'), `${bt('Start Age','起运年龄')} ${p.nominalStartAge} (${p.daYunStartYear})`)}
         ${overviewTile(bt('Predicted Life Expectancy','预测寿命'), `${p.lifespan} ${bt('Yrs','岁')}`)}
-        ${overviewTile(bt('Numerology Life Path','生命数字'), `${p.life} (${bt('Lucky No.','幸运号码')}: ${p.lifeLuckyNumber})`)}
+        ${overviewTile(bt('Numerology Life Path','生命数字'), `${p.life} (${bt('Lucky Nos.','幸运号码')}: ${p.lifeLuckyNumber})`)}
         ${overviewTile(bt('Sun Sign','太阳星座'), p.astro.en)}
         ${overviewTile(bt('I Ching Hexagram','易经本命卦'), `#${p.hexNo}`)}
         ${overviewTile(bt('Zi Wei Life Palace','紫微命宫'), p.ziwei.lifePalaceName)}
@@ -8737,7 +8754,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
   const artDetailsSummaryMore = `
     <h2 class="section-header" ${idAttr('detailssummary-more')}>${bt('Details Summary','详情摘要')}</h2>
     <article class="reading" style="padding-top:0">
-      ${summaryRow(bt('Numerology Life Path','生命数字'), `${p.life} (${bt('Lucky Number','幸运号码')}: ${p.lifeLuckyNumber})`)}
+      ${summaryRow(bt('Numerology Life Path','生命数字'), `${p.life} (${bt('Lucky Numbers','幸运号码')}: ${p.lifeLuckyNumber})`)}
       ${summaryRow(bt('Sun Sign','太阳星座'), p.astro.en)}
     </article>
   `;
@@ -9360,45 +9377,36 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
       )}</div>
       <span class="pill">${trPill('Tai Yi Shen Shu (太乙神數)')}</span>
       <div class="calc-box" style="font-size:11px;margin-top:8px">${bt(
-        'Tai Yi\'s traditional method tracks the Supreme One through 16 palaces to divine macro/national-scale events, and was historically restricted to court astrologers. Following the Tai Yi Jin Jing (太乙金鏡) yearly-cast mechanics, the full classical cast below - Accumulated Years, Bureau (Yang/Yin Dun), Tai Yi\'s own real Palace position, Ji Shen, the Three Foundations, Host Eye/Wen Chang, Guest Eye/Shi Ji, "the palace behind Tai Yi," the Host/Guest Counts (with their Harmony/Discordant verdicts), and now the Primary/Vice Generals - is genuinely calculated, not a proxy. The Macro Theme further below remains a supplementary, Day-Master-based reading alongside the real palace cast, not a replacement for it.',
-        '太乙神数传统方法追踪「太乙」游历十六宫以占测宏观／国家级事件，历史上仅限宫廷星官使用。依你提供的《太乙金镜》年计排演法，下方完整的古法排盘——积年、局数（阳遁／阴遁）、太乙本身的真实落宫、计神、三基、天目文昌、地目始击、「太乙落后一宫」、主算／客算（含和／不和判断），以及现已纳入的大将／参将——现已全数据实推算，不再是替代性简化指标。下方的宏观主题解读，则作为搭配真实排盘的辅助参考（以日主为基准），而非取代排盘本身。'
+        'Tai Yi was used for matters of state and the year at large. The cast below follows the Tang-dynasty 太乙金鏡式經 (Wang Ximing), checked against its own table of 72 bureaus. The one-word reading at the end is this app\'s summary of the conditions that book defines.',
+        '太乙神数古时用以占国事与年运。下方排盘依唐代王希明《太乙金鏡式經》，并以该书七十二局立成表核对。末尾一词之评为本应用对书中格局的归纳。'
       )}</div>
       ${(() => {
         const yc = p.taiYi.yearlyCast;
-        return `
-        <div style="font-size:12px;font-weight:700;color:var(--plum);margin-top:10px">${bt('Yearly Cast (年计) - Natal Year','年计——本命年份')}</div>
-        ${renderInfoRows([
-          { label: 'Accumulated Years (太乙积年)', value: `${yc.accumulatedYears.toLocaleString()}`, color: 'var(--plum)', bg: 'var(--goldsoft)' },
-          { label: 'Bureau (太乙局)', value: `${bt(yc.dun === 'yang' ? 'Yang Dun' : 'Yin Dun', yc.dun === 'yang' ? '阳遁' : '阴遁')} ${yc.bureauNumber}`, color: 'var(--plum)', bg: 'var(--goldsoft)' },
-          { label: 'Tai Yi Palace (太乙落宫)', value: `${yc.palace.name} (${yc.palace.cn}) ${yc.palace.num}`, color: 'var(--plum)', bg: '#fff' },
-          { label: 'Year in Palace', value: `${bt(`Year ${yc.yearInPalace} - ${yc.phase.en}`, `第${yc.yearInPalace}年——${yc.phase.zh}`)}`, color: 'var(--plum)', bg: '#fff' },
-          { label: 'Ji Shen (计神)', value: `${yc.jiShen.name} (${yc.jiShen.cn})`, color: 'var(--plum)', bg: '#fff' }
-        ])}
-        <div style="font-size:12px;font-weight:700;color:var(--plum);margin-top:10px">${bt('The Three Foundations (三基)','三基')}</div>
-        ${renderInfoRows([
-          { label: 'Jun Ji (君基 - Emperor)', value: `${yc.threeFoundations.junJi.name} (${yc.threeFoundations.junJi.cn})`, color: 'var(--plum)', bg: '#fff' },
-          { label: 'Chen Ji (臣基 - Minister)', value: `${yc.threeFoundations.chenJi.name} (${yc.threeFoundations.chenJi.cn})`, color: 'var(--plum)', bg: '#fff' },
-          { label: 'Min Ji (民基 - Citizen)', value: `${yc.threeFoundations.minJi.name} (${yc.threeFoundations.minJi.cn})`, color: 'var(--plum)', bg: '#fff' }
-        ])}
-        <div style="font-size:12px;font-weight:700;color:var(--plum);margin-top:10px">${bt('Host/Guest Eyes and Counts (文昌／始击 · 主算／客算)','文昌／始击・主算／客算')}</div>
-        ${renderInfoRows([
-          { label: 'Wen Chang (天目文昌 - Host Eye)', value: `${yc.wenChang.sector.sector} (${yc.wenChang.sector.cn})`, color: 'var(--plum)', bg: '#fff' },
-          { label: 'Shi Ji (地目始击 - Guest Eye)', value: `${yc.shiJi.sector.sector} (${yc.shiJi.sector.cn})`, color: 'var(--plum)', bg: '#fff' },
-          { label: 'Palace Behind Tai Yi (太乙落后一宫)', value: `${yc.behindPalace.name} (${yc.behindPalace.cn}) ${yc.behindPalace.num}`, color: 'var(--plum)', bg: '#fff' },
-          { label: 'Host Count (主算)', value: `${yc.hostCount} - ${bt(yc.hostHarmony ? yc.hostHarmony.en : '', yc.hostHarmony ? yc.hostHarmony.zh : '')}`, color: 'var(--plum)', bg: yc.hostHarmony && yc.hostHarmony.code === 'he_ju' ? 'var(--goldsoft)' : '#fff' },
-          { label: 'Guest Count (客算)', value: `${yc.guestCount} - ${bt(yc.guestHarmony ? yc.guestHarmony.en : '', yc.guestHarmony ? yc.guestHarmony.zh : '')}`, color: 'var(--plum)', bg: yc.guestHarmony && yc.guestHarmony.code === 'he_ju' ? 'var(--goldsoft)' : '#fff' }
-        ])}
-        <div style="font-size:12px;font-weight:700;color:var(--plum);margin-top:10px">${bt('Primary/Vice Generals (大将／参将)','大将／参将')}</div>
-        ${renderInfoRows([
-          { label: 'Host Primary General (主算大将)', value: `${bt(yc.hostGeneral.primary.name, yc.hostGeneral.primary.cn)} (${yc.hostGeneral.primary.num})${yc.hostGeneral.besieged ? ' - ' + bt('Besieged (入中)','入中') : ''}`, color: 'var(--plum)', bg: yc.hostGeneral.besieged ? '#f8e6e6' : '#fff' },
-          { label: 'Host Vice General (主算参将)', value: `${bt(yc.hostGeneral.vice.name, yc.hostGeneral.vice.cn)} (${yc.hostGeneral.vice.num})`, color: 'var(--plum)', bg: '#fff' },
-          { label: 'Guest Primary General (客算大将)', value: `${bt(yc.guestGeneral.primary.name, yc.guestGeneral.primary.cn)} (${yc.guestGeneral.primary.num})${yc.guestGeneral.besieged ? ' - ' + bt('Besieged (入中)','入中') : ''}`, color: 'var(--plum)', bg: yc.guestGeneral.besieged ? '#f8e6e6' : '#fff' },
-          { label: 'Guest Vice General (客算参将)', value: `${bt(yc.guestGeneral.vice.name, yc.guestGeneral.vice.cn)} (${yc.guestGeneral.vice.num})`, color: 'var(--plum)', bg: '#fff' }
-        ])}
-        `;
+        const row = (label, value, bg) => ({ label, value, color: 'var(--plum)', bg: bg || '#fff' });
+        const head = (en, zh) => `<div style="font-size:12px;font-weight:700;color:var(--plum);margin-top:10px">${bt(en, zh)}</div>`;
+        const eye = x => bt(`${x.sector.sector} - ${x.sector.deity}`, `${x.sector.cn}（${x.sector.deityCN}）`);
+        const gen = g => bt(`${g.primary.name} (${g.primary.num}) / ${g.vice.name} (${g.vice.num})`, `${g.primary.cn}／${g.vice.cn}`);
+        const br = b => bt(b.name, b.cn);
+        return head('Yearly Cast (歲計) - Birth Year', '歲計——本命年') + renderInfoRows([
+          row('Bureau (太乙局)', bt(`${yc.bureauNumber} of 72`, `第${yc.bureauNumber}局（共72局）`), 'var(--goldsoft)'),
+          row('Tai Yi Palace (太乙落宮)', bt(`${yc.palace.name} (${yc.palace.cn}) ${yc.palace.num}, year ${yc.yearInPalace} - ${yc.phase.en}`, `${yc.palace.cn}宮，第${yc.yearInPalace}年（${yc.phase.zh}）`)),
+          row('Ji Shen (計神)', br(yc.jiShen)),
+          row('Host Eye (天目文昌)', eye(yc.wenChang)),
+          row('Guest Eye (地目始擊)', eye(yc.shiJi)),
+          row('Host Count (主算)', bt(`${yc.hostCount} - ${yc.hostHarmony.en}`, `${yc.hostCount}（${yc.hostHarmony.zh}）`)),
+          row('Host General / Deputy (主大將／參將)', gen(yc.hostGeneral)),
+          row('Guest Count (客算)', bt(`${yc.guestCount} - ${yc.guestHarmony.en}`, `${yc.guestCount}（${yc.guestHarmony.zh}）`)),
+          row('Guest General / Deputy (客大將／參將)', gen(yc.guestGeneral))
+        ]) + head('The Three Foundations (三基)', '三基') + renderInfoRows([
+          row('Jun Ji (君基)', br(yc.threeFoundations.junJi)),
+          row('Chen Ji (臣基)', br(yc.threeFoundations.chenJi)),
+          row('Min Ji (民基)', br(yc.threeFoundations.minJi))
+        ]) + head('Conditions Formed (格局)', '格局') + (yc.conditions.length
+          ? renderInfoRows(yc.conditions.map(x => row(bt(x.en.split(':')[0], x.cn), bt(x.en.slice(x.en.indexOf(': ') + 2), x.zh.slice(x.zh.indexOf('：') + 1)), x.weight < 0 ? '#f8e6e6' : '#fff')))
+          : `<div style="font-size:12px;padding:6px 0">${bt('None of 掩, 擊, 囚, 格, 對, 迫 or 關 is formed.', '掩、擊、囚、格、對、迫、關皆不成。')}</div>`);
       })()}
       ${renderInfoRows([
-        { label: 'Tai Yi Macro Rating (supplementary theme)', value: bt(p.taiYi.tierEN, p.taiYi.tierZH), color: p.taiYi.tierColor, bg: '#fff' }
+        { label: 'Birth-Year Reading (年運總評)', value: bt(p.taiYi.tierEN, p.taiYi.tierZH), color: p.taiYi.tierColor, bg: '#fff' }
       ])}
       <div style="padding:10px;background:#f5f3ec;border-left:3px solid var(--gold);border-radius:0 8px 8px 0;font-size:12px;margin-top:6px">${bt(p.taiYi.themeEN, p.taiYi.themeZH)}</div>
       ${generateDeepAnalysisData('tai_yi', p, {title: 'Tai Yi Shen Shu Macro Deep Analysis'})}
@@ -9860,12 +9868,12 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
         </label>
         <label class="field" style="margin:0 0 10px"><span style="font-size:12px">${bt('Auspicious / Inauspicious Tier','吉凶等级')}</span>
             <select id="zrTier_${prefix}" style="margin-top:5px; width:100%; padding:10px; border:1px solid #ccc; border-radius:4px" autocomplete="off">
-              <option value="Extremely Auspicious">${bt('Extremely Auspicious','大吉')}</option>
-              <option value="Highly Auspicious">${bt('Highly Auspicious','颇吉')}</option>
+              <option value="Extremely Auspicious">${bt('Extremely Auspicious','极吉')}</option>
+              <option value="Highly Auspicious">${bt('Highly Auspicious','大吉')}</option>
               <option value="Auspicious" selected>${bt('Auspicious','吉')}</option>
               <option value="Inauspicious">${bt('Inauspicious','凶')}</option>
-              <option value="Highly Inauspicious">${bt('Highly Inauspicious','颇凶')}</option>
-              <option value="Extremely Inauspicious">${bt('Extremely Inauspicious','大凶')}</option>
+              <option value="Highly Inauspicious">${bt('Highly Inauspicious','大凶')}</option>
+              <option value="Extremely Inauspicious">${bt('Extremely Inauspicious','极凶')}</option>
             </select>
         </label>
         <button class="secondary btnFindDates" data-prefix="${prefix}" style="width:100%; padding:12px; background:var(--gold); color:#fff; border:none; border-radius:4px; font-weight:bold; cursor:pointer">${bt('Find Dates in This Tier','查询此等级日期')}</button>
@@ -9975,7 +9983,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
     <article class="reading">
       ${renderInfoRows([
         { label: 'Life Path Number', value: p.life, color: 'var(--plum)', bg: 'var(--goldsoft)' },
-        { label: 'Life Lucky Number (4-digit)', value: p.lifeLuckyNumber, color: '#1565c0', bg: '#e3f2fd' },
+        { label: 'Lucky Numbers (4-digit)', value: p.lifeLuckyNumber, color: '#1565c0', bg: '#e3f2fd' },
         { label: 'Favorable Numbers', value: p.numCompat.join(', '), color: 'var(--success)', bg: '#e8f5e9' },
       ])}
       ${generateDeepAnalysisData('numerology', p, {title: 'Numerology Life Path Profile'})}
@@ -10319,7 +10327,7 @@ function generateSummaryCardHTML(focusP, compareP, isBusiness, isZh, prefix = 'i
   const dailyAvoidColor = bt(ELEMENT_COLOR_EN[avoidElemIdx], ELEMENT_COLOR_ZH[avoidElemIdx]);
   const todayDateStr = today.toLocaleDateString(isZh ? 'zh-CN' : 'en-SG', { weekday: 'long', day: 'numeric', month: 'long' });
   // ENHANCEMENT 6 FIX: fold San Shi (Da Liu Ren's daily San Chuan + the current flowing year's Tai Yi
-  // macro theme) into the Daily Highlight, alongside the existing BaZi/QMDJ-based reading.
+  // yearly reading) into the Daily Highlight, alongside the existing BaZi/QMDJ-based reading.
   const dailyDLR = getDailyDaLiuRenForProfile(focusP);
   const yearTaiYi = getCurrentYearTaiYiForProfile(focusP);
   const highlightHTML = `
@@ -10329,7 +10337,7 @@ function generateSummaryCardHTML(focusP, compareP, isBusiness, isZh, prefix = 'i
       ${isClash ? bt(' This also forms a Six Clash with your Day Branch - a lower-key day, best for review rather than new starts.', ' 且与您的日支形成六冲——今日宜低调行事，适合检讨反思而非开创新局。') : ''}
       ${isHarmony ? bt(' This also forms a Six Harmony with your Day Branch - a smoother, more cooperative day than usual.', ' 且与您的日支形成六合——今日较为顺利，人际合作更为顺畅。') : ''}
       <div style="margin-top:6px;padding-top:6px;border-top:1px dashed rgba(255,255,255,0.2)">${bt(`Da Liu Ren (San Shi) today's Chu Chuan: ${branches[dailyDLR.chuChuan]} (${dailyDLR.chuChuanGeneral.split(' ')[0]}) - rated ${dailyDLR.chuChuanRating.tierEN}.`, `今日大六壬（三式）初传：${branchCN[dailyDLR.chuChuan]}（${dailyDLR.chuChuanGeneral.split('(')[1]?.replace(')','')}）——评级${dailyDLR.chuChuanRating.tierZH}。`)}</div>
-      <div style="margin-top:3px">${bt(`This year's Tai Yi macro theme (San Shi): ${yearTaiYi.tierEN}.`, `本年太乙宏观主题（三式）：${yearTaiYi.tierZH}。`)}</div>
+      <div style="margin-top:3px">${bt(`This year's Tai Yi reading (San Shi): ${yearTaiYi.tierEN}. ${yearTaiYi.themeEN}`, `本年太乙（三式）：${yearTaiYi.tierZH}。${yearTaiYi.themeZH}`)}</div>
     </div>`;
   return `
     ${compatHTML}
@@ -10448,6 +10456,7 @@ function renderAllViews() {
     if ($('#bizViewContent')) $('#bizViewContent').innerHTML = renderSystemChart(bizP, 'b', calculateTrueCompatibility(p, bizP, true), true, p);
   } else { if ($('#bizSummaryCard')) $('#bizSummaryCard').classList.add('hidden'); }
   renderAdditionalBizPartners();
+  renderLatitudeNotice(u);
   renderLuckyNumberSummaryCard(u);
 
   // Draw Individual Chart
@@ -10527,7 +10536,7 @@ function prefillCountryCityFields(targetIdPrefix, prof) {
   // saved latitude directly (rather than re-deriving it from the country match, which may not be exact),
   // same round-trip principle as location/longitude/timezone above. Left blank (not defaulted) when the
   // profile genuinely has none yet, so a re-save without touching the country dropdown doesn't invent one.
-  if (latField) latField.value = (typeof prof.birthLatitude === 'number') ? prof.birthLatitude : '';
+  if (latField) latField.value = (typeof prof.birthLatitude === 'number') ? prof.birthLatitude : latitudeForPerson(prof);
 }
 function prefillPartnerForm(prefix) {
   const prof = getProfileByPrefix(prefix); if (!prof) return;
@@ -11528,17 +11537,17 @@ function buildIntegratedSignals(p, prefix) {
     if (q.yiMaPalace) add('qmdj', 'luck', 0, bt(`Yi Ma (traveling horse) sits in palace ${q.yiMaPalace} (${integPalaceDir(q.yiMaPalace)}) - movement, travel and relocation are favoured from that direction.`, `驿马落第${q.yiMaPalace}宫（${integPalaceDir(q.yiMaPalace)}）——出行、迁移宜自该方位着手。`));
   });
 
-  // ---- San Shi: natal Da Liu Ren + Tai Yi (natal macro theme, flowing-year macro theme) ----
+  // ---- San Shi: natal Da Liu Ren + Tai Yi (birth year, this year, next year) ----
   safe('sanshi', () => {
     const r = rateBranchOnly(p.daLiuRen.chuChuan, dm, bazi.dayBranchIdx);
     add('sanshi', 'life', r.score >= 1 ? 1 : (r.score < 0 ? -1 : 0), bt(`Natal Da Liu Ren: Chu Chuan ${branchCN[p.daLiuRen.chuChuan]} with ${p.daLiuRen.chuChuanGeneral}, rated ${r.tierEN} against your Day Master.`, `本命大六壬：初传${branchCN[p.daLiuRen.chuChuan]}，乘${p.daLiuRen.chuChuanGeneral}，对日主评级「${r.tierZH}」。`));
     const t = p.taiYi;
-    add('sanshi', 'life', t.score >= 1 ? 1 : (t.score <= -1 ? -1 : 0), bt(`Tai Yi macro theme of your birth year: ${t.tierEN} - ${t.themeEN}`, `出生年太乙宏观主题：${t.tierZH}——${t.themeZH}`));
+    add('sanshi', 'life', t.score >= 1 ? 1 : (t.score <= -1 ? -1 : 0), bt(`Tai Yi reading of your birth year: ${t.tierEN} - ${t.themeEN}`, `出生年太乙：${t.tierZH}——${t.themeZH}`));
     const cur = getCurrentYearTaiYiForProfile(p);
-    add('sanshi', 'thisYear', cur.score >= 1 ? 1 : (cur.score <= -1 ? -1 : 0), bt(`Tai Yi macro theme for ${cur.flowingYear}: ${cur.tierEN} - ${cur.themeEN}`, `${cur.flowingYear}年太乙宏观主题：${cur.tierZH}——${cur.themeZH}`));
-    const ny = cur.flowingYear + 1, nst = mod(ny - 4, 10), nbr = mod(ny - 4, 12);
-    const nxt = computeTaiYiMacroTheme(nst, nbr, dm, bazi.dayBranchIdx);
-    add('sanshi', 'nextYear', nxt.score >= 1 ? 1 : (nxt.score <= -1 ? -1 : 0), bt(`Tai Yi macro theme for ${ny}: ${nxt.tierEN} - ${nxt.themeEN}`, `${ny}年太乙宏观主题：${nxt.tierZH}——${nxt.themeZH}`));
+    add('sanshi', 'thisYear', cur.score >= 1 ? 1 : (cur.score <= -1 ? -1 : 0), bt(`Tai Yi reading for ${cur.flowingYear}: ${cur.tierEN} - ${cur.themeEN}`, `${cur.flowingYear}年太乙：${cur.tierZH}——${cur.themeZH}`));
+    const ny = cur.flowingYear + 1;
+    const nxt = computeTaiYiYearlyCast(ny).verdict;
+    add('sanshi', 'nextYear', nxt.score >= 1 ? 1 : (nxt.score <= -1 ? -1 : 0), bt(`Tai Yi reading for ${ny}: ${nxt.tierEN} - ${nxt.themeEN}`, `${ny}年太乙：${nxt.tierZH}——${nxt.themeZH}`));
   });
 
   // ---- Ze Ri (only the real Day-Branch clash/harmony rule - see the honesty rules above) ----
@@ -11631,7 +11640,7 @@ function buildIntegratedSignals(p, prefix) {
       add('numerology', 'love', 0, bt(`Soul Urge number ${wn.soulUrge}: ${mean(wn.soulUrge).en} - what you are inwardly seeking, including in relationships.`, `灵魂渴望数${wn.soulUrge}：${mean(wn.soulUrge).zh}——您内心所追求的，包括在感情中。`));
       add('numerology', 'life', 0, bt(`Personality number ${wn.personality}${wn.personalityIsMaster ? ' (Master Number)' : ''}: ${mean(wn.personality).en} - the face you show others.`, `人格数${wn.personality}${wn.personalityIsMaster ? '（大师数）' : ''}：${mean(wn.personality).zh}——您展现给他人的面貌。`));
     }
-    add('numerology', ['wealth', 'luck'], 0, bt(`Favourable numbers for dates, addresses and identifiers: ${p.numCompat.join(', ')}; less resonant: ${p.numAvoid.join(', ')}.`, `适合用于日期、地址与标识的有利数字：${p.numCompat.join('、')}；较不契合：${p.numAvoid.join('、')}。`));
+    add('numerology', ['wealth', 'luck'], 0, bt(`Favourable numbers for dates, addresses and identifiers: ${p.numCompat.join(', ')}.`, `适合用于日期、地址与标识的有利数字：${p.numCompat.join('、')}。`));
   });
 
   // ---- Western Astrology ----
@@ -13491,7 +13500,7 @@ function initListeners() {
                   const u = activeUser(); const prof = getProfileByPrefix(prefix); const p = prof ? getProfileData(prof) : getProfileData();
                   const partnerP = ($(`#checkVehicleSharedPartner_${prefix}`)?.checked && u?.partner) ? getProfileData(u.partner) : null;
                   const res = auditVehicleScore(val, p, partnerP);
-                  box.innerHTML = `<strong>Plate "${val}" Score: <span style="color:${scoreColor(res.score)}">${res.score}%</span></strong><br><span style="font-size:12px">${res.explanation}</span>${renderStandardDeepAnalysis('Vehicle Plate Elemental Deep Analysis', `Parsed elemental composition of "${val}" scored ${res.score}%.`, res.explanation, `Score reflects how well the plate's elemental composition supports this profile's Day Master${partnerP?" and the Life Partner's":''}.`, res.hl, res.pos, res.neg, res.cau)}`;
+                  box.innerHTML = `<strong>Plate "${val}" Score: <span style="color:${scoreColor(res.score)}">${res.score}%</span></strong><br><span style="font-size:12px">${res.explanation}</span>${renderStandardDeepAnalysis('Vehicle Plate Elemental Deep Analysis', `Parsed elemental composition of "${val}" scored ${res.score}%.`, res.explanation, `Score reflects the plate's digit order, elements and 81 number against this profile${partnerP?" and the Life Partner's":''}.`, res.hl, res.pos, res.neg, res.cau)}`;
                   box.style.display = 'block';
               }
           }
@@ -13507,7 +13516,7 @@ function initListeners() {
                   const u = activeUser(); const prof = getProfileByPrefix(prefix); const p = prof ? getProfileData(prof) : getProfileData();
                   const partnerP = ($(`#checkMobileSharedPartner_${prefix}`)?.checked && u?.partner) ? getProfileData(u.partner) : null;
                   const res = auditMobileScore(val, p, partnerP);
-                  box.innerHTML = `<strong>Number "${val}" Score: <span style="color:${scoreColor(res.score)}">${res.score}%</span></strong><br><span style="font-size:12px">${res.explanation}</span>${renderStandardDeepAnalysis('Mobile Number Elemental Deep Analysis', `Parsed elemental composition of "${val}" scored ${res.score}%.`, res.explanation, `Score reflects how well the number's elemental composition supports this profile's Day Master${partnerP?" and the Life Partner's":''}.`, res.hl, res.pos, res.neg, res.cau)}`;
+                  box.innerHTML = `<strong>Number "${val}" Score: <span style="color:${scoreColor(res.score)}">${res.score}%</span></strong><br><span style="font-size:12px">${res.explanation}</span>${renderStandardDeepAnalysis('Mobile Number Elemental Deep Analysis', `Parsed elemental composition of "${val}" scored ${res.score}%.`, res.explanation, `Score reflects the number's digit order, elements and 81 number against this profile${partnerP?" and the Life Partner's":''}.`, res.hl, res.pos, res.neg, res.cau)}`;
                   box.style.display = 'block';
               }
           }
@@ -13518,25 +13527,26 @@ function initListeners() {
           const vDigits = Number($(`#vehicleDigitSelect_${prefix}`)?.value || 4);
           const shared = $(`#sharedPartnerVehicle_${prefix}`)?.checked && u?.partner;
           const partnerP = shared ? getProfileData(u.partner) : null;
-          const seedOffset = Math.floor(Math.random() * 1000);
-          const res = generateUnanchoredVehicle(p, partnerP, vDigits, seedOffset);
-          if ($(`#vehicleNumberDisplay_${prefix}`)) $(`#vehicleNumberDisplay_${prefix}`).textContent = res.number;
-          if ($(`#vehicleCalcDetails_${prefix}`)) $(`#vehicleCalcDetails_${prefix}`).innerHTML = `<div style="font-size:12px;color:${scoreColor(res.score)};font-weight:700">Score: ${res.score}%</div><div style="font-size:12px;margin-top:4px">${res.explanation}</div>`;
+          showSuggestions($(`#vehicleNumberDisplay_${prefix}`), $(`#vehicleCalcDetails_${prefix}`), suggestVehicleNumbers(p, partnerP, vDigits));
       }
       if (e.target.classList.contains('btnRegenMobile')) {
           const prefix = e.target.dataset.prefix || 'i';
           const u = activeUser(); const prof = getProfileByPrefix(prefix); const p = prof ? getProfileData(prof) : getProfileData();
           const mDigits = Number($(`#mobileDigitSelect_${prefix}`)?.value || 8);
           const prefixSel = $(`#mobilePrefixSelect_${prefix}`)?.value || 'auto';
-          const mobilePrefixDigit = prefixSel === 'auto' ? chooseMobilePrefix(p, partnerP) : prefixSel;
           const shared = $(`#sharedPartnerMobile_${prefix}`)?.checked && u?.partner;
           const partnerP = shared ? getProfileData(u.partner) : null;
-          const seedOffset = Math.floor(Math.random() * 1000);
-          const res = generateUnanchoredMobile(p, partnerP, mDigits, mobilePrefixDigit, seedOffset);
-          if ($(`#mobileNumberDisplay_${prefix}`)) $(`#mobileNumberDisplay_${prefix}`).textContent = res.number;
-          if ($(`#mobileCalcDetails_${prefix}`)) $(`#mobileCalcDetails_${prefix}`).innerHTML = `<div style="font-size:12px;color:${scoreColor(res.score)};font-weight:700">Score: ${res.score}%</div><div style="font-size:12px;margin-top:4px">${res.explanation}</div>`;
+          showSuggestions($(`#mobileNumberDisplay_${prefix}`), $(`#mobileCalcDetails_${prefix}`), suggestMobileNumbers(p, partnerP, mDigits, prefixSel));
       }
   });
+}
+
+// The top three suggestions: the numbers in the display, each with its score and reading underneath.
+function showSuggestions(display, details, list) {
+  if (display) display.textContent = list.map((r) => r.number).join(' · ');
+  if (details) details.innerHTML = list.length
+    ? list.map((r, i) => `<div style="margin-top:8px"><div style="font-size:12px;color:${scoreColor(r.score)};font-weight:700">${i + 1}. ${r.number} — ${bt('Score', '得分')}: ${r.score}%</div><div style="font-size:12px;margin-top:4px">${r.explanation}</div></div>`).join('')
+    : `<div style="font-size:12px">${bt('No number of this length meets the rules for this profile.', '此长度没有符合本命盘规则的号码。')}</div>`;
 }
 
 window.addEventListener('DOMContentLoaded', () => { 

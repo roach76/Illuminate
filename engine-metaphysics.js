@@ -266,264 +266,135 @@ function castDaLiuRen(bazi, zhongqiName) {
   };
 }
 
-// ENHANCEMENT 5/6 FIX: Tai Yi Shen Shu (太乙神數) - the "Heaven Disc" of the San Shi. Public, verifiable
-// reference material for Tai Yi's actual 16-palace casting mechanics is extremely sparse (it was
-// historically restricted to court astrologers), so unlike Da Liu Ren above - where every table was
-// individually verified against primary sources - this is deliberately NOT presented as a full
-// traditional cast. Instead it's an honestly-labelled macro-scale THEME indicator: it reuses the same
-// verified elemental-relationship engine as the Da Yun rating (rateDaYunCycle), applied to the current
-// flowing year's stem/branch against the Day Master, since Tai Yi's traditional domain is precisely
-// large-scale/collective-level timing rather than personal day-to-day affairs.
-const TAIYI_THEME_BY_TIER = {
-  'Extremely Good': { en: 'A macro-favourable period - broader circumstances (career environment, family/community stability, large-scale plans) tend to run with you.', zh: '大环境有利的时期——大局面（事业环境、家庭／社群稳定、大型计划）多能顺势而为。' },
-  'Very Good': { en: 'Generally supportive macro conditions for larger undertakings and long-horizon plans.', zh: '大环境整体有利，适合推进较大规模的事务与长远计划。' },
-  'Good': { en: 'Mildly favourable macro backdrop - steady rather than dramatic support.', zh: '大环境略为有利——支持力道平稳而非剧烈。' },
-  'Neutral': { en: 'Macro conditions are neither pushing nor pulling - outcomes depend more on individual effort than the broader environment.', zh: '大环境不推不拉——结果更取决于个人努力，而非大环境本身。' },
-  'Bad': { en: 'Some macro friction - larger plans may meet more resistance or delay than usual; keep contingencies ready.', zh: '大环境略有阻力——较大计划可能遇到较多延误，宜预留应变空间。' },
-  'Very Bad': { en: 'Notable macro headwinds - a period to consolidate rather than expand large-scale undertakings.', zh: '大环境阻力明显——此时期宜巩固而非扩张大型事务。' },
-  'Extremely Bad': { en: 'Significant macro pressure - exercise particular caution with large commitments, major moves, or high-stakes ventures during this period.', zh: '大环境压力显著——此时期对重大承诺、大型行动或高风险事务宜格外谨慎。' }
-};
-function computeTaiYiMacroTheme(yearStemIdx, yearBranchIdx, dmStemIdx, dayBranchIdx) {
-  const rating = rateDaYunCycle(yearStemIdx, yearBranchIdx, dmStemIdx, dayBranchIdx);
-  const theme = TAIYI_THEME_BY_TIER[rating.tierEN];
-  return { ...rating, themeEN: theme.en, themeZH: theme.zh };
-}
-
-// ENHANCEMENT (this round): Tai Yi Shen Shu (太乙神數) - the first 3 steps of a genuine classical
-// Yearly Cast (年计), per the Tai Yi Jin Jing (太乙金鏡) mechanics you supplied directly, replacing pure
-// guesswork with real, sourced formulas the same way Huo Xing/Ling Xing was unblocked earlier.
-//
-// SCOPE - what this implements (steps 1-3 of the 7 you described):
-//   1. Accumulated Years (太乙积年) - the true Shang Yuan Jia Zi (上元甲子) epoch offset.
-//   2. Bureau/Chart Index (太乙局) - the 72-year Yang Dun/Yin Dun grand cycle.
-//   3. Tai Yi's own Palace position (太乙落宫) - the real 8-palace, 24-year cycle (3 years/palace,
-//      each further split into its Heaven/Earth/Human sub-year).
-// This is a genuine upgrade over the old "Year Pillar vs Day Master" macro-theme proxy (still computed
-// alongside it below, as a supplementary reading, since it remains a legitimate secondary signal) -
-// the Bureau and Palace above are real classical mechanics, not a stand-in.
-//
-// NOT YET IMPLEMENTED (steps 4-7: Host Eye/Wen Chang, Guest Eye/Shi Ji, Host/Guest Counts, the
-// Generals, plus the 16 Deities/Jun Ji/Harmony verdict your own message says "the complete cast also
-// includes"). Building these correctly needs specifics your message doesn't yet state: (a) the exact
-// branch-to-palace mapping Wen Chang/Shi Ji step through (your Starting Point rule anchors them to
-// Earthly Branches like "Shen/Monkey" and "Yin/Tiger", which is a DIFFERENT reference frame from Tai
-// Yi's own 8-palace path above, and the branch<->palace correspondence isn't given); (b) Ji Shen's
-// actual starting reference point for a YEARLY cast specifically (your message says it "steps
-// backward through the branches" but doesn't say from where); and (c) your own message flags the
-// Jian Chen handling and the Deities/Jun Ji/Harmony verdict as varying by lineage or simply not
-// detailed here. Rather than guess on 3 separate ambiguous points that would compound into a wrong
-// chart, this is left for a follow-up once those specifics are confirmed - exactly this project's
-// established practice (see the Huo Xing/Ling Xing precedent, where an ambiguous direction was caught
-// and confirmed before shipping, not guessed).
-//
-// ONE AMBIGUITY RESOLVED, FLAGGED FOR YOUR CONFIRMATION: your own message's Palace list names Xun as
-// palace NUMBER 9 ("...Dui 6, Kun 7, Kan 8, Xun 9"), but the later "Starting Point" rule says Yin Dun
-// bureaus "start at Xun 4" - Zhen is the palace actually numbered 4, not Xun. Since the Palace list is
-// the more specific, explicit enumeration, "Xun 4" is treated here as a transcription slip and Yin Dun
-// is started at Xun (palace-number 9) - please confirm or correct this if that reading is wrong.
+// Tai Yi Shen Shu (太乙神數), Yearly Cast (歲計).
+// Source: 《太乙金鏡式經》 (唐 王希明), 四庫全書 text on zh.wikisource.org. Every step below was checked against that
+// book's own 72-bureau 陽局 table: palace, Host Eye, Guest Eye and Guest Count agree in all 71 machine-readable
+// bureaus and bureau 1 by hand; the Host Count agrees in all but two (39 and 50), where the printed figure does not
+// follow the book's own counting rule.
+//   積年: the book counts 1,937,281 at 甲子 724 AD. year + 10,153,917 (the later, more widely quoted epoch) differs
+//         from it by an exact multiple of 360, so every remainder is identical.
+//   The yearly cast always uses the 陽局 table; 陰局 belongs to the hour cast.
 const TAIYI_PALACE_SEQUENCE = [
   { num: 1, name: 'Qian', cn: '乾' }, { num: 2, name: 'Li', cn: '離' },
   { num: 3, name: 'Gen', cn: '艮' }, { num: 4, name: 'Zhen', cn: '震' },
   { num: 6, name: 'Dui', cn: '兌' }, { num: 7, name: 'Kun', cn: '坤' },
   { num: 8, name: 'Kan', cn: '坎' }, { num: 9, name: 'Xun', cn: '巽' }
-]; // Tai Yi's OWN palace-numbering scheme (1-4, 6-9, Center 5 never used) - deliberately kept local to
-   // this function, NOT the same numbering as this app's Qi Men Dun Jia section (Kan1/Kun2/Zhen3/Xun4/
-   // Qian6/Dui7/Gen8/Li9), to avoid any cross-contamination between the two systems' different schemes.
+]; // Tai Yi's own palace numbers (the centre, 5, is never entered) - not the Qi Men numbering.
 const TAIYI_YEAR_PHASE_LABEL = { 1: { en: 'Heaven', zh: '理天' }, 2: { en: 'Earth', zh: '理地' }, 3: { en: 'Human', zh: '理人' } };
-
-function computeTaiYiYearlyCast(gregorianYear) {
-  // Step 1: Accumulated Years (太乙积年).
-  const accumulatedYears = gregorianYear + 10153917;
-
-  // Step 2: Bureau/Chart Index (太乙局) - 72-year cycle, 36 Yang Dun + 36 Yin Dun.
-  let r72 = accumulatedYears % 72; if (r72 === 0) r72 = 72;
-  const dun = r72 <= 36 ? 'yang' : 'yin';
-  const bureauNumber = dun === 'yang' ? r72 : r72 - 36;
-
-  // Step 3: Tai Yi's own Palace position (太乙落宫) - 24-year cycle, 3 years per palace.
-  // Confirmed by user: Yang Dun runs CLOCKWISE (顺行) starting at Qian (palace 1);
-  // Yin Dun runs COUNTER-CLOCKWISE (逆行) starting at Xun (palace 9) - i.e. it walks
-  // TAIYI_PALACE_SEQUENCE backward from the Xun end, never forward from it. Center (5)
-  // is never used by either path, matching the array (which omits it).
-  let r24 = accumulatedYears % 24; if (r24 === 0) r24 = 24;
-  const palaceOffset = Math.floor((r24 - 1) / 3); // 0-7: how many palaces already fully passed
-  const yearInPalace = ((r24 - 1) % 3) + 1; // 1 (Heaven), 2 (Earth), or 3 (Human)
-  const startIndex = dun === 'yang' ? 0 : TAIYI_PALACE_SEQUENCE.findIndex(pl => pl.name === 'Xun');
-  const palaceIndex = dun === 'yang'
-    ? (startIndex + palaceOffset) % 8
-    : ((startIndex - palaceOffset) % 8 + 8) % 8;
-  const palace = TAIYI_PALACE_SEQUENCE[palaceIndex];
-  const phase = TAIYI_YEAR_PHASE_LABEL[yearInPalace];
-
-  // Step 4 (partial - Ji Shen only): 计神 (Ji Shen) always moves counter-clockwise through
-  // the 12 Earthly Branches regardless of Yang/Yin Dun, per user-supplied formula:
-  //   (16 - YearBranchIndex[1-12]) MOD 12 = Ji Shen Position[1-12] (0 => 12/Hai)
-  // Anchor check: a Zi year (branch index 1 in this 1-based scheme) gives (16-1)%12=3 => Yin,
-  // matching the user's stated anchor ("in a Zi year, Ji Shen is anchored at Yin") exactly.
-  const yearBranchIdx0 = mod(gregorianYear - 4, 12); // 0=Zi..11=Hai, same convention used elsewhere
-  const jiShenPos1 = (() => { const v = (16 - (yearBranchIdx0 + 1)) % 12; return v === 0 ? 12 : v; })();
-  const jiShenBranchIdx0 = jiShenPos1 - 1;
-  const jiShen = { branchIdx: jiShenBranchIdx0, name: TAIYI_BRANCH_NAMES_EN[jiShenBranchIdx0], cn: TAIYI_BRANCH_NAMES_CN[jiShenBranchIdx0] };
-
-  // The Three Foundations (三基) - Jun Ji/Chen Ji/Min Ji - per user-supplied formulas.
-  // All three use the same +250-year baseline offset on Accumulated Years, then a modulus
-  // matching each foundation's own cycle length, landing on one of the 12 Earthly Branches
-  // (the 4 corner trigram sectors are skipped - these three only ever occupy a branch).
-  const threeFoundations = computeTaiYiThreeFoundations(accumulatedYears);
-
-  // Step 4 (Host Eye/Wen Chang, corrected per user's 2026-09-22 clarification): the board has
-  // 16 sectors, not 18 - Wen Chang runs a 16-year cycle, advancing exactly 1 sector per year,
-  // driven directly by the Bureau Index computed in Step 2 above.
-  //   Yang Dun (clockwise):        Wen Chang Index = (12 + BureauIndex - 1) MOD 16, start Shen(12)
-  //   Yin Dun (counter-clockwise): Wen Chang Index = (4 - (BureauIndex - 1)) MOD 16, start Yin(4)
-  const jiShenBoardIndex = TAIYI_BRANCH_TO_BOARD_INDEX[jiShenBranchIdx0];
-  jiShen.boardIndex = jiShenBoardIndex;
-  const wenChangIndex = dun === 'yang'
-    ? taiYiMod1to16(12 + bureauNumber - 1)
-    : taiYiMod1to16(4 - (bureauNumber - 1));
-  const wenChang = { boardIndex: wenChangIndex, sector: TAIYI_16_DEITIES[wenChangIndex - 1] };
-
-  // Step 5 (Guest Eye/Shi Ji): "Place Ji Shen on He De (Gen, board index 3), count to Wen
-  // Chang, that is Shi Ji" - the spatial distance from Ji Shen to Wen Chang is re-applied
-  // starting from He De's own fixed sector, per user-supplied formula and worked example
-  // (Ji Shen at Zi(1), Wen Chang at Shen(12) => distance 11 => Shi Ji at index 14/Xu - matches).
-  const wenChangToJiShenDistance = ((wenChangIndex - jiShenBoardIndex) % 16 + 16) % 16;
-  const shiJiIndex = taiYiMod1to16(3 + wenChangToJiShenDistance);
-  const shiJi = { boardIndex: shiJiIndex, sector: TAIYI_16_DEITIES[shiJiIndex - 1], distanceFromJiShen: wenChangToJiShenDistance };
-
-  // "The palace behind Tai Yi" (太乙落后一宫): strictly spatial, using the board's physical
-  // clockwise perimeter (TAIYI_SPATIAL_PALACE_SEQUENCE below) - NOT the same order Tai Yi's own
-  // orbit uses (TAIYI_PALACE_SEQUENCE above) - regardless of Yang/Yin Dun, per user's rule.
-  const behindPalace = computeTaiYiPalaceBehind(palace.num);
-
-  // Host/Guest Counts (主算/客算): walk clockwise around the 16-sector board from Wen Chang
-  // (Host) or Shi Ji (Guest) up to and including "the palace behind Tai Yi," summing each
-  // distinct Palace's numeric value exactly once even when its corner spans 3 sectors (Jian
-  // Chen inherit their parent Palace's value, per the user's own lineage clarification).
-  const hostCount = computeTaiYiHostGuestCount(wenChangIndex, behindPalace.num);
-  const guestCount = computeTaiYiHostGuestCount(shiJiIndex, behindPalace.num);
-  const hostHarmony = classifyTaiYiHarmony(hostCount);
-  const guestHarmony = classifyTaiYiHarmony(guestCount);
-
-  // Primary/Vice Generals (大将/参将): derived directly from the Host/Guest Counts above,
-  // per user-supplied formula (see computeTaiYiGeneral for the exact mechanic).
-  const hostGeneral = computeTaiYiGeneral(hostCount);
-  const guestGeneral = computeTaiYiGeneral(guestCount);
-
-  return {
-    gregorianYear, accumulatedYears,
-    dun, bureauNumber, remainder72: r72,
-    palace, palaceOffset, yearInPalace, phase, remainder24: r24,
-    jiShen, threeFoundations,
-    wenChang, shiJi, behindPalace, hostCount, guestCount, hostHarmony, guestHarmony,
-    hostGeneral, guestGeneral
-  };
-}
-
-// Branch-to-Palace mapping (太乙十六宫/16 sectors), per user-supplied table: the 4 cardinal
-// branches (Zi/Mao/Wu/You) each sit alone at their matching cardinal Palace (Kan/Zhen/Li/Dui),
-// while the 4 corner Palaces (Qian/Gen/Xun/Kun) each span 3 sectors - 2 flanking "Jian Chen"
-// (间辰) branches plus the trigram sector itself - all 3 sharing that one Palace's numeric value.
 const TAIYI_BRANCH_NAMES_EN = ['Zi','Chou','Yin','Mao','Chen','Si','Wu','Wei','Shen','You','Xu','Hai'];
 const TAIYI_BRANCH_NAMES_CN = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
-const TAIYI_BRANCH_PALACE_MAP = [8, 3, 3, 4, 9, 9, 2, 7, 7, 6, 1, 1]; // indexed 0=Zi..11=Hai
-
-// The 16 Deities (十六神), statically locked to the Tai Yi board's 16 sectors (12 Earthly
-// Branches + the 4 corner trigram sectors Qian/Gen/Xun/Kun), per user-supplied table, in
-// clockwise board order starting from Zi. Each entry's palaceNum is the outer Palace that
-// sector's numeric value belongs to (see TAIYI_BRANCH_PALACE_MAP above for the 12-branch part).
+// The 16 spirits (十六神), clockwise from 子.
 const TAIYI_16_DEITIES = [
-  { sector: 'Zi', cn: '子', deity: 'Di Zhu', deityCN: '地主', palaceNum: 8 },
-  { sector: 'Chou', cn: '丑', deity: 'Yang De', deityCN: '阳德', palaceNum: 3 },
-  { sector: 'Gen', cn: '艮', deity: 'He De', deityCN: '和德', palaceNum: 3, isTrigram: true },
-  { sector: 'Yin', cn: '寅', deity: 'Lu Shen', deityCN: '吕申', palaceNum: 3 },
-  { sector: 'Mao', cn: '卯', deity: 'Gao Cong', deityCN: '高丛', palaceNum: 4 },
-  { sector: 'Chen', cn: '辰', deity: 'Tai Yang', deityCN: '太阳', palaceNum: 9 },
-  { sector: 'Xun', cn: '巽', deity: 'Da Wu', deityCN: '大武', palaceNum: 9, isTrigram: true },
-  { sector: 'Si', cn: '巳', deity: 'Tai Ming', deityCN: '太明', palaceNum: 9 },
-  { sector: 'Wu', cn: '午', deity: 'Tian Fan', deityCN: '天蕃', palaceNum: 2 },
-  { sector: 'Wei', cn: '未', deity: 'Yin De', deityCN: '阴德', palaceNum: 7 },
-  { sector: 'Kun', cn: '坤', deity: 'Da Chen', deityCN: '大辰', palaceNum: 7, isTrigram: true },
-  { sector: 'Shen', cn: '申', deity: 'Wu De', deityCN: '武德', palaceNum: 7 },
-  { sector: 'You', cn: '酉', deity: 'Tai Cu', deityCN: '太簇', palaceNum: 6 },
-  { sector: 'Xu', cn: '戌', deity: 'Yin Zhu', deityCN: '阴主', palaceNum: 1 },
-  { sector: 'Qian', cn: '乾', deity: 'Tian Liu', deityCN: '天留', palaceNum: 1, isTrigram: true },
-  { sector: 'Hai', cn: '亥', deity: 'Da Yi', deityCN: '大义', palaceNum: 1 }
-];
+  ['Zi','子','Di Zhu','地主'], ['Chou','丑','Yang De','陽德'], ['Gen','艮','He De','和德'], ['Yin','寅','Lu Shen','呂申'],
+  ['Mao','卯','Gao Cong','高叢'], ['Chen','辰','Tai Yang','太陽'], ['Xun','巽','Da Jiong','大炅'], ['Si','巳','Da Shen','大神'],
+  ['Wu','午','Da Wei','大威'], ['Wei','未','Tian Dao','天道'], ['Kun','坤','Da Wu','大武'], ['Shen','申','Wu De','武德'],
+  ['You','酉','Tai Cu','太簇'], ['Xu','戌','Yin Zhu','陰主'], ['Qian','乾','Yin De','陰德'], ['Hai','亥','Da Yi','大義']
+].map(d => ({ sector: d[0], cn: d[1], deity: d[2], deityCN: d[3] }));
+// Sector (0-15) that each branch occupies, and the sector of each of the eight palaces (the "正" positions).
+const TAIYI_BRANCH_SECTOR = [0, 1, 3, 4, 5, 7, 8, 9, 11, 12, 13, 15];
+const TAIYI_PALACE_SECTOR = { 8: 0, 3: 2, 4: 4, 9: 6, 2: 8, 7: 10, 6: 12, 1: 14 };
+const TAIYI_SECTOR_PALACE = Object.keys(TAIYI_PALACE_SECTOR).reduce((o, p) => { o[TAIYI_PALACE_SECTOR[p]] = Number(p); return o; }, {});
+// 天目: from 武德 (申) forward through the 16 spirits, staying two counts at 陰德 and at 大武 - an 18-year round.
+const TAIYI_HOST_EYE_ROUND = (() => { const r = []; for (let k = 0; k < 16; k++) { const s = (11 + k) % 16; r.push(s); if (s === 14 || s === 10) r.push(s); } return r; })();
 
-// Branch (0=Zi..11=Hai) -> 1-16 board sector index, used to place Ji Shen (a branch-only
-// position) onto the same 16-sector board Wen Chang/Shi Ji live on. Derived directly from
-// TAIYI_16_DEITIES above (skipping the 4 corner trigram-only slots, which no branch maps to).
-const TAIYI_BRANCH_TO_BOARD_INDEX = [1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14, 16];
-
-// Keeps any integer within the board's 1-16 sector indexing, per user-supplied "MOD 16 (0 => 16)"
-// convention used throughout the Wen Chang/Shi Ji formulas.
-function taiYiMod1to16(n) { return ((n - 1) % 16 + 16) % 16 + 1; }
-
-// The board's own physical/spatial clockwise perimeter of the 8 outer Palaces - per user
-// clarification, this is DIFFERENT from TAIYI_PALACE_SEQUENCE above (which is the order Tai Yi's
-// own yearly orbit follows), and is used only to define "the palace behind Tai Yi."
-const TAIYI_SPATIAL_PALACE_NUMS = [1, 8, 3, 4, 9, 2, 7, 6]; // Qian,Kan,Gen,Zhen,Xun,Li,Kun,Dui
-
-// "The palace behind Tai Yi" (太乙落后一宫): the palace immediately preceding Tai Yi's current
-// palace in the board's physical clockwise perimeter (TAIYI_SPATIAL_PALACE_NUMS), regardless of
-// Yang/Yin Dun. E.g. Tai Yi in Zhen(4) => behind is Gen(3); Tai Yi in Qian(1) => behind is Dui(6).
-function computeTaiYiPalaceBehind(currentPalaceNum) {
-  const idx = TAIYI_SPATIAL_PALACE_NUMS.indexOf(currentPalaceNum);
-  const behindIdx = (idx - 1 + TAIYI_SPATIAL_PALACE_NUMS.length) % TAIYI_SPATIAL_PALACE_NUMS.length;
-  const behindNum = TAIYI_SPATIAL_PALACE_NUMS[behindIdx];
-  return TAIYI_PALACE_SEQUENCE.find(pl => pl.num === behindNum);
-}
-
-// Host/Guest Count (主算/客算): walks clockwise around the 16-sector board from a starting
-// sector (Wen Chang for the Host Count, Shi Ji for the Guest Count) up to and including the
-// target Palace ("the palace behind Tai Yi"), summing each distinct Palace's numeric value
-// exactly once - per the user's Jian Chen clarification, a corner Palace's 3 sectors (2 flanking
-// Jian Chen branches + the trigram itself) all inherit that one Palace's value and are never
-// added more than once even though the walk passes through all 3 of that Palace's sectors.
-function computeTaiYiHostGuestCount(startBoardIndex, endPalaceNum) {
-  let idx = startBoardIndex;
-  let total = 0;
-  let lastPalaceNum = null;
-  for (let steps = 0; steps < 16; steps++) {
-    const sector = TAIYI_16_DEITIES[idx - 1];
-    if (sector.palaceNum !== lastPalaceNum) { total += sector.palaceNum; lastPalaceNum = sector.palaceNum; }
-    if (sector.palaceNum === endPalaceNum) break;
-    idx = idx % 16 + 1; // advance 1 sector clockwise, wrapping 16 -> 1
+// 主算／客算: walk clockwise from the eye and stop before Tai Yi's palace. A start on a palace counts that palace's
+// number; a start between palaces (間神) counts 1; then each palace passed adds its number.
+function computeTaiYiHostGuestCount(eyeSector, taiYiPalaceNum) {
+  const start = TAIYI_SECTOR_PALACE[eyeSector];
+  let total = start || 1;
+  if (start === taiYiPalaceNum) return total;
+  for (let i = (eyeSector + 1) % 16, n = 0; n < 16; i = (i + 1) % 16, n++) {
+    const p = TAIYI_SECTOR_PALACE[i];
+    if (p === undefined) continue;
+    if (p === taiYiPalaceNum) break;
+    total += p;
   }
   return total;
 }
 
-// The Three Foundations (三基) - Jun Ji (君基/Emperor), Chen Ji (臣基/Minister), Min Ji (民基/
-// Citizen) - per user-supplied formulas. All three add the same 250-year baseline offset to
-// Accumulated Years, then reduce by their own cycle length and land on one of the 12 Earthly
-// Branches (never a corner trigram sector), starting the count from Zi in every case.
-function computeTaiYiThreeFoundations(accumulatedYears) {
-  const base = accumulatedYears + 250;
-  const junJiRemainder = base % 360;
-  const junJiIdx = Math.floor(junJiRemainder / 30) % 12; // advances 1 branch every 30 years
-  const chenJiRemainder = base % 36;
-  const chenJiIdx = Math.floor(chenJiRemainder / 3) % 12; // advances 1 branch every 3 years
-  const minJiRemainder = base % 12;
-  const minJiIdx = minJiRemainder % 12; // advances 1 branch every year
-  const mk = idx => ({ branchIdx: idx, name: TAIYI_BRANCH_NAMES_EN[idx], cn: TAIYI_BRANCH_NAMES_CN[idx] });
-  return {
-    junJi: { ...mk(junJiIdx), remainder: junJiRemainder },
-    chenJi: { ...mk(chenJiIdx), remainder: chenJiRemainder },
-    minJi: { ...mk(minJiIdx), remainder: minJiRemainder }
-  };
-}
-
-// Harmony (和/具) vs Discordant (无地/无天) verdict, per user-supplied digit rule. Now wired into
-// the Yearly Cast output above (computeTaiYiYearlyCast classifies both the real Host and Guest
-// Counts once they're computed).
+// 三才: 「筭中無十者無天…無五者無地…一十二十三十四十為無人」.
 function classifyTaiYiHarmony(count) {
   if (typeof count !== 'number' || !isFinite(count) || count < 1) return null;
-  const tens = Math.floor(count / 10);
-  const units = count % 10;
-  if (tens > 0 && units > 0) return { code: 'he_ju', en: 'Harmonious (和/具)', zh: '和／具', tens, units };
-  if (tens === 0) return { code: 'wu_di', en: 'No Earth (无地) - Discordant', zh: '无地——不和', tens, units };
-  return { code: 'wu_tian', en: 'No Heaven (无天) - Discordant', zh: '无天——不和', tens, units };
+  const units = count % 10, missing = [];
+  if (count < 10) missing.push(['Heaven', '天']);
+  if (units >= 1 && units <= 4) missing.push(['Earth', '地']);
+  if (count >= 10 && units === 0) missing.push(['Human', '人']);
+  if (!missing.length) return { code: 'complete', en: 'no power missing (三才具)', zh: '三才具' };
+  return { code: 'missing', en: 'lacks ' + missing.map(m => m[0]).join(' and '), zh: missing.map(m => '無' + m[1]).join('、') };
+}
+
+// 三基 (君基／臣基／民基): counted from 戌, 30, 3 and 1 years per branch (推君基／臣基／民基太乙法).
+function computeTaiYiThreeFoundations(accumulatedYears) {
+  const step = (cycle, years) => (10 + Math.floor(((accumulatedYears - 1) % cycle) / years)) % 12;
+  const mk = idx => ({ branchIdx: idx, name: TAIYI_BRANCH_NAMES_EN[idx], cn: TAIYI_BRANCH_NAMES_CN[idx] });
+  return { junJi: mk(step(360, 30)), chenJi: mk(step(36, 3)), minJi: mk(step(12, 1)) };
+}
+
+// The book's conditions between Tai Yi, the two eyes and the four generals (推掩／擊／迫／囚／關／格／對法).
+const TAIYI_CONDITIONS = {
+  yan: { cn: '掩', weight: -1, en: 'Cover (掩): the Guest Eye stands on Tai Yi\'s own palace - read as overreach against the one in authority.', zh: '掩：始擊臨太乙宮，主綱紀失序、下凌上。' },
+  ji: { cn: '擊', weight: -1, en: 'Strike (擊): the Guest Eye is next to Tai Yi - read as pressure from below or from rivals.', zh: '擊：客目在太乙前後一辰或一宮，主臣凌君、卑凌尊。' },
+  qiu: { cn: '囚', weight: -1, en: 'Confinement (囚): the Host Eye or a general shares Tai Yi\'s palace - read as constraint and struggle for control.', zh: '囚：文昌或主客大小將與太乙同宮，主篡戮拘制。' },
+  ge: { cn: '格', weight: -1, en: 'Obstruction (格): the Guest Eye or a guest general stands opposite Tai Yi - read as plans being blocked or overturned.', zh: '格：客目或客將與太乙對宮，主政事格易阻隔。' },
+  dui: { cn: '對', weight: -1, en: 'Opposition (對): the Host Eye stands opposite Tai Yi - read as divided loyalty.', zh: '對：文昌與太乙衝對，主下臣懷二心。' },
+  po: { cn: '迫', weight: 0, en: 'Crowding (迫): the Host Eye or a general is next to Tai Yi - read as milder, slower pressure.', zh: '迫：文昌或主客將在太乙左右，主逼迫。' },
+  guan: { cn: '關', weight: 0, en: 'Lock (關): a host and a guest general share one palace - read as two sides checking each other.', zh: '關：主客大小將同宮，主將相忌憚、不及於君。' }
+};
+function taiYiConditions(taiYiPalace, hostEye, guestEye, hostGeneral, guestGeneral) {
+  const t = TAIYI_PALACE_SECTOR[taiYiPalace];
+  const gap = s => { const d = ((s - t) % 16 + 16) % 16; return Math.min(d, 16 - d); }; // 0 same, 8 opposite
+  const sectorOf = g => TAIYI_PALACE_SECTOR[g.num]; // a general in the centre has no sector
+  const gaps = gen => [gen.primary, gen.vice].map(sectorOf).filter(x => x !== undefined).map(gap);
+  const hostGaps = gaps(hostGeneral), guestGaps = gaps(guestGeneral);
+  const all = hostGaps.concat(guestGaps);
+  const found = [];
+  const has = (k, cond) => { if (cond) found.push(Object.assign({ key: k }, TAIYI_CONDITIONS[k])); };
+  has('yan', gap(guestEye) === 0);
+  has('ji', gap(guestEye) === 1 || gap(guestEye) === 2);
+  has('qiu', gap(hostEye) === 0 || all.includes(0));
+  has('ge', gap(guestEye) === 8 || guestGaps.includes(8));
+  has('dui', gap(hostEye) === 8);
+  has('po', gap(hostEye) === 1 || gap(hostEye) === 2 || all.includes(2));
+  has('guan', [hostGeneral.primary, hostGeneral.vice].some(h => h.num !== 5 && (h.num === guestGeneral.primary.num || h.num === guestGeneral.vice.num)));
+  return found;
+}
+// Grouping the conditions into one word is this app's own summary of the book, not a traditional score.
+function taiYiVerdict(conditions) {
+  const names = conditions.map(c => c.cn).join('、');
+  if (!conditions.length) return { score: 1, tierEN: 'Clear', tierZH: '清和', tierColor: '#2e7d32', themeEN: 'None of the obstructing conditions (掩擊囚格對迫關) is formed, which the text reads as a year when undertakings can go ahead.', themeZH: '掩擊囚格對迫關皆不成，古法以為可以舉事之年。' };
+  if (conditions.every(c => c.weight === 0)) return { score: 0, tierEN: 'Mixed', tierZH: '平', tierColor: '#8a6d1d', themeEN: `Only milder conditions are formed (${names}): proceed, but expect friction.`, themeZH: `僅成較輕之格（${names}）：可行，但宜防掣肘。` };
+  return { score: -1, tierEN: 'Obstructed', tierZH: '阻', tierColor: '#b23b3b', themeEN: `The year forms ${names}: the text counsels holding steady rather than starting large ventures.`, themeZH: `本年成${names}之格：古法宜守不宜大舉。` };
+}
+
+function computeTaiYiYearlyCast(gregorianYear) {
+  const accumulatedYears = gregorianYear + 10153917;
+  const cycle = n => (accumulatedYears % n) || n;
+  const r72 = cycle(72), r24 = cycle(24);
+  const bureauNumber = r72;
+  // 太乙: 3 years a palace, always forward from palace 1 (命起一宮順行八宮不遊中五).
+  const palaceOffset = Math.floor((r24 - 1) / 3), yearInPalace = ((r24 - 1) % 3) + 1;
+  const palace = TAIYI_PALACE_SEQUENCE[palaceOffset];
+  const phase = TAIYI_YEAR_PHASE_LABEL[yearInPalace];
+  // 計神: from 寅 in a 子 year, moving backwards one branch a year.
+  const jiIdx = (2 - mod(gregorianYear - 4, 12) + 12) % 12;
+  const jiShen = { branchIdx: jiIdx, name: TAIYI_BRANCH_NAMES_EN[jiIdx], cn: TAIYI_BRANCH_NAMES_CN[jiIdx], sectorIdx: TAIYI_BRANCH_SECTOR[jiIdx] };
+  // 天目 (主目 / 文昌), then 始擊 (客目): carry 計神 round to 和德 (艮) and move 文昌 by the same distance.
+  const hostEye = TAIYI_HOST_EYE_ROUND[(r72 - 1) % 18];
+  const guestEye = (hostEye + 2 - jiShen.sectorIdx + 16) % 16;
+  const wenChang = { sectorIdx: hostEye, sector: TAIYI_16_DEITIES[hostEye] };
+  const shiJi = { sectorIdx: guestEye, sector: TAIYI_16_DEITIES[guestEye] };
+  const hostCount = computeTaiYiHostGuestCount(hostEye, palace.num);
+  const guestCount = computeTaiYiHostGuestCount(guestEye, palace.num);
+  const hostGeneral = computeTaiYiGeneral(hostCount), guestGeneral = computeTaiYiGeneral(guestCount);
+  const conditions = taiYiConditions(palace.num, hostEye, guestEye, hostGeneral, guestGeneral);
+  return {
+    gregorianYear, accumulatedYears, bureauNumber, remainder72: r72,
+    palace, palaceOffset, yearInPalace, phase, remainder24: r24,
+    jiShen, threeFoundations: computeTaiYiThreeFoundations(accumulatedYears),
+    wenChang, shiJi, hostCount, guestCount,
+    hostHarmony: classifyTaiYiHarmony(hostCount), guestHarmony: classifyTaiYiHarmony(guestCount),
+    hostGeneral, guestGeneral, conditions, verdict: taiYiVerdict(conditions)
+  };
 }
 
 // Palace name lookup INCLUDING Center (5) - unlike TAIYI_PALACE_SEQUENCE (which Tai Yi's own
@@ -2101,22 +1972,99 @@ function bestDigitOrder(digits) {
 const NUMBER_CONCORDS = [[1,5,7],[2,4,8],[3,6,9]];
 function numberConcord(n) { return NUMBER_CONCORDS.find((t) => t.includes(n)).slice(); }
 
-// The app's 4-digit Life Lucky Number for a single-digit number n (1-9). Its digits are n, the two other
-// numbers of its concord (the same triad as numCompat) and the digital root of those three;
-// their order is the most favourable digit-pair order above. Shared by each person's own number and the
-// combined household numbers below, so the two can never drift apart.
-function buildLuckyCode(n) {
-  const [a, b] = numberConcord(n).filter((x) => x !== n);
-  return bestDigitOrder(`${n}${a}${b}${mod(n + a + b, 9) || 9}`);
+// ---- Number scoring (used for mobile, vehicle, address, favourite and lucky numbers) ----
+// What is read, each from a convention the app already uses:
+//  - sequence: the Eight Mansions star of every neighbouring digit pair (the last pair counted twice, as the end of a
+//    number is read as its outcome);
+//  - number elements: He Tu (1,6 Water; 2,7 Fire; 3,8 Wood; 4,9 Metal; 5,0 Earth) against the person's useful-god
+//    favourable and unfavourable elements;
+//  - the 81 数理 of the last four digits;
+//  - the person: Life Path concord of the digit total, and how many digits sit in their Ba Zhai life group.
+// The weights (35/35/15/15) and the 40-99 scale are this app's own: no classical text grades a number out of 100.
+// 99 needs every one of the four to be perfect at once.
+const NUMBER_WEIGHTS = { sequence: 0.35, elements: 0.35, grid: 0.15, person: 0.15 };
+const HETU_DIGIT_ELEMENT = [2, 4, 1, 0, 3, 2, 4, 1, 0, 3]; // by digit: 0 Wood, 1 Fire, 2 Earth, 3 Metal, 4 Water
+const KUA_EAST = [1, 3, 4, 9], KUA_WEST = [2, 6, 7, 8];
+function numberFactor(p) { return { favourable: p.favElems, numCompat: p.numCompat, numAvoid: p.numAvoid, kuaNum: p.kuaNum }; }
+
+function scoreNumber(digits, people) {
+  const list = String(digits).split('').map(Number);
+  const pairs = digitPairStars(digits);
+  const weighted = pairs.map((s) => STAR_POINTS[s.star]);
+  if (weighted.length) weighted.push(weighted[weighted.length - 1]);
+  const sequence = weighted.length ? (weighted.reduce((a, b) => a + b, 0) / weighted.length + 4) / 8 : 0.5;
+  const average = (fn) => people.reduce((t, x) => t + fn(x), 0) / people.length;
+  const elements = average((x) => list.filter((d) => x.favourable.includes(HETU_DIGIT_ELEMENT[d])).length / list.length);
+  const last4 = Number(String(digits).slice(-4));
+  const fortune = gridFortune(last4 % 80 || 80);
+  const grid = fortune.verdict === '吉' ? 1 : fortune.verdict === '凶' ? 0 : 0.5;
+  const root = reduceNumFull(list.reduce((t, d) => t + d, 0) || 9);
+  const life = average((x) => (x.numCompat.includes(root) ? 1 : x.numAvoid.includes(root) ? 0 : 0.5));
+  const kua = average((x) => {
+    const own = KUA_EAST.includes(x.kuaNum) ? KUA_EAST : KUA_WEST;
+    return list.reduce((t, d) => t + (d === 0 || d === 5 ? 0.5 : own.includes(d) ? 1 : 0), 0) / list.length;
+  });
+  const person = (life + kua) / 2;
+  const W = NUMBER_WEIGHTS;
+  const total = W.sequence * sequence + W.elements * elements + W.grid * grid + W.person * person;
+  return { score: Math.round(40 + 59 * total), sequence, elements, grid, person, life, kua, root, fortune, pairs };
 }
 
-// Combined number for several people: the numerology "relationship number" convention - add each
-// member's Life Path number and reduce the total to a single digit - then the same 4-digit
-// construction as a personal number. Only nine results are possible, so groups can share a number.
-function combinedLuckyNumber(lifeNumbers) {
-  const root = reduceNumFull(lifeNumbers.reduce((sum, n) => sum + n, 0));
-  return { root, code: buildLuckyCode(root) };
+// Digits whose element is favourable to everyone named; if they share none, those favourable to any of them.
+function favourableDigits(people) {
+  const digits = (test) => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].filter((d) => test((x) => x.favourable.includes(HETU_DIGIT_ELEMENT[d])));
+  const shared = digits((t) => people.every(t));
+  return shared.length ? shared : digits((t) => people.some(t));
 }
+
+// The highest-scoring numbers of `length` digits after `start`. Only favourable-element digits are used and no
+// unfavourable pair is ever formed; no digit appears three times running; endings that are 凶 in the 81 table are
+// dropped while anything else remains. Ties go to fewer 4D permutations, then the smaller number, so the same
+// profile always gets the same list. The entries returned differ from one another in at least two places.
+function topNumbers(people, length, start = '', count = 3) {
+  // People whose useful elements barely overlap may leave too few digits for three numbers; then the digits
+  // favourable to any of them are used.
+  const shared = favourableDigits(people);
+  const first = topNumbersFrom(shared, people, length, start, count);
+  if (first.length === count || people.length < 2) return first;
+  const any = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].filter((d) => people.some((x) => x.favourable.includes(HETU_DIGIT_ELEMENT[d])));
+  return topNumbersFrom(any, people, length, start, count);
+}
+function topNumbersFrom(pool, people, length, start, count) {
+  const usable = (d) => d !== 0 && d !== 5;
+  const good = {};
+  for (const a of [1, 2, 3, 4, 6, 7, 8, 9]) for (const b of [1, 2, 3, 4, 6, 7, 8, 9]) good[`${a}${b}`] = STAR_POINTS[digitPairStars(`${a}${b}`)[0].star] > 0;
+  const found = [];
+  const walk = (made, last, depth) => {
+    if (depth === length) return found.push(made);
+    for (const d of pool) {
+      const n = made.length;
+      if (usable(d) && last && !good[`${last}${d}`]) continue;
+      if (n >= 2 && made[n - 1] === String(d) && made[n - 2] === String(d)) continue;
+      walk(made + d, usable(d) ? d : last, depth + 1);
+    }
+  };
+  const lead = [...start].map(Number).reverse().find(usable);
+  walk(start, lead || 0, 0);
+  const permutations = (str) => {
+    const f = (n) => (n > 1 ? n * f(n - 1) : 1), c = {};
+    for (const ch of str) c[ch] = (c[ch] || 0) + 1;
+    return Object.values(c).reduce((t, k) => t / f(k), f(str.length));
+  };
+  let rows = found.map((number) => ({ number, r: scoreNumber(number, people) }));
+  const notBad = rows.filter((x) => x.r.fortune.verdict !== '凶');
+  if (notBad.length >= count) rows = notBad;
+  rows.forEach((x) => { x.perm = permutations(x.number.slice(-4)); });
+  rows.sort((a, b) => b.r.score - a.r.score || a.perm - b.perm || (a.number < b.number ? -1 : 1));
+  const chosen = [];
+  const differs = (a, b) => length < 2 ? a !== b : [...a].filter((ch, i) => ch !== b[i]).length >= 2 && [...a].sort().join('') !== [...b].sort().join('');
+  for (const x of rows) {
+    if (chosen.every((c) => differs(x.number, c.number))) chosen.push({ number: x.number, score: x.r.score, permCount: x.perm });
+    if (chosen.length === count) break;
+  }
+  return chosen;
+}
+function luckyNumbersFor(people) { return topNumbers(people, 4).map((x) => x.number); }
 
 // Lucky number rows for the landing page and the main PDF. A row only appears when everyone it names is
 // on file. An occupant saved with only a birth year has no real Life Path number, so none is shown and
@@ -2125,7 +2073,7 @@ function buildLuckyNumberSummary(u) {
   if (!u || !u.profile) return null;
   const member = (raw, role) => {
     const pr = getProfileData(raw);
-    return pr && { role, name: pr.displayName, life: pr.life, code: pr.lifeLuckyNumber, profile: pr };
+    return pr && { role, name: pr.displayName, life: pr.life, codes: pr.luckyNumbers, profile: pr };
   };
   const me = member(u.profile, 'individual');
   if (!me) return null;
@@ -2140,12 +2088,12 @@ function buildLuckyNumberSummary(u) {
   (u.profile.bazhaiOccupants || []).forEach((o, i) => {
     if (o.name && already.has(key(o.birthdate, o.name))) return;
     const pr = o.approximateBirth ? null : getOccupantProfileData(o, i);
-    occupants.push({ role: 'occupant', name: o.name ? escapeHtml(o.name) : null, index: i, life: pr ? pr.life : null, code: pr ? pr.lifeLuckyNumber : null, profile: pr });
+    occupants.push({ role: 'occupant', name: o.name ? escapeHtml(o.name) : null, index: i, life: pr ? pr.life : null, codes: pr ? pr.luckyNumbers : [], profile: pr });
   });
 
   const combine = (kind, members) => {
     const known = members.filter(m => m.life !== null);
-    return Object.assign({ kind, members: known, omitted: members.filter(m => m.life === null) }, combinedLuckyNumber(known.map(m => m.life)));
+    return { kind, members: known, omitted: members.filter(m => m.life === null), codes: luckyNumbersFor(known.map(m => numberFactor(m.profile))) };
   };
   const combined = [];
   if (partner) combined.push(combine('couple', [me, partner]));
@@ -2345,29 +2293,27 @@ function getProfileData(customProfile = null) {
 const qmdj = castQmdjChart(bazi);
 
   // ENHANCEMENT 5 FIX: San Shi category - Da Liu Ren (大六壬) cast for this profile's natal moment,
-  // and Tai Yi Shen Shu (太乙神數) macro theme for the natal year.
+  // and Tai Yi Shen Shu (太乙神數) yearly cast for the natal year.
   const natalZhongqi = findGoverningZhongqi(bazi.birthMomentUTC, bazi.dayGanzhi);
   const daLiuRen = castDaLiuRen(bazi, natalZhongqi);
-  const taiYi = { ...computeTaiYiMacroTheme(bazi.yearStemIdx, bazi.yearBranchIdx, bazi.dayStemIdx, bazi.dayBranchIdx), yearlyCast: computeTaiYiYearlyCast(Number(yy)) };
 
   const numCompat = numberConcord(reduceNumFull(sum));
   const numAvoid = []; // the concord system names compatible numbers only
-  // BUG 14 FIX: 4-digit Life Lucky Number, built from the Life Path number and its two favourable numbers.
-  // Uses reduceNumFull (always single-digit) rather than the master-number-aware lifeNum here
-  // specifically, so this stays a genuine 4-digit code even when the Life Path itself is a master
-  // number (11/22/33) - the master number is still shown correctly wherever the Life Path itself is
-  // displayed, just not baked into this separate, fixed-length derived code.
-  const lifeNumForLuckyCode = reduceNumFull(sum);
-  const lifeLuckyNumber = buildLuckyCode(lifeNumForLuckyCode);
+  // Three lucky numbers: the highest-scoring 4-digit numbers for this person (see topNumbers).
+  const kuaNum = getKua(bazi.yearForPillar, isMale);
+  const luckyNumbers = luckyNumbersFor([{ favourable: useful.favourable, numCompat, numAvoid, kuaNum }]);
   const isMasterNumber = [11, 22, 33].includes(lifeNum);
 
   // ENHANCEMENT 1: Chinese Bone Weight, dynamically calculated per-profile
   const boneWeight = calculateBoneWeight(yy, mm, dd, hh, min, bazi);
+  const taiYiNatal = computeTaiYiYearlyCast(boneWeight.lunarYear); // the sexagenary year the birth falls in (lunar new year boundary)
+  const taiYi = { ...taiYiNatal.verdict, yearlyCast: taiYiNatal };
 
   // Full 14-star Zi Wei Dou Shu chart - reuses boneWeight's already-computed true lunar month/day
   // (which correctly handles the "late Zi hour" 23:00-23:59 next-lunar-day convention) rather than
   // recomputing separately, so the two never disagree about which lunar date is being used.
-  const ziweiChart = calculateZWDSChart(boneWeight.lunarMonth, boneWeight.lunarDay, bazi.hourBranchIdx, bazi.yearStemIdx, bazi.yearBranchIdx);
+  const ziweiChart = calculateZWDSChart(boneWeight.lunarMonth, boneWeight.lunarDay, bazi.hourBranchIdx,
+    mod(boneWeight.lunarYear - 4, 10), mod(boneWeight.lunarYear - 4, 12)); // Zi Wei counts the year from lunar new year, not Li Chun
   const ziwei = ziweiChart;
 
   // Real Mei Hua Yi Shu casting (year-stem/lunar-month/lunar-day/hour), replacing the previous
@@ -2403,11 +2349,12 @@ const qmdj = castQmdjChart(bazi);
     qmdj,
     daLiuRen, natalZhongqi, taiYi,
     ziwei,
-    kuaGroup: [1,3,4,9].includes(getKua(bazi.yearForPillar, isMale)) ? 'East (东四命)' : 'West (西四命)', kuaNum: getKua(bazi.yearForPillar, isMale),
+    kuaGroup: KUA_EAST.includes(kuaNum) ? 'East (东四命)' : 'West (西四命)', kuaNum,
+    favElems: useful.favourable, unfavElems: useful.unfavourable,
     // Bug 12: Ming Li Variables
     lifespan: lifeBasis.years, lifeBasis, mAge1: marriageAges[0], mAge2: marriageAges[1],
     // Bug 9/14: Numerology
-    life: lifeNum, isMasterNumber, numCompat, numAvoid, lifeLuckyNumber,
+    life: lifeNum, isMasterNumber, numCompat, numAvoid, luckyNumbers, lifeLuckyNumber: luckyNumbers.join(', '),
     // Enhancement 1: Bone Weight
     boneWeight
   };
@@ -2538,15 +2485,13 @@ function getDailyDaLiuRenForProfile(p) {
   const cast = castDaLiuRenForMoment(now.getFullYear(), now.getMonth() + 1, now.getDate(), Math.floor(mod(now.getHours() + 1, 24) / 2), p.bazi.dayStemIdx, p.bazi.dayBranchIdx);
   return cast;
 }
-// ENHANCEMENT 6 FIX: current flowing-year Tai Yi macro theme (distinct from the natal-year one already
-// on the profile) - uses a simple Li Chun cutoff (~Feb 4) since this is already a labelled-simplified
-// macro indicator, not a precision-critical calculation.
+// This year's Tai Yi cast, with the same lunar-new-year boundary as the natal one.
 function getCurrentYearTaiYiForProfile(p) {
   const now = new Date();
-  let flowingYear = now.getFullYear();
-  if (now.getMonth() === 0 || (now.getMonth() === 1 && now.getDate() < 4)) flowingYear -= 1;
-  const yearStemIdx = mod(flowingYear - 4, 10), yearBranchIdx = mod(flowingYear - 4, 12);
-  return { flowingYear, yearStemIdx, yearBranchIdx, ...computeTaiYiMacroTheme(yearStemIdx, yearBranchIdx, p.bazi.dayStemIdx, p.bazi.dayBranchIdx), yearlyCast: computeTaiYiYearlyCast(flowingYear) };
+  const lunar = getLunarDate(now.getFullYear(), now.getMonth() + 1, now.getDate());
+  const flowingYear = lunar.outOfRange ? now.getFullYear() : lunar.year;
+  const yc = computeTaiYiYearlyCast(flowingYear);
+  return { flowingYear, ...yc.verdict, yearlyCast: yc };
 }
 
 // ENHANCEMENT 2 FIX: Hourly Highlights - for each of today's 12 Shi Chen (2-hour blocks), cast a
@@ -3093,7 +3038,7 @@ function calculateBoneWeight(yy, mm, dd, hh, min, bazi) {
   return {
     yearW, monthW, dayW, hourW, total, liang, qian,
     displayStr: `${liang} Liang ${qian} Qian`,
-    lunarYearStemBranch, lunarMonth, lunarDay,
+    lunarYear, lunarYearStemBranch, lunarMonth, lunarDay,
     shiChenLabel: SHI_CHEN_LABELS[shiChenIdx], approximate: true
   };
 }
