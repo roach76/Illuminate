@@ -3,7 +3,7 @@
    (raw.githubusercontent.com) is deliberately not handled: it is always fetched live. */
 var CACHE = 'illuminate-v1';
 var APP_FILES = ['./', 'index.html', 'styles.css', 'engine-core.js', 'engine-metaphysics.js',
-  'engine-predictions.js', 'auth.js', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png'];
+  'engine-predictions.js', 'auth.js', 'app.js', 'classics-data.js', 'manifest.webmanifest', 'icons/icon-192.png'];
 
 self.addEventListener('install', function (event) {
   event.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(APP_FILES); }).then(function () { return self.skipWaiting(); }));

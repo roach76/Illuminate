@@ -1101,6 +1101,7 @@ function buildProfilePdfHTML(prefix) {
   const u = activeUser();
 
   pdfExportMode = true;
+  const onScreenTabs = chartTabRegistry[prefix];
   let bodyHTML;
   try {
     // BUG FIX (reported: "compatibility summary is missing from all profiles"): renderSystemChart's
@@ -1232,6 +1233,7 @@ function buildProfilePdfHTML(prefix) {
     }
   } finally {
     pdfExportMode = false;
+    if (onScreenTabs) chartTabRegistry[prefix] = onScreenTabs;
   }
 
   const genDate = new Date().toLocaleDateString(lang === 'zh' ? 'zh-CN' : 'en-SG', { year: 'numeric', month: 'long', day: 'numeric' });
@@ -2072,6 +2074,7 @@ function buildSummaryPdfHTML(prefix, fullRoot) {
   page(bt('Four Pillars, Strengths and Cautions', '四柱、优势与注意事项'),
     block(bt('BaZi Natal Chart', '八字命盘'), natal)
     + block(bt('Main strengths and cautions', '主要优势与注意事项'), toned(['life', 'career', 'wealth', 'love', 'health'], 5)));
+  page(bt('Day and Hour Passage', '日时断'), renderDayHourClassicHTML(p, 'short'));
 
   // 3) Where things stand now.
   const period = (num, dom) => { const x = reading(num); return x ? block(x.title, text(x.html) + toned([dom], 3)) : ''; };
@@ -5331,7 +5334,7 @@ function setSectionOpenState(sectionId, isOpen) {
 // throughout every module (e.g. "Zodiac Profile", "BaZi Natal Chart") were 100% English regardless
 // of the language toggle. Dictionary-driven so every call site benefits without individual edits.
 const PILL_LABEL_ZH = {
-  'Zodiac Profile':'生肖详解','BaZi Natal Chart':'八字本命盘','Cheng Gu Suan Ming':'称骨算命',
+  'Zodiac Profile':'生肖详解','NaYin and Five Elements':'纳音与五行','San Ming Tong Hui - Day and Hour':'三命通会·日时断','Zodiac Guardian (本命佛)':'本命佛','BaZi Natal Chart':'八字本命盘','Cheng Gu Suan Ming':'称骨算命',
   'Household Occupants (up to 10)':'家庭成员（最多10位）','Ba Zhai Compass School (理气)':'八宅罗盘派（理气）',
   'Luan Tou (峦头) - Form School':'峦头 - 形势派','I Ching Divination':'易经卜卦','Check a Specific Date':'查询特定日期',
   'Consolidated Face & Palmistry':'面相与手相综合分析','Face (面相) Individual Deep Analysis':'面相单项深度分析',
@@ -6922,19 +6925,20 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       const ov = extraData.overlay;
       const dirLabel = (dir) => dir === 'center' ? bt('the Center','中宫') : bt(FLYING_STAR_DIR_LABEL_EN[dir], FLYING_STAR_DIR_LABEL_ZH[dir]);
       const findDir = (chart, num) => Object.keys(chart).find(d => chart[d] === num);
-      const annualFive = findDir(ov.annual.chart, 5), annualEight = findDir(ov.annual.chart, 8);
-      const monthlyFive = findDir(ov.monthly.chart, 5), monthlyEight = findDir(ov.monthly.chart, 8);
-      chars = bt(`Annual (${ov.annual.year}) Five Yellow currently occupies ${dirLabel(annualFive)}; the Wealth Star 8 currently occupies ${dirLabel(annualEight)}. This month (${ov.monthly.year}-${String(ov.monthly.month).padStart(2,'0')}), the Monthly Five Yellow occupies ${dirLabel(monthlyFive)} and Monthly 8 occupies ${dirLabel(monthlyEight)}.`,
-        `${ov.annual.year}年流年五黄现居${dirLabel(annualFive)}；财星八白现居${dirLabel(annualEight)}。本月（${ov.monthly.year}年${ov.monthly.month}月），流月五黄居${dirLabel(monthlyFive)}，流月八白居${dirLabel(monthlyEight)}。`);
-      exp = bt(`The Annual and Monthly stars fly to a different palace each year/month, temporarily overlaying whatever fixed Mountain/Facing/Period chart a specific property already has (see the Property Calculator above). The most common practical use of this overlay is timing: avoiding renovation or prolonged disturbance where the Five Yellow currently sits, and favouring activity (placing a desk, an entrance, or décor associated with wealth) where the current 8 sits.`,
-        `流年星与流月星每年／每月飞临不同宫位，暂时叠加于特定物业本身固定的山星／向星／运星盘之上（见上方物业计算器）。此叠加盘最常见的实用意义在于「时机」——五黄所在方位宜避免装修或长时间打扰，而现居八白之方位则宜多加利用（如摆放书桌、设置入口，或布置与财运相关的摆设）。`);
-      traits = bt(`${flyingStarNatureLine(5)} ${flyingStarNatureLine(8)} Daily star currently: Star ${ov.daily.chart.center}.`, `${flyingStarNatureLine(5)} ${flyingStarNatureLine(8)} 流日星现值：${ov.daily.chart.center}。`);
+      const wang = CURRENT_FLYING_STAR_PERIOD, wangZh = '一二三四五六七八九'[wang - 1];
+      const annualFive = findDir(ov.annual.chart, 5), annualWang = findDir(ov.annual.chart, wang);
+      const monthlyFive = findDir(ov.monthly.chart, 5), monthlyWang = findDir(ov.monthly.chart, wang);
+      chars = bt(`Annual (${ov.annual.year}) Five Yellow currently occupies ${dirLabel(annualFive)}; the prosperous Period ${wang} star currently occupies ${dirLabel(annualWang)}. This month (${ov.monthly.year}-${String(ov.monthly.month).padStart(2,'0')}), the Monthly Five Yellow occupies ${dirLabel(monthlyFive)} and Monthly ${wang} occupies ${dirLabel(monthlyWang)}.`,
+        `${ov.annual.year}年流年五黄现居${dirLabel(annualFive)}；当运${wangZh}星现居${dirLabel(annualWang)}。本月（${ov.monthly.year}年${ov.monthly.month}月），流月五黄居${dirLabel(monthlyFive)}，流月${wangZh}星居${dirLabel(monthlyWang)}。`);
+      exp = bt(`The Annual and Monthly stars fly to a different palace each year/month, temporarily overlaying whatever fixed Mountain/Facing/Period chart a specific property already has (see the Property Calculator above). The most common practical use of this overlay is timing: avoiding renovation or prolonged disturbance where the Five Yellow currently sits, and favouring activity (placing a desk, an entrance, or décor associated with wealth) where the current ${wang} sits.`,
+        `流年星与流月星每年／每月飞临不同宫位，暂时叠加于特定物业本身固定的山星／向星／运星盘之上（见上方物业计算器）。此叠加盘最常见的实用意义在于「时机」——五黄所在方位宜避免装修或长时间打扰，而现居当运${wangZh}星之方位则宜多加利用（如摆放书桌、设置入口，或布置与财运相关的摆设）。`);
+      traits = bt(`${flyingStarNatureLine(5)} ${flyingStarNatureLine(wang)} Daily star currently: Star ${ov.daily.chart.center}.`, `${flyingStarNatureLine(5)} ${flyingStarNatureLine(wang)} 流日星现值：${ov.daily.chart.center}。`);
       hl = [
         bt(`Avoid disturbing ${dirLabel(annualFive)} this year (Annual Five Yellow) and ${dirLabel(monthlyFive)} this month (Monthly Five Yellow).`, `本年宜避免打扰${dirLabel(annualFive)}（流年五黄），本月宜避免打扰${dirLabel(monthlyFive)}（流月五黄）。`),
-        bt(`${dirLabel(annualEight)} carries the current Wealth Star (8) this year; ${dirLabel(monthlyEight)} carries it this month.`, `${dirLabel(annualEight)}为本年财星（八白）所在；${dirLabel(monthlyEight)}为本月所在。`),
+        bt(`${dirLabel(annualWang)} carries the prosperous Period ${wang} star this year; ${dirLabel(monthlyWang)} carries it this month.`, `${dirLabel(annualWang)}为本年当运${wangZh}星所在；${dirLabel(monthlyWang)}为本月所在。`),
         bt(`Daily star is governed by the ${ov.daily.governingTerm} solar-term window (seed ${ov.daily.seed}) - the fastest-moving of the three, best used for same-day timing only.`, `流日星依「${ov.daily.governingTerm}」节气区间推算（入中数${ov.daily.seed}）——三者中变动最快，仅适用于当日时机判断。`),
       ];
-      pos = [flyingStarNatureLine(8), bt('Knowing exactly which direction is currently active lets you time renovations, big purchases, or new ventures around it rather than guessing.', '掌握当前确切的当旺方位，可据以安排装修、大额支出或新计划的时机，而非凭空猜测。')];
+      pos = [flyingStarNatureLine(wang), bt('Knowing exactly which direction is currently active lets you time renovations, big purchases, or new ventures around it rather than guessing.', '掌握当前确切的当旺方位，可据以安排装修、大额支出或新计划的时机，而非凭空猜测。')];
       neg = [flyingStarNatureLine(5), flyingStarNatureLine(2), bt('This overlay has not been combined with this specific property\'s own fixed Mountain/Facing chart above - the two together (not either alone) give the complete picture for a specific room or palace.', '此叠加盘尚未与上方该物业本身固定的山星／向星盘进行组合解读——两者合参（而非单看其一）方为该方位完整的判断依据。')];
       cau = [
         bt('The Daily star (least verified of the three per the honesty note above) is best treated as a rough same-day indicator, not a precise timing tool.', '流日星（按上方诚实说明为三者中把握最低者）宜视为当日粗略参考，而非精确择时工具。'),
@@ -8095,10 +8099,102 @@ function syncLegacyRemoveByRole(u, role, n) {
 // ENHANCEMENT 3: Chinese Name vs BaZi deep analysis - percentage, explanation, and (if <85%) a
 // suggested replacement given name that keeps the surname fixed and can optionally retain a
 // specific character (for ancestral/generational naming conventions).
+const ELEMENT_NAME_PAIRS = [['Wood','木'],['Fire','火'],['Earth','土'],['Metal','金'],['Water','水']];
+// NaYin of each pillar, the five-element count of the eight characters, and the clock-time reading when it differs.
+function renderBaziExtrasHTML(p) {
+  if (!p?.bazi) return '';
+  const b = p.bazi, el = i => bt(ELEMENT_NAME_PAIRS[i][0], ELEMENT_NAME_PAIRS[i][1]);
+  const pillars = [[bt('Year','年柱'), b.yearStemIdx, b.yearBranchIdx], [bt('Month','月柱'), b.monthStemIdx, b.monthBranchIdx], [bt('Day','日柱'), b.dayStemIdx, b.dayBranchIdx], [bt('Hour','时柱'), b.hourStemIdx, b.hourBranchIdx]];
+  const counts = countBaziElements(b);
+  const missing = counts.map((n, i) => n === 0 ? el(i) : null).filter(Boolean);
+  const alt = computeClockHourAlternative(p.birthdate, p.birthtime, b, p.boneWeight);
+  return `<article class="reading">
+    <span class="pill">${trPill('NaYin and Five Elements')}</span>
+    ${renderInfoRows(pillars.map(([label, s, br]) => { const n = getNaYin(s, br); return { label: `${label} ${stemCN[s]}${branchCN[br]}`, value: bt(`${n.zh} (${n.en})`, n.zh) }; }))}
+    ${renderInfoRows(counts.map((n, i) => ({ label: el(i), value: String(n), color: n === 0 ? 'var(--danger)' : 'var(--ink)' })))}
+    <div class="calc-box" style="font-size:12px">${missing.length
+      ? bt(`Missing among the eight characters: ${missing.join(', ')}. A missing element is not by itself one you need: follow the favourable elements from the Useful God reading.`, `八字明面缺${missing.join('、')}。缺某行不等于必须补该行，喜忌仍以用神分析为准。`)
+      : bt('All five elements appear among the eight characters.', '八字明面五行俱全。')} ${bt('The count covers the four stems and four branches; hidden stems are listed in the chart above.', '统计仅含四天干与四地支；藏干见上方命盘。')}</div>
+    ${alt ? `<div class="calc-box" style="font-size:12px;border-left-color:var(--warning)">${bt(`Hour pillar: this chart uses true solar time (the sun time at the birthplace), which gives ${stemCN[b.hourStemIdx]}${branchCN[b.hourBranchIdx]} and a bone weight of ${p.boneWeight.total}. Reading the clock time ${p.birthtime} instead, as many printed almanacs do, gives ${stemCN[alt.stemIdx]}${branchCN[alt.branchIdx]} and a bone weight of ${alt.boneTotal}.`, `时柱说明：本命盘采用真太阳时，得${stemCN[b.hourStemIdx]}${branchCN[b.hourBranchIdx]}时，骨重${p.boneWeight.total}两。若如许多通书直接用钟表时间${p.birthtime}，则为${stemCN[alt.stemIdx]}${branchCN[alt.branchIdx]}时，骨重${alt.boneTotal}两。`)}</div>` : ''}
+  </article>`;
+}
+// Clauses of the old text that predict death, injury or illness. 伤官 (Hurting Officer) is a Ten God, not an injury.
+const CLASSIC_OMIT = /死|亡|夭|病|疾|残|聋|哑|盲|瞎|溺|缢|寿|尸|终|伤(?!官)|血|堕|产厄|水厄|火厄|刑妻|刑子|克妻|克子|主刑|受刑|刑克|孤克|目|凶暴|恶/;
+function shortenClassicText(text) {
+  let out = '', gap = false;
+  for (const clause of text.match(/[^，。；！？]+[，。；！？]?/g) || []) {
+    if (CLASSIC_OMIT.test(clause)) { if (!gap) { out += '……'; gap = true; } } else { out += clause; gap = false; }
+  }
+  return out;
+}
+// The 三命通会 passage for this Day Master and hour pillar (classics-data.js), shown in the original Chinese.
+// Screen: shortened, with a button for the complete text. Full PDF: complete. Summary PDF (mode 'short'): shortened.
+function renderDayHourClassicHTML(p, mode = pdfExportMode ? 'full' : 'screen') {
+  if (!p?.bazi || typeof SANMING_DAY_HOUR === 'undefined') return '';
+  const b = p.bazi, day = stemCN[b.dayStemIdx] + branchCN[b.dayBranchIdx], hour = stemCN[b.hourStemIdx] + branchCN[b.hourBranchIdx];
+  const s = SANMING_DAY_HOUR[stemCN[b.dayStemIdx] + hour];
+  if (!s) return '';
+  const whole = [s.intro, s.days[day]], short = whole.map(t => t && shortenClassicText(t));
+  const note = mode === 'full'
+    ? bt('The complete passage, including its predictions of death, injury and illness.', '原文全录，含寿夭、伤残、疾病之论断。')
+    : bt('Lines predicting death, injury or illness are left out and marked ……', '涉及寿夭、伤残、疾病之句从略，以……标示。');
+  return `<article class="reading">
+    <span class="pill">${trPill('San Ming Tong Hui - Day and Hour')}</span>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:8px">${bt(`《三命通会》 (Wan Minying, Ming dynasty) on a ${day} day at the ${hour} hour, in the original Chinese. It is a traditional text written for a man of its time, not this app's own assessment or prediction.`, `明代万民英《三命通会》${day}日${hour}时原文。此为古籍旧说，以当时男命立论，并非本应用的判断或预测。`)} ${note}</div>
+    ${classicBoxesHTML(mode === 'full' ? whole : short)}
+    ${mode === 'screen' ? `<details class="pdf-exclude" style="margin-top:8px">
+      <summary style="cursor:pointer;font-weight:700;color:var(--plum);padding:8px 0">${bt('Show the full text (includes predictions of death, injury and illness)', '显示全文（含寿夭、伤残、疾病之论断）')}</summary>
+      ${classicBoxesHTML(whole)}
+    </details>` : ''}
+  </article>`;
+}
+function classicBoxesHTML(texts) {
+  return texts.filter(Boolean).map(t => `<div class="calc-box" style="font-size:13px;line-height:1.9;margin-bottom:6px">${t}</div>`).join('');
+}
+function renderZodiacGuardianHTML(p) {
+  const g = p?.bazi ? ZODIAC_GUARDIANS[p.bazi.yearBranchIdx] : null;
+  if (!g) return '';
+  return `<article class="reading">
+    <span class="pill">${trPill('Zodiac Guardian (本命佛)')}</span>
+    <div class="calc-box"><strong>${bt(`${g.en} (${g.zh})`, g.zh)}</strong><br>${bt(`In folk Buddhist custom the guardian of those born in the Year of the ${p.animal}, associated with ${g.theme[0]}. It is a devotional tradition, not a calculation from your chart.`, `民间佛教习俗中属${p.animalCN}者的守护本尊，象征${g.theme[1]}。此为信仰传统，并非由命盘推算。`)}</div>
+  </article>`;
+}
+function renderFlyingStarPeriodNoteHTML() {
+  const n = CURRENT_FLYING_STAR_PERIOD, year = new Date().getUTCFullYear();
+  const start = 1864 + Math.floor((year - 1864) / 180) * 180 + (n - 1) * 20;
+  return `<div class="calc-box" style="font-size:11px;margin-bottom:8px">${bt(`Current period: Period ${n} (Li Chun ${start} to Li Chun ${start + 20}). Star ${n} is read as prosperous, star ${n % 9 + 1} as growing and star ${(n + 7) % 9 + 1} as retreating. Schools differ on the finer grades of the other stars.`, `当前元运：${n}运（${start}年立春至${start + 20}年立春）。以${n}为当旺、${n % 9 + 1}为生气、${(n + 7) % 9 + 1}为退气；其余各星的细分，各派说法不一。`)}</div>`;
+}
+// Ba Zhai house group against the person's Kua, room placement, facings that suit them and number endings.
+function renderHouseMatchHTML(p, facing) {
+  const h = p?.kuaNum ? computeHouseMatch(p.kuaNum, facing) : null;
+  if (!h) return '';
+  const dir = d => bt(d, DIR_LABEL_ZH[d]);
+  const list = items => items.map(x => `${dir(x.direction)} (${bt(x.star, BAZHAI_STAR_INFO[x.star].zh)})`).join(bt(', ', '、'));
+  const group = east => bt(east ? 'East' : 'West', east ? '东四' : '西四');
+  const fav = computeDetailedReadingAnalysis(p).usefulGod.favourable;
+  const endings = Object.keys(NUM_TO_ELEM).filter(d => fav.some(i => ELEMENT_NAME_PAIRS[i][0] === NUM_TO_ELEM[d])).sort();
+  const li = x => `<li style="margin-bottom:4px">${x}</li>`;
+  return `<div class="calc-box" style="margin-top:10px;border-left-color:${h.match ? 'var(--success)' : 'var(--warning)'}">
+    <strong>${bt('House and Person (宅命相配)', '宅命相配')}</strong><br>
+    ${bt(`A door facing ${facing} means the home sits ${h.sitting}: a ${h.houseTrigram[1]} (${h.houseTrigram[0]}) house of the ${group(h.houseEast)} group. You are Kua ${p.kuaNum}, ${group(h.personEast)} group.`, `大门朝${dir(facing)}即坐${dir(h.sitting)}，为${h.houseTrigram[0]}宅（${group(h.houseEast)}宅）；您为${p.kuaNum}卦，属${group(h.personEast)}命。`)}
+    <strong>${h.match ? bt('The house group suits you.', '宅命相配。') : bt('The house group does not suit you; use the placements below to make the most of your good directions.', '宅命不相配，宜以下列布置善用吉方。')}</strong>
+    <ul style="margin:6px 0 0;padding-left:20px">
+      ${li(bt(`Main bedroom, bed head, desk and main seat: ${list(h.good)}.`, `主卧、床头、书桌与主座宜取：${list(h.good)}。`))}
+      ${li(bt(`Toilet, store room and clutter: ${list(h.bad)}.`, `厕所、储物间与杂物宜置于：${list(h.bad)}。`))}
+      ${li(bt('Stove: the classical Eight Mansions rule places it in an unfavourable sector with its knobs or opening facing a favourable direction (灶压凶方，火门向吉).', '灶位：八宅古法「灶座压凶方，火门向吉方」。'))}
+      ${li(bt(`Door facings whose house group matches yours: ${h.recommendedFacings.map(dir).join(', ')}.`, `与您宅命相配的大门朝向：${h.recommendedFacings.map(dir).join('、')}。`))}
+      ${endings.length ? li(bt(`House, floor or unit number endings that carry your favourable elements (He Tu numbers, as in this app's number checks): ${endings.join(', ')}.`, `门牌、楼层或单位尾数取喜用五行（河图数，与本应用数字审核一致）：${endings.join('、')}。`)) : ''}
+    </ul>
+  </div>`;
+}
 function renderChineseNameCompatBlock(p, prefix) {
   if (!p.chineseFirstName && !p.chineseLastName) return '';
   const nc = calculateChineseNameBaziCompat(p.chineseLastName, p.chineseFirstName, p.bazi.dayStemIdx);
-  if (!nc) return '';
+  if (!nc) {
+    const unknown = getUncountableNameChars(p.chineseLastName, p.chineseFirstName);
+    return unknown.length ? `<article class="reading"><span class="pill">${trPill('Chinese Name vs BaZi Compatibility')}</span><div class="calc-box">${bt(`No stroke count is available for "${unknown.join(' ')}", so the name grids are not calculated.`, `未能取得「${unknown.join(' ')}」的笔画数，故不计算姓名五格。`)}</div></article>` : '';
+  }
+  const strokeLine = nc.strokes.map(x => `${x.ch}${x.form !== x.ch ? `（${x.form}）` : ''} ${x.strokes}`).join(' · ');
   const gridRows = nc.grids.map(g => ({
     label: g.name, value: `${g.value} (${bt(g.elem,{Wood:'木',Fire:'火',Earth:'土',Metal:'金',Water:'水'}[g.elem])}) - ${bt({favourable:'Favourable',neutral:'Neutral',unfavourable:'Unfavourable'}[g.rating],{favourable:'有利',neutral:'中性',unfavourable:'不利'}[g.rating])}`,
     color: g.rating === 'favourable' ? 'var(--success)' : g.rating === 'unfavourable' ? 'var(--danger)' : 'var(--warning)'
@@ -8150,6 +8246,7 @@ function renderChineseNameCompatBlock(p, prefix) {
   return `<article class="reading">
     <span class="pill">${trPill('Chinese Name vs BaZi Compatibility')}</span>
     ${renderInfoRows([{ label: bt('Name Compatibility %','姓名契合度'), value: `${pct}%`, color: pctColor, bg: '#fff' }])}
+    <div style="font-size:11px;color:var(--muted);margin:6px 0">${bt('Strokes counted (Kangxi radical convention, traditional form)', '所用笔画（康熙字典部首笔画，以繁体计）')}: ${strokeLine}</div>
     ${renderPillarStyleTable(gridRows)}
     ${suggestionHTML}
     ${deep}
@@ -8173,23 +8270,29 @@ const FLYING_STAR_DIR_LABEL_EN = { N:'North', NE:'Northeast', E:'East', SE:'Sout
 const FLYING_STAR_DIR_LABEL_ZH = { N:'北', NE:'东北', E:'东', SE:'东南', S:'南', SW:'西南', W:'西', NW:'西北' };
 // ENHANCEMENT (Phase 0, reported: no deep-reading detail exists for the Flying Star temporal overlay
 // or the property calculator - "Go Deep for this as well"). This is the standard, widely-documented
-// Xuan Kong Fei Xing (玄空飞星) nature of each of the 9 stars, used below to turn the raw numbers this
-// app already computes into an actual reading, rather than leaving the numbers unexplained. Current
-// Period is 8 (2004-2023) transitioning into Period 9 (2024-2043) - Star 8 and Star 9 are both treated
-// as currently favourable during this transition, which is the documented convention for the Period
-// 8-to-9 handover; Star 5 (Five Yellow) and Star 2 (Illness Star) are the two most consistently-cited
-// cautionary stars across sources regardless of period.
-const FLYING_STAR_NATURE = {
-  1: { en: 'Career/Water Star - generally favourable, supports career advancement and clear thinking.', zh: '一白贪狼（官星／水星）——整体吉利，助事业发展与思路清晰。', favourable: true },
+// Xuan Kong Fei Xing (玄空飞星) nature of each of the 9 stars, combined with its timeliness in the CURRENT twenty-year
+// period (see computeCurrentFlyingStarPeriod / flyingStarTimeliness). The period star and the next are read as
+// favourable; a retreating star that is normally favourable is read as mixed. Stars 2 and 5 stay cautionary
+// unless they are themselves current or next.
+const FLYING_STAR_BASE_NATURE = {
+  1: { en: 'Career/Water Star - supports career advancement and clear thinking.', zh: '一白贪狼（官星／水星）——助事业发展与思路清晰。', favourable: true },
   2: { en: 'Illness Star (病符) - the most commonly cited cautionary star; associated with health issues and low energy.', zh: '二黑病符星——最常被提及的凶星之一，主健康问题与气场低迷。', favourable: false },
   3: { en: 'Quarrelsome Star (是非星) - associated with disputes, gossip, and legal friction.', zh: '三碧是非星——主口角、是非与法律纠纷。', favourable: false },
   4: { en: 'Romance/Scholarly Star (文昌) - mixed; supports study and artistic pursuits, but can also indicate romantic complications.', zh: '四绿文昌星——吉凶参半，利文昌学业与艺术发展，惟亦主感情纠葛。', favourable: null },
-  5: { en: 'Five Yellow (五黄) - the single most cautioned-against star across sources; associated with accidents and misfortune. Widely advised: avoid renovation, digging, or prolonged activity in a palace this star occupies.', zh: '五黄煞——各家最一致告诫的凶星，主意外与不顺。普遍建议：此星所在方位应避免装修、动土或长时间逗留。', favourable: false },
-  6: { en: 'Heaven/Authority Star (武曲) - favourable; associated with authority, mentorship, and steady wealth.', zh: '六白武曲星——吉利，主权威、贵人与财运稳健。', favourable: true },
-  7: { en: 'Broken Soldier Star (破军) - historically cautionary (robbery/violence), though its severity is widely described as softened outside its own ruling period.', zh: '七赤破军星——历来主盗劫与是非，惟一般认为其凶性在非当运期已减弱。', favourable: false },
-  8: { en: "Current Wealth Star (八白) - the most favourable star of Period 8/9's transition; associated with wealth accumulation.", zh: '八白左辅星——现届运（八运／九运交替）中最吉之星，主财富积累。', favourable: true },
-  9: { en: 'Future Prosperity Star (九紫) - increasingly favourable as Period 9 (from 2024) approaches/continues; associated with celebration and recognition.', zh: '九紫右弼星——随九运（2024年起）渐旺，主喜庆与声名。', favourable: true },
+  5: { en: 'Five Yellow (五黄) - the single most cautioned-against star across sources; associated with accidents and misfortune. Widely advised: avoid renovation, digging, or prolonged activity in a palace this star occupies.', zh: '五黄煞——各家最为忌惮之星，主意外与灾厄。通行建议：避免在此星所在宫位装修、动土或长时间活动。', favourable: false },
+  6: { en: 'Heaven/Authority Star (武曲) - associated with authority, mentorship, and steady wealth.', zh: '六白武曲星——主权威、贵人与财运稳健。', favourable: true },
+  7: { en: 'Broken Soldier Star (破军) - historically cautionary (robbery/violence), though its severity is widely described as softened outside its own ruling period.', zh: '七赤破军星——历来主盗劫与是非，惟一般认为其凶性在非当运时有所减弱。', favourable: false },
+  8: { en: 'Left Assistant Star (八白左辅) - a white star associated with property and wealth accumulation.', zh: '八白左辅星——白星，主置业与财富积累。', favourable: true },
+  9: { en: 'Right Assistant Star (九紫右弼) - associated with celebration, recognition and new opportunity.', zh: '九紫右弼星——主喜庆、声名与新机遇。', favourable: true }
 };
+const CURRENT_FLYING_STAR_PERIOD = computeCurrentFlyingStarPeriod(new Date());
+const FLYING_STAR_NATURE = Object.fromEntries(Object.entries(FLYING_STAR_BASE_NATURE).map(([num, base]) => {
+  const t = flyingStarTimeliness(Number(num), CURRENT_FLYING_STAR_PERIOD);
+  let favourable = base.favourable;
+  if (t && (t.key === 'wang' || t.key === 'sheng')) favourable = true;
+  else if (t && t.key === 'tui' && favourable === true) favourable = null;
+  return [num, { favourable, en: t ? `${base.en} Now ${t.en}.` : base.en, zh: t ? `${base.zh}现为${t.zh}。` : base.zh }];
+}));
 function flyingStarNatureLine(num) {
   const n = FLYING_STAR_NATURE[num];
   if (!n) return bt(`Star ${num}.`, `${num}星。`);
@@ -8670,6 +8773,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
       ${zodiacRows}
       ${generateDeepAnalysisData('zodiac', p, {title: `Zodiac Deep Profile - ${p.animal}`})}
     </article>
+    ${renderZodiacGuardianHTML(p)}
   `;
 
   // BUG 17/18 FIX: BaZi pillar table rebuilt to match the reference chart template - each pillar is
@@ -8811,6 +8915,8 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
       ${generateDeepAnalysisData('bazi_macro', p, {title: 'BaZi Macro Structure Deep Analysis'})}
     </article>
     ${renderNatalChartNotesHTML(p)}
+    ${renderBaziExtrasHTML(p)}
+    ${renderDayHourClassicHTML(p)}
     <article class="reading">
       <span class="pill" ${idAttr('boneweight')}>${trPill(`Cheng Gu Suan Ming`)}</span>
       <div class="calc-box">
@@ -9541,7 +9647,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
   // render time, and now includes a Luan Tou (峦头, Form School) subsection.
   const fsDirVal = prof?.fsDir || '';
   const dirOptions = BAZHAI_DIR_OPTIONS;
-  let fsResultHTML = fsDirVal ? generateDeepAnalysisData('bazhai', p, { title: 'Ba Zhai Compass Deep Profile', direction: fsDirVal }) : '';
+  let fsResultHTML = fsDirVal ? generateDeepAnalysisData('bazhai', p, { title: 'Ba Zhai Compass Deep Profile', direction: fsDirVal }) + renderHouseMatchHTML(p, fsDirVal) : '';
 
   // ENHANCEMENT 2/3: household (Individual + Life Partner) and full-roster (+ occupants) readings,
   // shown on the Individual's own chart where the full household context is available.
@@ -9614,6 +9720,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
     <article class="reading">
       <span class="pill">${trPill(`Flying Star (玄空飞星) - Current Annual/Monthly/Daily Stars`)}</span>
       <div style="font-size:12px;color:var(--muted);margin-bottom:10px">${bt('Computed automatically from today\'s date - shows which numbers currently occupy each of the 9 palaces, independent of any specific property.', '依今日日期自动推算——显示当前各宫所值之数字，不涉及任何特定建筑物。')}</div>
+      ${renderFlyingStarPeriodNoteHTML()}
       ${renderFlyingStarTemporalOverlay(p)}
     </article>
     ${renderAnnualSectorGuideHTML()}
@@ -12562,7 +12669,7 @@ function initListeners() {
                  if (sel !== e.target) sel.value = prof.fsDir;
              });
              const p = getProfileData(prof);
-             const freshHTML = generateDeepAnalysisData('bazhai', p, { title: 'Ba Zhai Compass Deep Profile', direction: prof.fsDir });
+             const freshHTML = generateDeepAnalysisData('bazhai', p, { title: 'Ba Zhai Compass Deep Profile', direction: prof.fsDir }) + renderHouseMatchHTML(p, prof.fsDir);
              saveState(); 
              const resDiv = document.getElementById(`fs-result-${prefix}`);
              if (resDiv) { resDiv.innerHTML = freshHTML; resDiv.style.display = 'block'; }

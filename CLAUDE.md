@@ -55,6 +55,7 @@ engine-core.js                   Calendars, base tables (stems/branches, country
 engine-metaphysics.js            Core metaphysics math (BaZi, Zi Wei Dou Shu, QMDJ, Western astrology,
                                   synastry, houses/Ascendant, compatibility scoring engines)
 engine-predictions.js            4D/TOTO lottery prediction + number-compatibility auditing
+classics-data.js                 三命通会 day-and-hour passages (public-domain text), loaded after app.js
 auth.js                          Local auth/session wiring
 pdf/                             PDF report generator, jsPDF and Chinese font subsets; loaded on first export
 styles.css                       All styling
@@ -91,7 +92,7 @@ server are set up; see `tests/README.md`).
 ## Load order (must never change without updating every test that relies on it)
 
 `index.html` loads, in this exact order: `engine-core.js` → `engine-metaphysics.js` →
-`engine-predictions.js` → `auth.js` → `app.js`. Several functions in `engine-metaphysics.js` (e.g.
+`engine-predictions.js` → `auth.js` → `app.js` (then the data file `classics-data.js`, read only when a page is drawn). Several functions in `engine-metaphysics.js` (e.g.
 `SIGN_PROFILE_TABLE`, `HOUSE_LIFE_AREAS`) were historically bitten by calling `app.js`'s `bt(en, zh)`
 bilingual helper at module-load time, before `app.js` (and `bt`) had loaded — hence the `EZ(en, zh)`
 load-order-safe `{en, zh}` pair-builder pattern used throughout `engine-metaphysics.js` for any
