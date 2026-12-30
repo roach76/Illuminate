@@ -1,6 +1,17 @@
 # Illuminate — Update Notes & Instructions
 
-_Last updated: 30 December 2026 — issues 1, 2, 3, 4 and 9 of the independent check fixed._
+_Last updated: 30 December 2026 — Tai Yi one-word rating removed._
+
+**Requested:** "drop the word".
+
+**Changed:** no Clear / Mixed / Obstructed rating. Tai Yi shows the conditions the year forms (掩擊囚格對迫關) and what each
+means; the cross-system summary lists it without counting it for or against.
+
+**Verified:** 2904 checks, 0 failed.
+
+---
+
+_Earlier update, 30 December 2026 — issues 1, 2, 3, 4 and 9 of the independent check fixed._
 
 **Requested:** "fix 1,2,3,4,5,9; 6,7,8 follow the app".
 

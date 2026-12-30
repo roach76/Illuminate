@@ -332,13 +332,13 @@ function computeTaiYiThreeFoundations(accumulatedYears) {
 
 // The book's conditions between Tai Yi, the two eyes and the four generals (推掩／擊／迫／囚／關／格／對法).
 const TAIYI_CONDITIONS = {
-  yan: { cn: '掩', weight: -1, en: 'Cover (掩): the Guest Eye stands on Tai Yi\'s own palace - read as overreach against the one in authority.', zh: '掩：始擊臨太乙宮，主綱紀失序、下凌上。' },
-  ji: { cn: '擊', weight: -1, en: 'Strike (擊): the Guest Eye is next to Tai Yi - read as pressure from below or from rivals.', zh: '擊：客目在太乙前後一辰或一宮，主臣凌君、卑凌尊。' },
-  qiu: { cn: '囚', weight: -1, en: 'Confinement (囚): the Host Eye or a general shares Tai Yi\'s palace - read as constraint and struggle for control.', zh: '囚：文昌或主客大小將與太乙同宮，主篡戮拘制。' },
-  ge: { cn: '格', weight: -1, en: 'Obstruction (格): the Guest Eye or a guest general stands opposite Tai Yi - read as plans being blocked or overturned.', zh: '格：客目或客將與太乙對宮，主政事格易阻隔。' },
-  dui: { cn: '對', weight: -1, en: 'Opposition (對): the Host Eye stands opposite Tai Yi - read as divided loyalty.', zh: '對：文昌與太乙衝對，主下臣懷二心。' },
-  po: { cn: '迫', weight: 0, en: 'Crowding (迫): the Host Eye or a general is next to Tai Yi - read as milder, slower pressure.', zh: '迫：文昌或主客將在太乙左右，主逼迫。' },
-  guan: { cn: '關', weight: 0, en: 'Lock (關): a host and a guest general share one palace - read as two sides checking each other.', zh: '關：主客大小將同宮，主將相忌憚、不及於君。' }
+  yan: { cn: '掩', en: 'Cover (掩): the Guest Eye stands on Tai Yi\'s own palace - read as overreach against the one in authority.', zh: '掩：始擊臨太乙宮，主綱紀失序、下凌上。' },
+  ji: { cn: '擊', en: 'Strike (擊): the Guest Eye is next to Tai Yi - read as pressure from below or from rivals.', zh: '擊：客目在太乙前後一辰或一宮，主臣凌君、卑凌尊。' },
+  qiu: { cn: '囚', en: 'Confinement (囚): the Host Eye or a general shares Tai Yi\'s palace - read as constraint and struggle for control.', zh: '囚：文昌或主客大小將與太乙同宮，主篡戮拘制。' },
+  ge: { cn: '格', en: 'Obstruction (格): the Guest Eye or a guest general stands opposite Tai Yi - read as plans being blocked or overturned.', zh: '格：客目或客將與太乙對宮，主政事格易阻隔。' },
+  dui: { cn: '對', en: 'Opposition (對): the Host Eye stands opposite Tai Yi - read as divided loyalty.', zh: '對：文昌與太乙衝對，主下臣懷二心。' },
+  po: { cn: '迫', en: 'Crowding (迫): the Host Eye or a general is next to Tai Yi - read as milder, slower pressure.', zh: '迫：文昌或主客將在太乙左右，主逼迫。' },
+  guan: { cn: '關', en: 'Lock (關): a host and a guest general share one palace - read as two sides checking each other.', zh: '關：主客大小將同宮，主將相忌憚、不及於君。' }
 };
 function taiYiConditions(taiYiPalace, hostEye, guestEye, hostGeneral, guestGeneral) {
   const t = TAIYI_PALACE_SECTOR[taiYiPalace];
@@ -358,13 +358,10 @@ function taiYiConditions(taiYiPalace, hostEye, guestEye, hostGeneral, guestGener
   has('guan', [hostGeneral.primary, hostGeneral.vice].some(h => h.num !== 5 && (h.num === guestGeneral.primary.num || h.num === guestGeneral.vice.num)));
   return found;
 }
-// Grouping the conditions into one word is this app's own summary of the book, not a traditional score.
+// The book names the conditions a year forms; it gives no overall score, so none is made up here.
 function taiYiVerdict(conditions) {
-  const names = conditions.map(c => c.cn).join('、');
-  if (!conditions.length) return { score: 1, tierEN: 'Clear', tierZH: '清和', tierColor: '#2e7d32', themeEN: 'None of the obstructing conditions (掩擊囚格對迫關) is formed, which the text reads as a year when undertakings can go ahead.', themeZH: '掩擊囚格對迫關皆不成，古法以為可以舉事之年。' };
-  // The rating is this app's summary: only 掩 (cover) and 囚 (confinement), the two gravest, mark a year Obstructed.
-  if (!conditions.some(c => c.key === 'yan' || c.key === 'qiu')) return { score: 0, tierEN: 'Mixed', tierZH: '平', tierColor: '#8a6d1d', themeEN: `Conditions are formed (${names}), though neither 掩 nor 囚: proceed with care and expect friction.`, themeZH: `成${names}之格，然非掩、囚：可行，但宜慎防掣肘。` };
-  return { score: -1, tierEN: 'Obstructed', tierZH: '阻', tierColor: '#b23b3b', themeEN: `The year forms ${names}: the text counsels holding steady rather than starting large ventures.`, themeZH: `本年成${names}之格：古法宜守不宜大舉。` };
+  if (!conditions.length) return { themeEN: 'No condition (掩擊囚格對迫關) is formed.', themeZH: '掩擊囚格對迫關皆不成。' };
+  return { themeEN: `Conditions formed: ${conditions.map(c => c.en.split(':')[0]).join(', ')}.`, themeZH: `成格：${conditions.map(c => c.cn).join('、')}。` };
 }
 
 function computeTaiYiYearlyCast(gregorianYear) {

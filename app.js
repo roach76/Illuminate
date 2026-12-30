@@ -6602,13 +6602,13 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
         '太乙神數為三式之首，古時用以占國事與年運，並非個人日常事務。本排盤依唐代王希明《太乙金鏡式經》，並以該書七十二局立成表核對。書中據此觀兩事：太乙、二目與四將之間成何格局，以及主客二算於天地人三才何者有缺。');
       traits = bt(`Conditions formed in your birth year: ${yc.conditions.length ? yc.conditions.map(c => c.en).join(' ') : 'none.'} Host Count ${yc.hostCount}: ${yc.hostHarmony.en}. Guest Count ${yc.guestCount}: ${yc.guestHarmony.en}. In the book the Host is the side that waits and responds, the Guest the side that moves first.`,
         `出生年所成格局：${yc.conditions.length ? yc.conditions.map(c => c.zh).join('') : '無。'}主算${yc.hostCount}：${yc.hostHarmony.zh}。客算${yc.guestCount}：${yc.guestHarmony.zh}。書中以後應者為主、先動者為客。`);
-      hl = bt([`Bureau ${yc.bureauNumber} of 72.`, `Tai Yi: ${yc.palace.name} (${yc.palace.cn}), year ${yc.yearInPalace} of 3.`, `Overall: ${ty.tierEN}. ${ty.themeEN}`],
-        [`七十二局之第${yc.bureauNumber}局。`, `太乙在${yc.palace.cn}宮，三年中之第${yc.yearInPalace}年。`, `總評：${ty.tierZH}。${ty.themeZH}`]);
+      hl = bt([`Bureau ${yc.bureauNumber} of 72.`, `Tai Yi: ${yc.palace.name} (${yc.palace.cn}), year ${yc.yearInPalace} of 3.`, ty.themeEN],
+        [`七十二局之第${yc.bureauNumber}局。`, `太乙在${yc.palace.cn}宮，三年中之第${yc.yearInPalace}年。`, ty.themeZH]);
       pos = bt(['A large-scale backdrop to read alongside your personal charts.', 'Every figure follows one named classical text.'], ['可作個人命盤之外的大局背景。', '各項推算均出自同一部古籍。']);
       neg = bt(['Everyone born in the same year shares this cast - it says nothing personal.', 'Later schools (such as 太乙統宗) differ in some steps; this app follows the Tang text.'],
         ['同年出生者盤面相同，不含個人差異。', '後世流派（如《太乙統宗》）部分步驟不同，本應用依唐本。']);
-      cau = bt(['Use your BaZi and Qi Men readings for personal decisions.', 'The one-word rating (Clear / Mixed / Obstructed) is this app\'s summary of the conditions, not a traditional score.'],
-        ['個人決策宜以八字、奇門為準。', '「清和／平／阻」一詞之評為本應用對格局的歸納，並非古法評分。']);
+      cau = bt(['Use your BaZi and Qi Men readings for personal decisions.', 'No overall rating is given: the book names conditions, and this app does not turn them into a score.'],
+        ['個人決策宜以八字、奇門為準。', '本应用只列出书中所成格局，不另作总评分。']);
   } else if (type === 'da_liu_ren') {
       const dlr = p.daLiuRen;
       const gEN = (g) => g ? g.split(' ')[0] : ''; const gCN = (g) => g ? g.split('(')[1]?.replace(')','') : '';
@@ -9396,8 +9396,8 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
       )}</div>
       <span class="pill">${trPill('Tai Yi Shen Shu (太乙神數)')}</span>
       <div class="calc-box" style="font-size:11px;margin-top:8px">${bt(
-        'Tai Yi was used for matters of state and the year at large. The cast below follows the Tang-dynasty 太乙金鏡式經 (Wang Ximing), checked against its own table of 72 bureaus. The one-word reading at the end is this app\'s summary of the conditions that book defines.',
-        '太乙神数古时用以占国事与年运。下方排盘依唐代王希明《太乙金鏡式經》，并以该书七十二局立成表核对。末尾一词之评为本应用对书中格局的归纳。'
+        'Tai Yi was used for matters of state and the year at large. The cast below follows the Tang-dynasty 太乙金鏡式經 (Wang Ximing), checked against its own table of 72 bureaus.',
+        '太乙神数古时用以占国事与年运。下方排盘依唐代王希明《太乙金鏡式經》，并以该书七十二局立成表核对。'
       )}</div>
       ${(() => {
         const yc = p.taiYi.yearlyCast;
@@ -9421,13 +9421,9 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
           row('Chen Ji (臣基)', br(yc.threeFoundations.chenJi)),
           row('Min Ji (民基)', br(yc.threeFoundations.minJi))
         ]) + head('Conditions Formed (格局)', '格局') + (yc.conditions.length
-          ? renderInfoRows(yc.conditions.map(x => row(bt(x.en.split(':')[0], x.cn), bt(x.en.slice(x.en.indexOf(': ') + 2), x.zh.slice(x.zh.indexOf('：') + 1)), x.weight < 0 ? '#f8e6e6' : '#fff')))
+          ? renderInfoRows(yc.conditions.map(x => row(bt(x.en.split(':')[0], x.cn), bt(x.en.slice(x.en.indexOf(': ') + 2), x.zh.slice(x.zh.indexOf('：') + 1)), '#fff')))
           : `<div style="font-size:12px;padding:6px 0">${bt('None of 掩, 擊, 囚, 格, 對, 迫 or 關 is formed.', '掩、擊、囚、格、對、迫、關皆不成。')}</div>`);
       })()}
-      ${renderInfoRows([
-        { label: 'Birth-Year Reading (年運總評)', value: bt(p.taiYi.tierEN, p.taiYi.tierZH), color: p.taiYi.tierColor, bg: '#fff' }
-      ])}
-      <div style="padding:10px;background:#f5f3ec;border-left:3px solid var(--gold);border-radius:0 8px 8px 0;font-size:12px;margin-top:6px">${bt(p.taiYi.themeEN, p.taiYi.themeZH)}</div>
       ${generateDeepAnalysisData('tai_yi', p, {title: 'Tai Yi Shen Shu Macro Deep Analysis'})}
 
       <span class="pill" style="margin-top:14px;display:inline-block">${trPill('Qi Men Dun Jia (奇門遁甲)')}</span>
@@ -10356,7 +10352,7 @@ function generateSummaryCardHTML(focusP, compareP, isBusiness, isZh, prefix = 'i
       ${isClash ? bt(' This also forms a Six Clash with your Day Branch - a lower-key day, best for review rather than new starts.', ' 且与您的日支形成六冲——今日宜低调行事，适合检讨反思而非开创新局。') : ''}
       ${isHarmony ? bt(' This also forms a Six Harmony with your Day Branch - a smoother, more cooperative day than usual.', ' 且与您的日支形成六合——今日较为顺利，人际合作更为顺畅。') : ''}
       <div style="margin-top:6px;padding-top:6px;border-top:1px dashed rgba(255,255,255,0.2)">${bt(`Da Liu Ren (San Shi) today's Chu Chuan: ${branches[dailyDLR.chuChuan]} (${dailyDLR.chuChuanGeneral.split(' ')[0]}) - rated ${dailyDLR.chuChuanRating.tierEN}.`, `今日大六壬（三式）初传：${branchCN[dailyDLR.chuChuan]}（${dailyDLR.chuChuanGeneral.split('(')[1]?.replace(')','')}）——评级${dailyDLR.chuChuanRating.tierZH}。`)}</div>
-      <div style="margin-top:3px">${bt(`This year's Tai Yi reading (San Shi): ${yearTaiYi.tierEN}. ${yearTaiYi.themeEN}`, `本年太乙（三式）：${yearTaiYi.tierZH}。${yearTaiYi.themeZH}`)}</div>
+      <div style="margin-top:3px">${bt(`This year's Tai Yi (San Shi): ${yearTaiYi.themeEN}`, `本年太乙（三式）：${yearTaiYi.themeZH}`)}</div>
     </div>`;
   return `
     ${compatHTML}
@@ -11561,12 +11557,12 @@ function buildIntegratedSignals(p, prefix) {
     const r = rateBranchOnly(p.daLiuRen.chuChuan, dm, bazi.dayBranchIdx);
     add('sanshi', 'life', r.score >= 1 ? 1 : (r.score < 0 ? -1 : 0), bt(`Natal Da Liu Ren: Chu Chuan ${branchCN[p.daLiuRen.chuChuan]} with ${p.daLiuRen.chuChuanGeneral}, rated ${r.tierEN} against your Day Master.`, `本命大六壬：初传${branchCN[p.daLiuRen.chuChuan]}，乘${p.daLiuRen.chuChuanGeneral}，对日主评级「${r.tierZH}」。`));
     const t = p.taiYi;
-    add('sanshi', 'life', t.score >= 1 ? 1 : (t.score <= -1 ? -1 : 0), bt(`Tai Yi reading of your birth year: ${t.tierEN} - ${t.themeEN}`, `出生年太乙：${t.tierZH}——${t.themeZH}`));
+    add('sanshi', 'life', 0, bt(`Tai Yi of your birth year: ${t.themeEN}`, `出生年太乙：${t.themeZH}`));
     const cur = getCurrentYearTaiYiForProfile(p);
-    add('sanshi', 'thisYear', cur.score >= 1 ? 1 : (cur.score <= -1 ? -1 : 0), bt(`Tai Yi reading for ${cur.flowingYear}: ${cur.tierEN} - ${cur.themeEN}`, `${cur.flowingYear}年太乙：${cur.tierZH}——${cur.themeZH}`));
+    add('sanshi', 'thisYear', 0, bt(`Tai Yi for ${cur.flowingYear}: ${cur.themeEN}`, `${cur.flowingYear}年太乙：${cur.themeZH}`));
     const ny = cur.flowingYear + 1;
     const nxt = computeTaiYiYearlyCast(ny).verdict;
-    add('sanshi', 'nextYear', nxt.score >= 1 ? 1 : (nxt.score <= -1 ? -1 : 0), bt(`Tai Yi reading for ${ny}: ${nxt.tierEN} - ${nxt.themeEN}`, `${ny}年太乙：${nxt.tierZH}——${nxt.themeZH}`));
+    add('sanshi', 'nextYear', 0, bt(`Tai Yi for ${ny}: ${nxt.themeEN}`, `${ny}年太乙：${nxt.themeZH}`));
   });
 
   // ---- Ze Ri (only the real Day-Branch clash/harmony rule - see the honesty rules above) ----
