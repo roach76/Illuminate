@@ -244,9 +244,9 @@ function renderFlyingStarTemporalOverlay(p) {
         <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:2px; min-width:0">${buildGrid(overlay.daily.chart)}</div>
       </div>
     </div>
-    <div style="font-size:10px; color:var(--muted); margin-top:6px">${bt(`Daily star governed by the ${overlay.daily.governingTerm} solar term period (seed ${overlay.daily.seed}).`, `流日星依「${overlay.daily.governingTerm}」节气区间推算（入中数${overlay.daily.seed}）。`)}</div>
+    <div style="font-size:10px; color:var(--muted); margin-top:6px">${bt(`Daily star ${overlay.daily.seed} in the centre, flying ${overlay.daily.forward ? 'forward' : 'backward'}; counted from the 甲子 day nearest the ${overlay.daily.forward ? 'winter' : 'summer'} solstice (${overlay.daily.anchorDate}).`, `流日星${overlay.daily.seed}入中，${overlay.daily.forward ? '顺飞' : '逆飞'}；自${overlay.daily.forward ? '冬至' : '夏至'}最近之甲子日（${overlay.daily.anchorDate}）起算。`)}</div>
     ${calculatedAsOfLine()}
-    <div class="calc-box" style="font-size:11px;margin-top:8px">${bt('Confidence differs across these three: the Annual formula was verified against 2 independently-stated worked examples and matched exactly. The Monthly formula was derived from a documented mnemonic and confirmed internally consistent with a real classical zodiac grouping, but not checked against an external worked example. The Daily formula is the most complex of the three (six different solar-term-based windows) and could NOT be checked against a clean external worked example in the time available - treat it as the least-verified of the three. None of these charts have yet been read against any specific property\'s own Mountain/Facing chart above - that combination reading is a further step not attempted here.', '三者置信度不同：流年公式已对照两个独立来源明确给出的实例，完全吻合。流月公式依据文献口诀推导，并与真实的传统生肖分组内部一致（非任意分组），但未有外部实例可供核对。流日公式为三者中最复杂（六种不同节气区间各有公式），且在现有时间内未能找到可靠的外部实例核对——请将其视为三者中把握最低的一项。以上飞星盘尚未与上方特定建筑物本身的山星／向星盘进行组合解读——该组合分析属进一步步骤，本处未涵盖。')}</div>
+    <div class="calc-box" style="font-size:11px;margin-top:8px">${bt('Confidence differs across these three: the Annual formula was verified against 2 independently-stated worked examples and matched exactly. The Monthly formula was derived from a documented mnemonic and confirmed internally consistent with a real classical zodiac grouping, but not checked against an external worked example. The Daily star counts from the 甲子 day nearest each solstice, forward after the winter one and backward after the summer one, as practitioner sources describe it; almanacs differ, so treat it as the least certain of the three. None of these charts have yet been read against any specific property\'s own Mountain/Facing chart above - that combination reading is a further step not attempted here.', '三者置信度不同：流年公式已对照两个独立来源明确给出的实例，完全吻合。流月公式依据文献口诀推导，并与真实的传统生肖分组内部一致（非任意分组），但未有外部实例可供核对。流日星自冬至、夏至最近之甲子日起算，冬至后顺飞、夏至后逆飞，依术数从业者资料；各家通书或有出入，请视为三者中把握最低的一项。以上飞星盘尚未与上方特定建筑物本身的山星／向星盘进行组合解读——该组合分析属进一步步骤，本处未涵盖。')}</div>
     ${p ? generateDeepAnalysisData('flyingstar_temporal', p, { title: 'Flying Star Temporal Overlay Deep Analysis', overlay }) : ''}
   `;
 }
@@ -353,6 +353,17 @@ function computeVehicleDeepAnalysisHTML(prefix, idx) {
 // renderMobileNumberBlock's own scope). The underlying scoring/generation engine
 // (auditVehicleScore/auditMobileScore/generateUnanchoredVehicle/generateUnanchoredMobile) is completely
 // unchanged - only where this tool lives, and which profile it's scored against, changed.
+// Top three mobile and vehicle suggestions, printed in both reports. Cached, as the search scores many numbers.
+const suggestedNumbersCache = new Map();
+function suggestedNumbersHTML(prefix, p) {
+  const key = JSON.stringify(numberFactor(p));
+  if (!suggestedNumbersCache.has(key)) suggestedNumbersCache.set(key, { mobile: suggestMobileNumbers(p, null, 8, 'auto'), vehicle: suggestVehicleNumbers(p, null, 4) });
+  const found = suggestedNumbersCache.get(key);
+  const line = (label, list) => `<div class="calc-box" style="margin-bottom:6px"><strong>${label}</strong><br>${list.map((r, i) => `${i + 1}. ${r.number} (${bt('Score', '得分')} ${r.score}%)`).join('<br>')}</div>`;
+  return line(bt('Mobile numbers (8 digits)', '手机号码（8位）'), found.mobile)
+    + (['i', 'p', 'b'].includes(prefix) ? line(bt('Vehicle plate numbers (4 digits)', '车牌数字（4位）'), found.vehicle) : '');
+}
+
 function renderNumberCheckerGeneratorBlock(prefix, p, prof) {
   // UPDATED (reported: business partner should have compatibility score and deep analysis for their
   // own vehicle number too): the Check-and-Generator tool now also renders for Business Partner ('b'),
@@ -432,7 +443,14 @@ function renderNumberCheckerGeneratorBlock(prefix, p, prof) {
     </article>
   `;
 
-  return vehicleSection + mobileSection;
+  const suggested = `
+    <article class="reading">
+      <span class="pill">${bt('Top Three Suggested Numbers', '评分最高的三个建议号码')}</span>
+      ${suggestedNumbersHTML(prefix, p)}
+    </article>
+  `;
+
+  return suggested + vehicleSection + mobileSection;
 }
 
 // ENHANCEMENT (Task #76/#77, reported: "Feng Shui address check should keep the user profile address
@@ -1514,7 +1532,7 @@ function buildNativeProfileSections(prefix) {
         { label: bt('Day Master','日主'), value: `${stems[p.bazi.dayStemIdx]} (${stemCN[p.bazi.dayStemIdx]})` },
         { label: bt('Bone Weight','骨重'), value: `${p.boneWeight.displayStr} (${p.boneWeight.total} ${bt('Liang','两')})` },
         { label: bt('Da Yun (Current Cycle)','大运（当前）'), value: `${bt('Start Age','起运年龄')} ${p.nominalStartAge} (${p.daYunStartYear})` },
-        { label: bt('Predicted Life Expectancy','预测寿命'), value: `${p.lifespan} ${bt('Yrs','岁')}` },
+        { label: bt('Predicted Life Expectancy','预测寿命'), value: `${predictedLifeText(p)}` },
         { label: bt('Numerology Life Path','生命数字'), value: `${p.life} (${bt('Lucky Nos.','幸运号码')}: ${p.lifeLuckyNumber})` },
         { label: bt('Sun Sign','太阳星座'), value: p.astro.en },
         { label: bt('I Ching Hexagram','易经本命卦'), value: `#${p.hexNo}` },
@@ -1529,7 +1547,7 @@ function buildNativeProfileSections(prefix) {
         [bt('Zodiac','生肖'), `${p.animal} (${p.animalCN}) — ${bt('Allies','三合')}: ${p.zodiacData.allies}, ${bt('Conflict','相冲')}: ${p.zodiacData.avoid}`],
         [bt('BaZi Day Master','八字日主'), `${stems[p.bazi.dayStemIdx]} (${stemCN[p.bazi.dayStemIdx]})`],
         [bt('Da Yun','大运'), `${bt('Start Year','起运年')} ${p.daYunStartYear} (${bt('Age','年龄')} ${p.nominalStartAge})`],
-        [bt('Predicted Life Expectancy','预测寿命'), `${p.lifespan} ${bt('Yrs','岁')}`],
+        [bt('Predicted Life Expectancy','预测寿命'), `${predictedLifeText(p)}`],
         [bt('Zi Wei Life Palace','紫微命宫'), p.ziwei.lifePalaceName],
         [bt('QMDJ Life Palace','奇门命宫'), `${bt('Palace','宫位')} ${p.qmdj.natalPalace} (${p.palaceName})`],
         [bt('Bone Weight','骨重'), `${p.boneWeight.displayStr} — ${bt(bwTierForSummary.tier, bwTierForSummary.tierZh)}`],
@@ -1608,7 +1626,7 @@ function buildNativeProfileSections(prefix) {
       w.addCalcBox(
         `${bt('Life Favorable Colors','人生幸运颜色')}: ${p.luckyColor}\n` +
         `${bt('Life Unfavorable Colors','人生忌用颜色')}: ${p.avoidColor}\n` +
-        `${bt('Predicted Life Expectancy','预测寿命')}: ${p.lifespan} ${bt('Yrs','岁')}\n` +
+        `${bt('Predicted Life Expectancy','预测寿命')}: ${predictedLifeText(p)}\n` +
         `${bt('Children Affinity','子女缘')}: ${childrenAffinityValue(p)}\n` +
         `${bt('Marriage Activation Ages','婚姻催动年龄')}: ~${p.mAge1}, ~${p.mAge2}`
       );
@@ -2129,7 +2147,8 @@ function buildSummaryPdfHTML(prefix, fullRoot) {
   }
   const numbers = assets.filter(row => row.ok && !isAddress(row));
   page(bt('Lucky Numbers and Number Checks', '幸运号码与号码检测'),
-    block(bt('Lucky Numbers', '幸运号码'), lucky) + block(bt('Your mobile and vehicle numbers', '您的手机与车牌号码'), rowsHTML(numbers)));
+    block(bt('Lucky Numbers', '幸运号码'), lucky) + block(bt('Your mobile and vehicle numbers', '您的手机与车牌号码'), rowsHTML(numbers))
+    + block(bt('Top three suggested numbers', '评分最高的三个建议号码'), suggestedNumbersHTML(prefix, p)));
 
   // 7) What to carry away.
   const total = reading(12), health = reading(6);
@@ -5425,9 +5444,9 @@ function renderInfoRows(rows) {
 // traditional recommended activity type, plus the Yi Ma (travel) palace, into a single reusable
 // block used for BOTH the natal QMDJ chart and the daily/hourly QMDJ readings.
 const DOOR_ACTIVITY_MAP = {
-  'Kai Men (开门)': bt('officialdom, applications, new ventures, meetings with authority', '官务、申请、新事业、与当权者会面'),
-  'Xiu Men (休门)': bt('rest, recuperation, romance/marriage matters, socialising', '休养、恋爱／婚姻事务、社交聚会'),
-  'Sheng Men (生门)': bt('wealth, business deals, investments, growth-oriented activity', '财运、商业交易、投资、拓展性事务')
+  'Kai Men (开门)': ['officialdom, applications, new ventures, meetings with authority', '官务、申请、新事业、与当权者会面'],
+  'Xiu Men (休门)': ['rest, recuperation, romance/marriage matters, socialising', '休养、恋爱／婚姻事务、社交聚会'],
+  'Sheng Men (生门)': ['wealth, business deals, investments, growth-oriented activity', '财运、商业交易、投资、拓展性事务']
 };
 // AUDIT FIX (used by generateDeepAnalysisData's 'qmdj_door' case): each door's own traditional
 // governing domain, kept as a plain {en, zh} pair (not resolved through bt() at load time like
@@ -5579,7 +5598,7 @@ function buildFavourableActivityPositions(qmdjObj) {
     const cell = qmdjObj.grid[pal]; if (!cell) continue;
     const rating = QMDJ_DOOR_RATING[cell.door] || 'Neutral';
     if (rating === 'Auspicious' && DOOR_ACTIVITY_MAP[cell.door]) {
-      rows.push(`<li><strong>${QMDJ_DIR_LABEL[pal]}</strong> (${bt('Palace','宫')} ${pal}, ${cell.door}): ${DOOR_ACTIVITY_MAP[cell.door]}</li>`);
+      rows.push(`<li><strong>${QMDJ_DIR_LABEL[pal]}</strong> (${bt('Palace','宫')} ${pal}, ${cell.door}): ${bt(...DOOR_ACTIVITY_MAP[cell.door])}</li>`);
     }
   }
   if (qmdjObj.yiMaPalace) {
@@ -6459,8 +6478,8 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
         const pa = PLANET_INFO_FULL[a.keyA], pb = PLANET_INFO_FULL[a.keyB];
         const houseNote = hasHouseOverlay
           ? bt(` - your ${pa.en} falls in their House ${assignHouseNumber(natalChartA[a.keyA].lon, partnerP.houses.ascendant)}`, `——您的${pa.zh}落入对方的第${assignHouseNumber(natalChartA[a.keyA].lon, partnerP.houses.ascendant)}宫`)
-          : { en: '', zh: '' };
-        return bt(`Your ${pa.en} ${a.name} their ${pb.en} (orb ${a.orbUsed.toFixed(1)}°)${houseNote.en}`, `您的${pa.zh}${a.nameZh}对方的${pb.zh}（容许度${a.orbUsed.toFixed(1)}°）${houseNote.zh}`);
+          : '';
+        return bt(`Your ${pa.en} ${a.name} their ${pb.en} (orb ${a.orbUsed.toFixed(1)}°)${houseNote}`, `您的${pa.zh}${a.nameZh}对方的${pb.zh}（容许度${a.orbUsed.toFixed(1)}°）${houseNote}`);
       }) : [];
 
       if (synastry) {
@@ -6921,7 +6940,7 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       hl = [
         bt(`Avoid disturbing ${dirLabel(annualFive)} this year (Annual Five Yellow) and ${dirLabel(monthlyFive)} this month (Monthly Five Yellow).`, `本年宜避免打扰${dirLabel(annualFive)}（流年五黄），本月宜避免打扰${dirLabel(monthlyFive)}（流月五黄）。`),
         bt(`${dirLabel(annualWang)} carries the prosperous Period ${wang} star this year; ${dirLabel(monthlyWang)} carries it this month.`, `${dirLabel(annualWang)}为本年当运${wangZh}星所在；${dirLabel(monthlyWang)}为本月所在。`),
-        bt(`Daily star is governed by the ${ov.daily.governingTerm} solar-term window (seed ${ov.daily.seed}) - the fastest-moving of the three, best used for same-day timing only.`, `流日星依「${ov.daily.governingTerm}」节气区间推算（入中数${ov.daily.seed}）——三者中变动最快，仅适用于当日时机判断。`),
+        bt(`Daily star ${ov.daily.seed} flies ${ov.daily.forward ? 'forward' : 'backward'}, counted from the 甲子 day of ${ov.daily.anchorDate} - the fastest-moving of the three, best used for same-day timing only.`, `流日星${ov.daily.seed}入中${ov.daily.forward ? '顺飞' : '逆飞'}，自${ov.daily.anchorDate}甲子日起算——三者中变动最快，仅适用于当日时机判断。`),
       ];
       pos = [flyingStarNatureLine(wang), bt('Knowing exactly which direction is currently active lets you time renovations, big purchases, or new ventures around it rather than guessing.', '掌握当前确切的当旺方位，可据以安排装修、大额支出或新计划的时机，而非凭空猜测。')];
       neg = [flyingStarNatureLine(5), flyingStarNatureLine(2), bt('This overlay has not been combined with this specific property\'s own fixed Mountain/Facing chart above - the two together (not either alone) give the complete picture for a specific room or palace.', '此叠加盘尚未与上方该物业本身固定的山星／向星盘进行组合解读——两者合参（而非单看其一）方为该方位完整的判断依据。')];
@@ -8691,7 +8710,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
            detailed recap exists lower on the page. -->
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
         ${overviewTile(bt('Da Yun (Current Cycle)','大运（当前）'), `${bt('Start Age','起运年龄')} ${p.nominalStartAge} (${p.daYunStartYear})`)}
-        ${overviewTile(bt('Predicted Life Expectancy','预测寿命'), `${p.lifespan} ${bt('Yrs','岁')}`)}
+        ${overviewTile(bt('Predicted Life Expectancy','预测寿命'), `${predictedLifeText(p)}`)}
         ${overviewTile(bt('Numerology Life Path','生命数字'), `${p.life} (${bt('Lucky Nos.','幸运号码')}: ${p.lifeLuckyNumber})`)}
         ${overviewTile(bt('Sun Sign','太阳星座'), p.astro.en)}
         ${overviewTile(bt('I Ching Hexagram','易经本命卦'), `#${p.hexNo}`)}
@@ -8730,7 +8749,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
     <article class="reading" style="padding-top:0">
       ${summaryRow(bt('Zodiac','生肖'), `${p.animal} (${p.animalCN}) — ${bt('Allies','三合')}: ${p.zodiacData.allies}, ${bt('Conflict','相冲')}: ${p.zodiacData.avoid}`)}
       ${summaryRow(bt('BaZi Day Master','八字日主'), `${stems[p.bazi.dayStemIdx]} (${stemCN[p.bazi.dayStemIdx]})`)}
-      ${summaryRow(bt('Predicted Life Expectancy','预测寿命'), `${p.lifespan} ${bt('Yrs','岁')}`)}
+      ${summaryRow(bt('Predicted Life Expectancy','预测寿命'), `${predictedLifeText(p)}`)}
       ${summaryRow(bt('Bone Weight','骨重'), `${p.boneWeight.displayStr} — ${bt(bwTierForSummary.tier, bwTierForSummary.tierZh)}`)}
       ${summaryRow(bt('Children Affinity','子女缘'), childrenAffinityValue(p))}
       ${summaryRow(bt('I Ching Natal Hexagram','易经本命卦'), `#${p.hexNo}`)}
@@ -8945,7 +8964,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
       <div class="calc-box">
          • <strong>${bt('Life Favorable Colors','人生幸运颜色')}:</strong> <span style="color:green; font-weight:bold">${p.luckyColor}</span><br>
          • <strong>${bt('Life Unfavorable Colors','人生忌用颜色')}:</strong> <span style="color:red; font-weight:bold">${p.avoidColor}</span><br>
-         • <strong>${bt('Predicted Life Expectancy','预测寿命')}:</strong> ${p.lifespan} ${bt('Yrs','岁')}<br>
+         • <strong>${bt('Predicted Life Expectancy','预测寿命')}:</strong> ${predictedLifeText(p)}<br>
          • <strong>${bt('Children Affinity','子女缘')}:</strong> ${childrenAffinityValue(p)}<br>
          • <strong>${bt('Marriage Activation Ages','婚姻催动年龄')}:</strong> ~${p.mAge1}, ~${p.mAge2}<br>
          <span style="font-size:10px;color:var(--muted)">${predictedLifeBasis(p)}<br>${bt('Marriage ages: years whose annual pillar activates your spouse star, spouse palace (day branch), 红鸾 or 天喜; the ranking is this app\'s own.', '婚姻催动年龄：流年引动配偶星、夫妻宫（日支）、红鸾或天喜的年份；排序权重为本应用自定。')}</span><br>
@@ -10232,7 +10251,7 @@ function generateSummaryCardHTML(focusP, compareP, isBusiness, isZh, prefix = 'i
       ${keyFactsTile(keyFactsLabels[2], `${stems[focusP.bazi.dayStemIdx]} (${stemCN[focusP.bazi.dayStemIdx]})`)}
       ${keyFactsTile(keyFactsLabels[3], focusP.boneWeight.displayStr)}
       ${keyFactsTile(keyFactsLabels[4], `${bt('Start Age','起运年龄')} ${focusP.nominalStartAge} (${focusP.daYunStartYear})`)}
-      ${keyFactsTile(keyFactsLabels[5], `${focusP.lifespan} ${bt('Yrs','岁')}`)}
+      ${keyFactsTile(keyFactsLabels[5], `${predictedLifeText(focusP)}`)}
       ${keyFactsTile(keyFactsLabels[6], `${bt('Path','命数')} ${focusP.life} · ${bt('Lucky','幸运')} ${focusP.lifeLuckyNumber}`)}
       ${keyFactsTile(keyFactsLabels[7], focusP.astro.en)}
       ${keyFactsTile(keyFactsLabels[8], `${bt('Natal','本命')} #${focusP.hexNo} · ${bt('Self trigram','体卦')} ${focusTi.trigram.cn} ${focusTi.trigram.symbol}`)}

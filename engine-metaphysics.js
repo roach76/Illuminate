@@ -362,7 +362,8 @@ function taiYiConditions(taiYiPalace, hostEye, guestEye, hostGeneral, guestGener
 function taiYiVerdict(conditions) {
   const names = conditions.map(c => c.cn).join('、');
   if (!conditions.length) return { score: 1, tierEN: 'Clear', tierZH: '清和', tierColor: '#2e7d32', themeEN: 'None of the obstructing conditions (掩擊囚格對迫關) is formed, which the text reads as a year when undertakings can go ahead.', themeZH: '掩擊囚格對迫關皆不成，古法以為可以舉事之年。' };
-  if (conditions.every(c => c.weight === 0)) return { score: 0, tierEN: 'Mixed', tierZH: '平', tierColor: '#8a6d1d', themeEN: `Only milder conditions are formed (${names}): proceed, but expect friction.`, themeZH: `僅成較輕之格（${names}）：可行，但宜防掣肘。` };
+  // The rating is this app's summary: only 掩 (cover) and 囚 (confinement), the two gravest, mark a year Obstructed.
+  if (!conditions.some(c => c.key === 'yan' || c.key === 'qiu')) return { score: 0, tierEN: 'Mixed', tierZH: '平', tierColor: '#8a6d1d', themeEN: `Conditions are formed (${names}), though neither 掩 nor 囚: proceed with care and expect friction.`, themeZH: `成${names}之格，然非掩、囚：可行，但宜慎防掣肘。` };
   return { score: -1, tierEN: 'Obstructed', tierZH: '阻', tierColor: '#b23b3b', themeEN: `The year forms ${names}: the text counsels holding steady rather than starting large ventures.`, themeZH: `本年成${names}之格：古法宜守不宜大舉。` };
 }
 
@@ -485,7 +486,7 @@ function calculateEnglishNameBaziCompat(englishLastName, englishFirstName, daySt
   const renGe = (surnameVals.length ? surnameVals[surnameVals.length-1] : 0) + (givenVals.length ? givenVals[0] : 0);
   const diGe = givenVals.length >= 2 ? gSum : gSum + 1;
   const zongGe = sSum + gSum;
-  const waiGe = Math.max(1, zongGe - renGe + 1);
+  const waiGe = Math.max(1, tianGe + diGe - renGe); // 天格 + 地格 - 人格: two single characters give 2
 
   const dmElemIdx = Math.floor(dayStemIdx / 2);
   const WUXING = ['Wood','Fire','Earth','Metal','Water'];
@@ -1404,26 +1405,13 @@ function computeFlyingStarChart(constructionYear, facingDirection) {
   };
 }
 
-// ENHANCEMENT (this round): Annual, Monthly, and Daily flying-star overlays - the "further, more
-// advanced layer" this app's Flying Star honesty note originally listed as not covered. All three
-// temporal stars fly FORWARD once computed (confirmed explicitly for the daily star by an independent
-// source - "无论阳三元还是阴三元，入中飞星皆顺飞九宫", regardless of Yang/Yin period; annual and
-// monthly stars are conventionally treated the same way), which usefully removes the Yin/Yang
-// forward/backward branching that the property-based Mountain/Facing stars needed.
+// Annual, monthly and daily flying-star overlays. Annual and monthly stars fly forward. The daily star flies forward
+// from the winter-solstice 甲子 and backward from the summer-solstice 甲子 (see computeDailyFlyingStar).
 //
-// CONFIDENCE LEVELS DIFFER ACROSS THE THREE, STATED HONESTLY:
-// - ANNUAL: formula verified against 2 directly-stated worked examples from an independent source
-//   (2006 -> 3, 2007 -> 2), both matching exactly.
-// - MONTHLY: formula cross-derived from a documented mnemonic and confirmed internally consistent
-//   (the four zodiac groups it produces align with a real classical grouping - 子卯午酉, 丑辰未戌,
-//   寅巳申亥 - rather than an arbitrary split), but not checked against an external worked example.
-// - DAILY: substantially more complex (six different solar-term windows, each with its own formula,
-//   three of which use a "complement to 10" step) and built on this app's own already-verified
-//   astronomical solar-term boundaries. This was NOT cross-checked against a clean external worked
-//   example - the one candidate example found in research involved an additional edge case (a
-//   60-day-cycle boundary complication) that could not be confidently unpacked in the time available,
-//   so it was not used as a verification source rather than risk a false-confidence match. Treat the
-//   Daily star as the least-verified of the three.
+// CONFIDENCE:
+// - ANNUAL: matches two worked examples from an independent source (2006 -> 3, 2007 -> 2).
+// - MONTHLY: from a documented mnemonic, consistent with the classical branch groups; no external worked example.
+// - DAILY: follows the 甲子 counting rule as published by practitioner sites; the least certain of the three.
 function computeAnnualFlyingStar(year) {
   const lastTwoDigits = mod(year, 100);
   const digitSum = reduceNumFull(Math.floor(lastTwoDigits / 10) + mod(lastTwoDigits, 10));
@@ -1441,31 +1429,28 @@ function computeMonthlyFlyingStar(monthBranchIdx, yearBranchIdx) {
   const seed = mod(MONTHLY_STAR_YIN_SEED[yearBranchIdx % 3] - mod(monthBranchIdx - 2, 12) - 1, 9) + 1;
   return buildFlyingChart(seed, true);
 }
-const DAILY_STAR_WINDOW_BY_TERM = {
-  '冬至':'A','小寒':'A','大寒':'A','立春':'A', '雨水':'B','惊蛰':'B','春分':'B','清明':'B',
-  '谷雨':'C','立夏':'C','小满':'C','芒种':'C', '夏至':'D','小暑':'D','大暑':'D','立秋':'D',
-  '处暑':'E','白露':'E','秋分':'E','寒露':'E', '霜降':'F','立冬':'F','小雪':'F','大雪':'F'
-};
-function computeDailyFlyingStarSeed(dayGanzhi, governingTermName) {
-  const window = DAILY_STAR_WINDOW_BY_TERM[governingTermName];
-  const ganzhiNum = mod(dayGanzhi, 60) + 1; // 1-indexed (Jia-Zi = 1) per the classical formula's own convention
-  const raw = (base) => { const r = mod(base, 9); return r === 0 ? 9 : r; };
-  let value;
-  if (window === 'A') value = raw(ganzhiNum);
-  else if (window === 'B') value = raw(ganzhiNum + 6);
-  else if (window === 'C') value = raw(ganzhiNum + 3);
-  else if (window === 'D') value = 10 - raw(ganzhiNum);
-  else if (window === 'E') value = 10 - raw(ganzhiNum + 6);
-  else value = 10 - raw(ganzhiNum + 3); // window F
-  return value;
+// 日紫白: the count starts at the 甲子 day nearest each solstice. From the winter one it starts at 1 and runs forward
+// with the stars flown forward (阳遁顺飞); from the summer one it starts at 9 and runs backward with the stars flown
+// backward (阴遁逆飞). The count is unbroken for the whole half year. A half is usually 180 days; about every eleven
+// years it is 240 (置闰), and the count then jumps once at the change. Practitioner sources; some almanacs differ.
+const JIAZI_EPOCH_DAY = 43; // epoch day (from 1 January 1970) of a 甲子 day: (43 + 17) % 60 = 0
+function jiaZiNearestSolstice(year, winter) {
+  const approx = Date.UTC(year, winter ? 11 : 5, 21, 12);
+  const solsticeDay = Math.floor((findSolarLongitudeCrossing(approx, winter ? 270 : 90) + 8 * 3600000) / 86400000); // China date
+  return JIAZI_EPOCH_DAY + Math.round((solsticeDay - JIAZI_EPOCH_DAY) / 60) * 60;
 }
 function computeDailyFlyingStar(dateUTC) {
-  const y = dateUTC.getUTCFullYear(), m = dateUTC.getUTCMonth() + 1, d = dateUTC.getUTCDate();
-  const epochDay = Math.floor(Date.UTC(y, m - 1, d) / 86400000);
-  const dayGanzhi = mod(epochDay + 17, 60); // same epoch alignment used throughout this file
-  const term = findQmdjTerm(dateUTC, dayGanzhi);
-  const seed = computeDailyFlyingStarSeed(dayGanzhi, term.name);
-  return { chart: buildFlyingChart(seed, true), seed, governingTerm: term.name };
+  const y = dateUTC.getUTCFullYear();
+  const epochDay = Math.floor(Date.UTC(y, dateUTC.getUTCMonth(), dateUTC.getUTCDate()) / 86400000);
+  let anchor = null;
+  [y - 1, y, y + 1].forEach((year) => [false, true].forEach((winter) => {
+    const day = jiaZiNearestSolstice(year, winter);
+    if (day <= epochDay && (!anchor || day > anchor.day)) anchor = { day, winter };
+  }));
+  const n = epochDay - anchor.day;
+  const forward = anchor.winter;
+  const seed = forward ? mod(n, 9) + 1 : 9 - mod(n, 9);
+  return { chart: buildFlyingChart(seed, forward), seed, forward, anchorDate: new Date(anchor.day * 86400000).toISOString().slice(0, 10) };
 }
 function computeFlyingStarTemporalOverlay(now) {
   const year = now.getUTCFullYear(), month = now.getUTCMonth() + 1, day = now.getUTCDate();
@@ -1844,7 +1829,7 @@ function calculateChineseNameBaziCompat(chineseLastName, chineseFirstName, daySt
   const renGe = (surnameChars.length ? surnameStrokes[surnameStrokes.length-1] : 0) + (givenStrokes.length ? givenStrokes[0] : 0);
   const diGe = givenChars.length >= 2 ? gSum : gSum + 1;
   const zongGe = sSum + gSum;
-  const waiGe = Math.max(1, zongGe - renGe + 1);
+  const waiGe = Math.max(1, tianGe + diGe - renGe); // 天格 + 地格 - 人格: two single characters give 2
 
   const dmElemIdx = Math.floor(dayStemIdx / 2); // 0 Wood,1 Fire,2 Earth,3 Metal,4 Water
   const WUXING = ['Wood','Fire','Earth','Metal','Water'];
@@ -1985,7 +1970,7 @@ function numberConcord(n) { return NUMBER_CONCORDS.find((t) => t.includes(n)).sl
 const NUMBER_WEIGHTS = { sequence: 0.35, elements: 0.35, grid: 0.15, person: 0.15 };
 const HETU_DIGIT_ELEMENT = [2, 4, 1, 0, 3, 2, 4, 1, 0, 3]; // by digit: 0 Wood, 1 Fire, 2 Earth, 3 Metal, 4 Water
 const KUA_EAST = [1, 3, 4, 9], KUA_WEST = [2, 6, 7, 8];
-function numberFactor(p) { return { favourable: p.favElems, numCompat: p.numCompat, numAvoid: p.numAvoid, kuaNum: p.kuaNum }; }
+function numberFactor(p) { return { favourable: p.favElems, numCompat: p.numCompat, numAvoid: p.numAvoid, kuaNum: p.kuaNum, lifeRoot: p.life ? reduceNumFull(p.life) : null }; }
 
 function scoreNumber(digits, people) {
   const list = String(digits).split('').map(Number);
@@ -1999,15 +1984,17 @@ function scoreNumber(digits, people) {
   const fortune = gridFortune(last4 % 80 || 80);
   const grid = fortune.verdict === '吉' ? 1 : fortune.verdict === '凶' ? 0 : 0.5;
   const root = reduceNumFull(list.reduce((t, d) => t + d, 0) || 9);
-  const life = average((x) => (x.numCompat.includes(root) ? 1 : x.numAvoid.includes(root) ? 0 : 0.5));
-  const kua = average((x) => {
-    const own = KUA_EAST.includes(x.kuaNum) ? KUA_EAST : KUA_WEST;
-    return list.reduce((t, d) => t + (d === 0 || d === 5 ? 0.5 : own.includes(d) ? 1 : 0), 0) / list.length;
-  });
+  // Person part (this app's weighting): the digit root against the Life Path (own number 1, in concord 0.75, avoided 0,
+  // otherwise 0.4), and each digit's Ba Zhai star for the person's own Kua (生气 best, 绝命 worst; 0 and 5 neutral).
+  const life = average((x) => (root === x.lifeRoot ? 1 : x.numCompat.includes(root) ? 0.75 : x.numAvoid.includes(root) ? 0 : 0.4));
+  const kua = average((x) => list.reduce((t, d) => {
+    const star = x.kuaNum && d !== 0 && d !== 5 ? digitPairStars(`${x.kuaNum}${d}`)[0] : null;
+    return t + (star ? (STAR_POINTS[star.star] + 4) / 8 : 0.5);
+  }, 0) / list.length);
   const person = (life + kua) / 2;
   const W = NUMBER_WEIGHTS;
   const total = W.sequence * sequence + W.elements * elements + W.grid * grid + W.person * person;
-  return { score: Math.round(40 + 59 * total), sequence, elements, grid, person, life, kua, root, fortune, pairs };
+  return { score: Math.round(40 + 59 * total), total, sequence, elements, grid, person, life, kua, root, fortune, pairs };
 }
 
 // Digits whose element is favourable to everyone named; if they share none, those favourable to any of them.
@@ -2055,12 +2042,18 @@ function topNumbersFrom(pool, people, length, start, count) {
   const notBad = rows.filter((x) => x.r.fortune.verdict !== '凶');
   if (notBad.length >= count) rows = notBad;
   rows.forEach((x) => { x.perm = permutations(x.number.slice(-4)); });
-  rows.sort((a, b) => b.r.score - a.r.score || a.perm - b.perm || (a.number < b.number ? -1 : 1));
-  const chosen = [];
+  rows.sort((a, b) => b.r.total - a.r.total || a.perm - b.perm || (a.number < b.number ? -1 : 1));
   const differs = (a, b) => length < 2 ? a !== b : [...a].filter((ch, i) => ch !== b[i]).length >= 2 && [...a].sort().join('') !== [...b].sort().join('');
-  for (const x of rows) {
-    if (chosen.every((c) => differs(x.number, c.number))) chosen.push({ number: x.number, score: x.r.score, permCount: x.perm });
-    if (chosen.length === count) break;
+  // Long numbers need variety: at least four different digits from seven digits up, three from four up. If the useful
+  // digits cannot give enough such numbers, the requirement is eased one step at a time.
+  let chosen = [];
+  for (let need = length >= 7 ? 4 : length >= 4 ? 3 : 1; need >= 1 && chosen.length < count; need--) {
+    chosen = [];
+    for (const x of rows) {
+      if (new Set(x.number).size < need) continue;
+      if (chosen.every((c) => differs(x.number, c.number))) chosen.push({ number: x.number, score: x.r.score, permCount: x.perm });
+      if (chosen.length === count) break;
+    }
   }
   return chosen;
 }
@@ -2197,6 +2190,13 @@ function computePredictedLife(bazi, raw, longitude) {
   const { ascendant } = computeAscendant(bazi.realBirthMomentUTC, longitude, latitude);
   return { ...computeHylegAlcocoden(computeFullNatalChart(bazi.realBirthMomentUTC), ascendant), latitude, latitudeGiven: given };
 }
+// The figure as shown. The method can give anything from a single year to well over a hundred, so it is not printed for
+// under-18s or when it falls below the current age, and anything above 100 reads "over 100". These limits are this app's.
+function predictedLifeText(p) {
+  if (computeCurrentAge(p.birthdate) < 18) return bt('Not shown for under-18s', '未满18岁不显示');
+  if (p.lifespan < computeCurrentAge(p.birthdate)) return bt('No usable figure from this method', '此法未得可用数字');
+  return p.lifespan > 100 ? bt('Over 100 Yrs', '逾100岁') : `${p.lifespan} ${bt('Yrs', '岁')}`;
+}
 // One paragraph saying how the figure was reached, shown under it.
 function predictedLifeBasis(p) {
   const x = p.lifeBasis;
@@ -2204,10 +2204,13 @@ function predictedLifeBasis(p) {
   const grades = [['least', '小年'], ['middle', '中年'], ['greatest', '大年']], angles = [['cadent', '降宫'], ['succedent', '续宫'], ['angular', '角宫']];
   const changesEn = x.changes.map((ch) => `${en(ch.planet)} ${ch.years > 0 ? 'adds' : 'takes away'} ${Math.abs(ch.years)}`).join(', ') || 'no planet adds or takes away years';
   const changesZh = x.changes.map((ch) => `${PLANET_NAMES_ZH_TRAD[ch.planet]}${ch.years > 0 ? '增' : '减'}${Math.abs(ch.years)}年`).join('，') || '无行星增减';
-  const past = x.years < computeCurrentAge(p.birthdate);
+  const age = computeCurrentAge(p.birthdate);
+  if (age < 18) return bt('Predicted life expectancy (Hyleg/Alcocoden, a traditional astrological technique) is not shown for anyone under 18.', '预测寿命（希勒格／寿主星法，传统占星技法）不对未满18岁者显示。');
+  if (x.years < age) return bt(`Hyleg/Alcocoden method: Hyleg ${en(x.hyleg)}; Alcocoden ${en(x.alcocoden)} in house ${x.house}. The years it gives fall below the current age, so no figure is shown. A traditional astrological technique, not a medical forecast.`,
+    `希勒格／寿主星法：生命点为${PLANET_NAMES_ZH_TRAD[x.hyleg]}；寿主星为${PLANET_NAMES_ZH_TRAD[x.alcocoden]}，居第${x.house}宫。所得年数低于现时年龄，故不显示数字。此为传统占星技法，并非医学预测。`);
   return bt(
-    `Hyleg/Alcocoden method: ${x.isDay ? 'day' : 'night'} birth; Hyleg ${en(x.hyleg)}; Alcocoden ${en(x.alcocoden)} in house ${x.house} (${angles[x.grade][0]}), giving its ${grades[x.grade][0]} years, ${x.base}; ${changesEn}.${x.floored ? ' The subtractions leave nothing, so the least years are shown.' : ''}${past ? ' The calculated figure is below the current age.' : ''}${x.latitudeGiven ? '' : ' No birth latitude is on file, so the birth country\'s was used.'} A traditional astrological technique, not a medical forecast.`,
-    `希勒格／寿主星法：${x.isDay ? '昼' : '夜'}生；生命点为${PLANET_NAMES_ZH_TRAD[x.hyleg]}；寿主星为${PLANET_NAMES_ZH_TRAD[x.alcocoden]}，居第${x.house}宫（${angles[x.grade][1]}），取其${grades[x.grade][1]}${x.base}年；${changesZh}。${x.floored ? '所减超过所得，故取寿主星小年。' : ''}${past ? '推算数字低于现时年龄。' : ''}${x.latitudeGiven ? '' : '未填出生纬度，采用出生国纬度。'}此为传统占星技法，并非医学预测。`);
+    `Hyleg/Alcocoden method: ${x.isDay ? 'day' : 'night'} birth; Hyleg ${en(x.hyleg)}; Alcocoden ${en(x.alcocoden)} in house ${x.house} (${angles[x.grade][0]}), giving its ${grades[x.grade][0]} years, ${x.base}; ${changesEn}.${x.floored ? ' The subtractions leave nothing, so the least years are shown.' : ''}${x.latitudeGiven ? '' : ' No birth latitude is on file, so the birth country\'s was used.'} A traditional astrological technique, not a medical forecast.`,
+    `希勒格／寿主星法：${x.isDay ? '昼' : '夜'}生；生命点为${PLANET_NAMES_ZH_TRAD[x.hyleg]}；寿主星为${PLANET_NAMES_ZH_TRAD[x.alcocoden]}，居第${x.house}宫（${angles[x.grade][1]}），取其${grades[x.grade][1]}${x.base}年；${changesZh}。${x.floored ? '所减超过所得，故取寿主星小年。' : ''}${x.latitudeGiven ? '' : '未填出生纬度，采用出生国纬度。'}此为传统占星技法，并非医学预测。`);
 }
 function getProfileData(customProfile = null) {
   const u = activeUser(); const p = customProfile || (u ? u.profile : null);

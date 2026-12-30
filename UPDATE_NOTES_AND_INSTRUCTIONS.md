@@ -1,6 +1,36 @@
 # Illuminate — Update Notes & Instructions
 
-_Last updated: 30 December 2026 (number scoring, three lucky numbers, Tai Yi from a classical source, remaining fixes).
+_Last updated: 30 December 2026 — ten issues from the verification round fixed._
+
+**Requested:** "fix all" for the ten issues listed after the previous verification.
+
+**Fixed:**
+1. **Daily flying star** no longer jumps at solar terms. It counts from the 甲子 day nearest each solstice.
+2. **外格** is now 天格 + 地格 − 人格, so a single surname with a single given name gives 2.
+3. **Partner astrology reading** no longer prints "undefined" after synastry contacts.
+4. **Qi Men activity lines** follow the chosen language.
+5. **Predicted life expectancy** (still Hyleg/Alcocoden): not shown under 18, not shown when the method's figure is
+   below the current age, and "Over 100 Yrs" above 100. These limits are this app's.
+6. **Tai Yi rating:** Obstructed only when 掩 or 囚 is formed; other conditions read Mixed. The rating is this app's summary.
+7. **Lucky numbers** weigh the Life Path number and each digit's Ba Zhai star for the person's Kua, and ties are
+   broken by the unrounded score.
+8. **Long suggestions** need more different digits, and varied numbers are listed first.
+9. **Top three mobile and vehicle suggestions** are in the chart, the full PDF and the summary PDF.
+10. **Daily star direction:** forward after the winter solstice, backward (逆飞) after the summer one.
+
+Daily star sources are practitioner sites, not classics (blog.csdn.net/weixin_39598941/article/details/111835262,
+360doc.com/content/22/0502/06/3327296_1029355248.shtml, threetong.net/fs64.htm).
+
+**Still true after the fix (measured on 600 made-up profiles):** 277 show no usable life expectancy figure; Tai Yi reads
+Obstructed 287, Mixed 287, Clear 26; there are 75 distinct sets of lucky numbers; about once in eleven years a
+240-day half makes the daily star jump once.
+
+**Verified:** 2898 checks, 0 failed (18 new in tests/test_ten_fixes.js); real browser with invented profiles, English and
+Chinese PDFs, no page errors.
+
+---
+
+_Earlier update, 30 December 2026 (number scoring, three lucky numbers, Tai Yi from a classical source, remaining fixes).
 **Requested:** three lucky numbers for each profile; fix the second check's list; number checks to read sequence, number
 elements and the profile without easily scoring 99; top three vehicle and mobile suggestions; a reliable Tai Yi source;
 highlight profiles with no birth latitude (deleting them was asked for, then withdrawn - no profile is removed).
