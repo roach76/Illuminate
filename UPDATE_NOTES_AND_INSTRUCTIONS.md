@@ -1,6 +1,32 @@
 # Illuminate — Update Notes & Instructions
 
-_Last updated: 2026-12-30._ Eight fixes from the verification report.
+_Last updated: 2026-12-30 (second round)._ Name scores, partner score across engines, and nine fixes.
+
+**Requested:** score the English name; highlight in the score which gods it was rated against; score the partner reading across all engines; count Chinese name strokes from the name as typed (traditional strokes for traditional, simplified for simplified); fix the rest of the second verification report as suggested.
+
+**Names:**
+- The English name percentage and the blended English + Chinese percentage are back (removed in the previous entry). The percentage is this app's own weighting of the letter-value elements against the Useful God (用神).
+- Both name scores now rate against the Useful God and show a highlighted box naming the favourable and unfavourable gods (element and Ten God).
+- Chinese strokes follow the script typed. A name with any character that has a different traditional form is counted as simplified; otherwise it is counted as traditional. Simplified counts come from a 20,992-character table built from cnchar and hanzi-writer-data. A name made only of characters shared by both scripts is therefore counted as traditional.
+- Suggested given names stay in the script of the current name.
+
+**Partner score:** Bone Weight, Zi Wei life palaces, Qi Men palace elements and the current Da Yun are now scored factors. Bone Weight (gap of 0.6 liang or less) and Zi Wei (same or opposite life palace) only count in favour or stay neutral. Qi Men counts for or against by the palace elements, and its section uses the same rule. Da Yun counts for when both cycles score above zero and against when both score below. These rules are this app's own. Da Liu Ren, Tai Yi, face, palm and names have no pairing rule here and are not scored; the reading says so.
+
+**Also fixed:**
+1. Hourly ratings, today's highlight and the partner luck-cycle support wording now follow the Useful God.
+2. Today's colours are chosen by the Useful God, so they no longer contradict the lucky colours.
+3. Chinese name score and suggestions follow the Useful God.
+4. The detailed reading uses the same Useful God rule as the luck cycle rating, and no longer calls a decade "personally empowered" from a shortcut rule.
+5. The partner reading lists exactly the factors it scored.
+6. The partner "friction" line is built from the factors marked against.
+7. A child is told a cycle has not started yet, and a birth year with no cycle no longer prints "undefinedundefined".
+8. Partner and family wording thresholds match the 0-100 balanced scale (50 is balanced).
+9. A day that scores zero is labelled Neutral (平), not Inauspicious.
+10. 万 counts 3 strokes, which is right for the simplified form as typed.
+
+**Verified:** new `tests/test_readings_and_pairing.js`; three tests updated; full suite; 12 edge profiles in Chrome with no errors, undefined or NaN; Chinese screens with no English-only lines; English (83 pages) and Chinese (72 pages) PDFs.
+
+_Earlier update, 30 December 2026 — eight fixes from the verification report._
 
 **Requested:** "fix all", then another full verification with the issues listed for approval.
 

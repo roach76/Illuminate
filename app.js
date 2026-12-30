@@ -5137,7 +5137,7 @@ const TITLE_ZH = {
   'Right Palm Reading Deep Analysis': '右手相深度分析', 'Sun Sign Astrology Profile': '太阳星座深度分析',
   'Zi Wei Dou Shu Life/Body Palace Deep Profile': '紫微斗数命身宫深度分析', 'Bone Weight Deep Analysis': '称骨深度分析',
   'Name Compatibility Deep Analysis': '姓名契合度深度分析', 'Chinese Name vs BaZi Deep Analysis': '中文姓名与八字契合深度分析',
-  'English Name vs BaZi Deep Analysis': '英文姓名与八字契合深度分析', 'Mobile Number Elemental Deep Analysis': '手机号码五行深度分析', 'Vehicle Plate Elemental Deep Analysis': '车牌五行深度分析'
+  'English Name vs BaZi Deep Analysis': '英文姓名与八字契合深度分析', 'Combined English + Chinese Name vs BaZi Deep Analysis': '中英文姓名综合八字契合深度分析', 'Mobile Number Elemental Deep Analysis': '手机号码五行深度分析', 'Vehicle Plate Elemental Deep Analysis': '车牌五行深度分析'
 };
 function trTitle(title) {
   if (lang !== 'zh' || !title) return title;
@@ -5386,6 +5386,7 @@ function trPill(text) {
   if ((m = text.match(/^(English|Chinese) Name vs BaZi Compatibility$/))) {
     return `${m[1] === 'Chinese' ? '中文' : '英文'}姓名与八字契合度 / ${text}`;
   }
+  if (text === 'Combined Name (English + Chinese) vs BaZi Compatibility') return `中英文姓名综合八字契合度 / ${text}`;
   if ((m = text.match(/^(\d{4}) Da Yun Annual Deep Reading$/))) return `${m[1]}年大运流年深度解读 / ${text}`;
   if ((m = text.match(/^(\d{4}) Yearly Insights$/))) return `${m[1]}年流年书 / ${text}`;
   if ((m = text.match(/^(\d{4}) Annual Sector Guide$/))) return `${m[1]}年九宫方位指南 / ${text}`;
@@ -5691,8 +5692,9 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       chars = bt(`Date selected: ${extraData.dateStr}. Tier: ${extraData.tier}. That day is: ${extraData.dayLabel}.`,
         `所选日期：${extraData.dateStr}。等级：${trTier(extraData.tier)}。当日为：${extraData.dayLabel}。`);
       exp = bt(`The tier combines the day's Officer (建除十二神), its Yellow or Black Path god (黄道黑道) and how the day branch meets your day and birth-year branches (六冲 clash, 六合 or 三合 combination). The two almanac indicators are traditional; the weighting that turns them into six tiers is this app's own.`, `等级综合当日建除十二神、黄道黑道神，以及日支与您本命日支、年支的六冲、六合、三合关系。前两项为传统历书指标；将其合为六级的权重为本应用自定。`);
-      traits = isGoodTier ? bt(`Energy field is supportive and stable, suitable for executing planned moves.`, `能量场稳定且具助力，适合执行既定计划。`) : bt(`Energy field is volatile or draining; better suited to rest, review, and low-stakes routine tasks.`, `能量场波动或耗损较大，较适合休息、检视及低风险的日常事务。`);
-      hl = isGoodTier
+      const isNeutralTier = extraData.tier === 'Neutral';
+      traits = isNeutralTier ? bt('The day indicators cancel out: an ordinary day, fine for routine matters.', '日课吉凶相抵：平常之日，宜处理日常事务。') : isGoodTier ? bt(`Energy field is supportive and stable, suitable for executing planned moves.`, `能量场稳定且具助力，适合执行既定计划。`) : bt(`Energy field is volatile or draining; better suited to rest, review, and low-stakes routine tasks.`, `能量场波动或耗损较大，较适合休息、检视及低风险的日常事务。`);
+      hl = isNeutralTier ? bt(['Neutral rating: no strong sign either way.', 'The day indicators are evenly matched.', 'Keep major decisions for a stronger day if there is a choice.'], ['平：吉凶不显。', '日课指标相抵。', '若可选择，重大决定宜另择吉日。']) : isGoodTier
         ? bt([`${extraData.tier} rating supports proactive action.`, 'The day indicators lean in your favour overall.', 'Good window for decisions requiring clarity.'],
              [`「${trTier(extraData.tier)}」等级利于主动行动。`, '日课指标整体有利。', '适合需要清晰判断的决策窗口。'])
         : bt([`${extraData.tier} rating counsels caution.`, 'The day indicators lean against you overall.', 'Better reserved for low-stakes, routine activity.'],
@@ -6034,11 +6036,12 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       })();
       const elementLine = cr?.breakdown?.[0] || bt('Elemental Day Master interaction analysed.', '已分析日主五行互动关系。');
 
-      chars = bt(`${partnerLabel} compatibility score: ${score}%, derived from BaZi Day Master Wu Xing (Five Element) interaction, Zodiac Synergy, and cross-referenced against Bone Weight, I Ching, Numerology, Qi Men Dun Jia, Zi Wei Dou Shu, Western Astrology, and Da Yun between ${p.animal} and ${partnerP ? partnerP.animal : 'the partner'}.`,
-        `${isBiz?'事业伙伴':'伴侣'}契合度评分：${score}%，由八字日主五行互动、生肖相合关系推算，并与${p.animalCN}和${partnerP ? partnerP.animalCN : '对方'}之间的称骨、易经、数字命理、奇门遁甲、紫微斗数、西方占星及大运交叉核实。`);
+      chars = bt(`${partnerLabel} compatibility score: ${score}%. Each factor below is marked for (✔), against (✘) or neutral (•): BaZi (day stems, day and year branches, NaYin, Useful God), Ba Zhai Kua group, I Ching, Numerology, Western astrology, Bone Weight, Zi Wei, Qi Men and the current Da Yun, where both charts have the data. Da Liu Ren, Tai Yi, face, palm and name readings have no rule for pairing two people and are not scored.`,
+        `${isBiz?'事业伙伴':'伴侣'}契合度评分：${score}%。下列各项标示有利（✔）、不利（✘）或中性（•）：八字（日干、日支与年支、纳音、用神）、八宅命卦、易经、数字命理、西方占星、称骨、紫微斗数、奇门遁甲与当前大运（以双方资料齐备者计）。大六壬、太乙、面相、手相与姓名并无合婚规则，故不计分。`);
       exp = `${cr ? cr.breakdown.join(' ') : bt(isBiz ? 'Business compatibility strips emotion, targeting core profit distribution and execution speed.' : 'This compatibility chart reveals deep resonance and friction points in the emotional relationship.', isBiz ? '事业契合度分析剔除情感因素，聚焦核心利润分配与执行效率。' : '此契合度分析揭示情感关系中的深层共鸣与摩擦点。')} ${zodiacLine}`;
-      traits = score >= 85 ? bt(`A high-resonance pairing - the elemental and Zodiac factors are more supportive than conflicting, giving the ${isBiz?'partnership':'relationship'} a naturally stable foundation.`, `高度共鸣的组合——五行与生肖因素相助多于相冲，为${isBiz?'合作关系':'感情关系'}奠定天然稳定的基础。`)
-        : score >= 70 ? bt(`A workable pairing with a healthy mix of natural resonance and friction points that both parties will need to consciously manage.`, `可行的组合，天然共鸣与摩擦点兼而有之，双方需刻意加以管理。`)
+      traits = score >= 75 ? bt(`A high-resonance pairing - the elemental and Zodiac factors are more supportive than conflicting, giving the ${isBiz?'partnership':'relationship'} a naturally stable foundation.`, `高度共鸣的组合——五行与生肖因素相助多于相冲，为${isBiz?'合作关系':'感情关系'}奠定天然稳定的基础。`)
+        : score > 50 ? bt(`A workable pairing with a healthy mix of natural resonance and friction points that both parties will need to consciously manage.`, `可行的组合，天然共鸣与摩擦点兼而有之，双方需刻意加以管理。`)
+        : score === 50 ? bt(`An evenly balanced pairing: as many factors count for it as against it.`, `吉凶相当的组合：有利与不利项目数目相同。`)
         : bt(`A pairing with more friction points than natural resonance - meaningful, but likely to require deliberate effort to stay harmonious.`, `摩擦点多于天然共鸣的组合——依然有意义，但需刻意努力方能维持和谐。`);
       // BUG FIX (reported: "the compatibility reading should encompass all aspects and not just the
       // elements... look into the bazi, QMDJ, ZWDS, Numerology, Astrology, Da Yun, Bone Weight"):
@@ -6049,12 +6052,12 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       // relationship (computed separately from the breakdown array), and the FULL breakdown list
       // covering every system that was actually factored into the score.
       hl = [bt(`Overall ${isBiz?'alignment':'compatibility'}: ${score}%.`, `整体${isBiz?'契合度':'契合度'}：${score}%。`), zodiacLine, ...(cr?.breakdown || [elementLine])];
-      pos = score >= 80
+      pos = score >= 75
         ? bt(isBiz ? ['Fast, low-friction decision-making.', 'Complementary skill sets likely across execution areas.', 'Shared resilience under commercial pressure.'] : ['Natural ease in day-to-day communication.', 'Shared resilience through difficult periods.', 'Complementary strengths across most life domains.'],
              isBiz ? ['决策迅速，摩擦较少。', '执行层面技能可能互补。', '商业压力下展现共同韧性。'] : ['日常沟通自然轻松。', '困难时期展现共同韧性。', '大多数生活领域互补。'])
         : bt(isBiz ? ['Differences can sharpen decision-making if structured well.', 'Clear role division can offset natural friction.', 'Written agreements can pre-empt likely disagreement points.'] : ['Differences can be a source of growth if approached with patience.', 'Awareness of friction points allows for proactive management.', 'Shared goals can bridge elemental/branch differences.'],
              isBiz ? ['若结构安排得当，差异可使决策更犀利。', '明确分工可抵消天然摩擦。', '书面协议可预先化解可能的分歧点。'] : ['以耐心面对，差异也可成为成长的契机。', '意识到摩擦点便能主动管理。', '共同目标可弥合五行／日支差异。']);
-      neg = score >= 80
+      neg = score >= 75
         ? bt(isBiz ? ['High synergy can mask the need for formal agreements.', 'Similar instincts may create shared blind spots.', 'Still put clear roles and exit terms in writing.'] : ['High resonance can occasionally breed complacency.', 'Similar blind spots may go unchallenged.', 'Still worth actively nurturing rather than assuming it runs on autopilot.'],
              isBiz ? ['高度契合可能掩盖了对正式协议的需求。', '相似的直觉可能形成共同盲点。', '仍应以书面形式明确分工与退出条款。'] : ['高度共鸣有时会滋生自满。', '相似的盲点可能未被察觉。', '仍需主动经营，切勿以为可自动运转。'])
         : bt(isBiz ? ['Decision-making may take longer to align.', 'Higher chance of disagreement under pressure.', 'Requires more deliberate structure than a highly synergistic pairing.'] : ['Requires more conscious communication than an easier pairing.', 'Friction points may resurface during stress.', 'Compromise will be a more frequent requirement than for a highly resonant pairing.'],
@@ -6063,10 +6066,10 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
         ? bt(['Formalise roles, equity, and exit terms regardless of the score.', 'Revisit if either party\'s birth details are corrected.', 'Treat this as a communication aid, not a substitute for due diligence.'], ['无论评分高低，均应正式明确分工、股权与退出条款。', '若任一方出生数据有更正，请重新解读。', '请将此作为沟通辅助，而非替代尽职调查。'])
         : bt(['Use this as a conversation starter, not a verdict on the relationship.', 'Revisit if either party\'s birth details are corrected.', 'Pair with open communication - no chart substitutes for that.'], ['请将此作为交流的开端，而非感情关系的定论。', '若任一方出生数据有更正，请重新解读。', '请搭配坦诚沟通——任何命盘都无法取代真实交流。']);
 
-      const elemFriction = (cr?.breakdown || []).find(b => b.toLowerCase().includes('overcom') || b.toLowerCase().includes('clash'));
+      const elemFriction = (cr?.breakdown || []).filter(b => b.startsWith('✘')).map(b => b.slice(1).trim()).join(' ');
       const frictions = [
         {
-          friction: elemFriction ? bt(`Elemental friction: ${elemFriction}`, `五行摩擦：${elemFriction}`) : bt(`Elemental pairing is broadly neutral rather than actively reinforcing.`, `五行配对大致中性，而非积极相助。`),
+          friction: elemFriction ? bt(`Counted against this pairing: ${elemFriction}`, `本配对的不利项目：${elemFriction}`) : bt(`No factor counted against this pairing.`, `本配对没有不利项目。`),
           management: bt(isBiz ? 'Assign decision rights along each partner\'s stronger element/domain rather than defaulting to consensus on everything.' : 'Lean on each other\'s strengths deliberately rather than expecting instinctive alignment on every decision.',
             isBiz ? '按各自五行／领域优势分配决策权，而非事事诉诸共识。' : '刻意依靠彼此的强项，而非期待每个决定都本能地一致。')
         },
@@ -6076,13 +6079,13 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
             isBiz ? '设定规律、结构化的沟通节奏，而非依赖临时协调。' : '约定一个简单、低调的方式及早提出摩擦（例如固定的沟通时段），而非任其累积。')
         },
         {
-          friction: score < 80 ? bt(`Overall score (${score}%) signals more effort required than a naturally high-synergy pairing.`, `整体评分（${score}%）显示需要比天然高度契合的组合付出更多努力。`) : bt(`Even high-synergy pairings can drift into assuming alignment without verifying it.`, `即使是高度契合的组合，也可能在未经核实的情况下想当然地认为彼此一致。`),
+          friction: score < 75 ? bt(`Overall score (${score}%) signals more effort required than a naturally high-synergy pairing.`, `整体评分（${score}%）显示需要比天然高度契合的组合付出更多努力。`) : bt(`Even high-synergy pairings can drift into assuming alignment without verifying it.`, `即使是高度契合的组合，也可能在未经核实的情况下想当然地认为彼此一致。`),
           management: bt(isBiz ? 'Put the partnership agreement, equity split, and exit terms in writing early, independent of how well things are going.' : 'Schedule periodic, unhurried check-ins on the relationship itself, not just day-to-day logistics.',
             isBiz ? '尽早以书面形式确立合伙协议、股权分配与退出条款，无论目前进展如何。' : '定期安排不急不忙的时间，专门检视感情关系本身，而非只谈日常事务。')
         }
       ];
-      const summary = bt(`${partnerLabel} compatibility lands at ${score}% - ${score>=85?'a high-resonance pairing':score>=70?'a workable, generally positive pairing':'a pairing that will benefit from deliberate effort'}. ${elementLine} ${zodiacLine} The path forward is the same regardless of score: name the specific friction points above early, agree on how to manage them, and revisit this reading if either party's birth details are ever corrected.`,
-        `${isBiz?'事业伙伴':'伴侣'}契合度为${score}% - ${score>=85?'高度共鸣的组合':score>=70?'大体正向、可行的组合':'需刻意用心经营的组合'}。${elementLine} ${zodiacLine} 无论评分高低，前进之道相同：及早点明上述具体摩擦点，共同约定应对方式，并在任一方出生数据有更正时重新解读此分析。`);
+      const summary = bt(`${partnerLabel} compatibility lands at ${score}% - ${score>=75?'a high-resonance pairing':score>=50?'a workable pairing':'a pairing that will benefit from deliberate effort'}. ${elementLine} ${zodiacLine} The path forward is the same regardless of score: name the specific friction points above early, agree on how to manage them, and revisit this reading if either party's birth details are ever corrected.`,
+        `${isBiz?'事业伙伴':'伴侣'}契合度为${score}% - ${score>=75?'高度共鸣的组合':score>=50?'可行的组合':'需刻意用心经营的组合'}。${elementLine} ${zodiacLine} 无论评分高低，前进之道相同：及早点明上述具体摩擦点，共同约定应对方式，并在任一方出生数据有更正时重新解读此分析。`);
       opts = { frictions, summary };
   } else if (type === 'name') {
       const usedChinese = !!p.chineseNameCompat;
@@ -6260,7 +6263,7 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
         neg = [bt('A lower score for a specific pair describes relative elemental/directional dynamics, not a judgment of the people involved.', '某对成员评分较低，反映的是相对的五行／方位动态，而非对当事人本身的评判。'), bt('Occupants with an approximate (migrated) birthdate carry proportionally more uncertainty in their own individual score - see the caveat on their entry above.', '出生日期为约数（由旧格式迁移而来）的住户，其个别评分的不确定性也相应更高——详见其名单中的提示。'), bt('Re-run whenever household membership changes (someone moves in/out) or a birth detail is corrected.', '家庭成员变动（迁入／迁出）或出生资料被更正时，应重新运行此分析。')];
         cau = [bt('A household compatibility score is a planning input for shared living, not a prediction of conflict or harmony.', '家庭契合度评分是共同居住的规划参考，并非对冲突或和睦的预言。'), bt('Combine with each pair\'s individual Ba Zhai directional reading above for the fullest picture.', '请结合上方各自的八宅方位解读以获得最完整的图景。'), bt('An occupant\'s score carries more approximation than a full-profile household member if their birth time (or date, for pre-migration entries) is not exact - remove and re-add them with precise details for a sharper reading.', '若某住户的出生时间（或对早期迁移记录而言，出生日期）并非精确值，其评分的近似程度也会更高——如需更精确的解读，请移除后以精确资料重新添加。')];
         opts = { remedies: [
-          bt(weakest.cr.score < 60 ? `Give ${weakest.a.label} and ${weakest.b.label} extra room for their own individual routines and personal auspicious zones, rather than expecting identical shared spaces to suit both equally.` : `The household has no critically weak pairing right now - general Feng Shui upkeep (see the Ba Zhai readings above) is enough.`, weakest.cr.score < 60 ? `建议为${weakest.a.label}与${weakest.b.label}保留各自独立作息与个人吉利区域的空间，而非期望共享空间同时同等适合双方。` : `目前家庭中并无明显薄弱的配对 —— 维持一般风水保养（参见上方八宅解读）即已足够。`),
+          bt(weakest.cr.score < 50 ? `Give ${weakest.a.label} and ${weakest.b.label} extra room for their own individual routines and personal auspicious zones, rather than expecting identical shared spaces to suit both equally.` : `The household has no critically weak pairing right now - general Feng Shui upkeep (see the Ba Zhai readings above) is enough.`, weakest.cr.score < 50 ? `建议为${weakest.a.label}与${weakest.b.label}保留各自独立作息与个人吉利区域的空间，而非期望共享空间同时同等适合双方。` : `目前家庭中并无明显薄弱的配对 —— 维持一般风水保养（参见上方八宅解读）即已足够。`),
           bt('Revisit this reading whenever the household roster changes.', '家庭名单变动时，请重新查看此解读。'),
           bt('Use the individual pairwise scores to decide where to invest limited remedy effort first.', '可参考各对的个别评分，优先将有限的化解精力投入最需要的关系配对。')
         ]};
@@ -6649,8 +6652,11 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       }
       const myEffectOnThem = crossRelation(myCycle.stemIdx, partnerP.bazi.dayStemIdx);
       const theirEffectOnMe = crossRelation(theirCycle.stemIdx, p.bazi.dayStemIdx);
-      const relDescEN = { peer: 'reinforces shared footing with', supports: 'actively supports', drains: 'draws on the energy of', channels_wealth_to: 'channels resources toward', pressures: 'puts pressure on' };
-      const relDescZH = { peer: '与...形成相近立场', supports: '积极扶助', drains: '消耗...的精力', channels_wealth_to: '将资源导向', pressures: '对...形成压力' };
+      const relDescEN = { peer: 'reinforces shared footing with', supports: 'generates the element of', drains: 'draws on the energy of', channels_wealth_to: 'channels resources toward', pressures: 'puts pressure on' };
+      const relDescZH = { peer: '与...形成相近立场', supports: '生扶', drains: '消耗...的精力', channels_wealth_to: '将资源导向', pressures: '对...形成压力' };
+
+      const cycleVerdict = (cycle, who) => { const e = Math.floor(cycle.stemIdx / 2); return who.favElems.includes(e) ? ['favourable', '喜用'] : who.unfavElems.includes(e) ? ['unfavourable', '忌神'] : ['neutral', '中性']; };
+      const mineForThem = cycleVerdict(myCycle, partnerP), theirsForMe = cycleVerdict(theirCycle, p);
 
       // Near-term synchrony: next 3 cycles, how many share the same direction (favourable/neutral/
       // unfavourable) between the two people.
@@ -6665,8 +6671,8 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
 
       chars = bt(`Your current cycle (age ${myCycle.age}-${myCycle.age+9}, ${stems[myCycle.stemIdx]} ${branches[myCycle.branchIdx]}, rated ${myCycle.rating.tierEN}) against ${partnerP.displayName}'s current cycle (age ${theirCycle.age}-${theirCycle.age+9}, ${stems[theirCycle.stemIdx]} ${branches[theirCycle.branchIdx]}, rated ${theirCycle.rating.tierEN}): your broader life-phase timing is currently ${inSync ? 'moving in the same general direction' : 'moving in different directions'}.`,
         `您目前的大运（${myCycle.age}-${myCycle.age+9}岁，${stemCN[myCycle.stemIdx]}${branchCN[myCycle.branchIdx]}，评级${myCycle.rating.tierZH}）与${partnerLabel}${partnerP.displayName}目前的大运（${theirCycle.age}-${theirCycle.age+9}岁，${stemCN[theirCycle.stemIdx]}${branchCN[theirCycle.branchIdx]}，评级${theirCycle.rating.tierZH}）相比：二人目前的大方向大运节奏${inSync ? '走向一致' : '走向不同'}。`);
-      exp = bt(`Beyond each person's own rating, Da Yun cycles also interact: your current cycle's element ${relDescEN[myEffectOnThem]} ${partnerP.displayName}'s Day Master, while theirs ${relDescEN[theirEffectOnMe]} yours. Over the next ${comparedCount} cycles, ${syncCount} out of ${comparedCount} share the same general direction (both favourable, both neutral, or both unfavourable at the same time).`,
-        `除了各自的评级之外，大运彼此之间也会互相影响：您目前大运的五行${relDescZH[myEffectOnThem]}${partnerP.displayName}的日主，而对方目前大运则${relDescZH[theirEffectOnMe]}您的日主。未来${comparedCount}步大运中，有${syncCount}步的大方向（同为有利、同为中性、或同为不利）彼此一致。`);
+      exp = bt(`Beyond each person's own rating, Da Yun cycles also interact: your current cycle's element ${relDescEN[myEffectOnThem]} ${partnerP.displayName}'s Day Master, while theirs ${relDescEN[theirEffectOnMe]} yours. By the Useful God (用神), your cycle's element is ${mineForThem[0]} for them and theirs is ${theirsForMe[0]} for you. Over the next ${comparedCount} cycles, ${syncCount} out of ${comparedCount} share the same general direction (both favourable, both neutral, or both unfavourable at the same time).`,
+        `除了各自的评级之外，大运彼此之间也会互相影响：您目前大运的五行${relDescZH[myEffectOnThem]}${partnerP.displayName}的日主，而对方目前大运则${relDescZH[theirEffectOnMe]}您的日主。依用神而论，您的大运五行对对方属${mineForThem[1]}，对方的对您属${theirsForMe[1]}。未来${comparedCount}步大运中，有${syncCount}步的大方向（同为有利、同为中性、或同为不利）彼此一致。`);
       traits = inSync
         ? bt(`Being in sync means major life transitions (career shifts, big moves, high-stakes decisions) are more likely to feel like the "right time" for both of you simultaneously.`, `节奏同步代表人生重大转折（转职、搬迁、重大决策）更可能让二人同时感觉「时机恰当」。`)
         : bt(`Being out of sync doesn't mean incompatibility - it often means one of you is better positioned to lead during a given decade while the other provides steadying support, then the roles may reverse in a later cycle.`, `节奏不同步并不代表不合——通常代表在某个十年中一方更适合主导，另一方提供稳定支持，角色可能在后续大运中互换。`);
@@ -6695,36 +6701,36 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       const isBiz = extraData?.isBusiness; const partnerLabel = bt(isBiz ? 'Business Partner' : 'Life Partner', isBiz ? '事业伙伴' : '人生伴侣');
       const partnerP = extraData?.partnerP;
       const sameGroup = p.dunType === partnerP.dunType;
-      const palaceGap = Math.min(mod(p.qmdj.natalPalace - partnerP.qmdj.natalPalace, 9), mod(partnerP.qmdj.natalPalace - p.qmdj.natalPalace, 9));
-      const relation = palaceGap === 0 ? 'aligned' : palaceGap <= 2 ? 'adjacent' : 'distant';
-      const relZh = relation === 'aligned' ? '相同' : relation === 'adjacent' ? '相邻' : '相距较远';
+      const e1q = LUOSHU_PALACE_ELEM[p.qmdj.natalPalace], e2q = LUOSHU_PALACE_ELEM[partnerP.qmdj.natalPalace];
+      const relation = p.qmdj.natalPalace === partnerP.qmdj.natalPalace ? 'aligned' : elementsAgree(e1q, e2q) ? 'harmonious' : 'opposed';
+      const relZh = relation === 'aligned' ? '相同' : relation === 'harmonious' ? '相生比和' : '相克';
       chars = bt(`Your Life Palace (${p.palaceName}, ${p.dunType}) against ${partnerP.displayName}'s (${partnerLabel}) Life Palace (${partnerP.palaceName}, ${partnerP.dunType}): ${/^[aeiou]/.test(relation) ? 'an' : 'a'} ${relation} strategic pairing${sameGroup ? ', both operating under the same Dun type' : ', operating under different Dun types'}.`,
         `您的命宫（${p.palaceName}，${p.dunType}）与${partnerLabel}${partnerP.displayName}的命宫（${partnerP.palaceName}，${partnerP.dunType}）：属${relZh}的策略配对${sameGroup ? '，且同属同一遁类型' : '，分属不同遁类型'}。`);
       exp = relation === 'aligned'
         ? bt(`You and ${partnerP.displayName} track to the same natal palace, meaning your strategic instincts and sense of timing for decisive action tend to move in step - useful for fast joint decisions, but with less natural checks-and-balances.`,
              `您与${partnerP.displayName}命宫相同，代表二人的策略直觉与行动时机感往往同步——有利于快速共同决策，但天然的相互制衡较少。`)
-        : relation === 'adjacent'
-        ? bt(`Your natal palaces sit close together on the Luoshu grid, giving a workable strategic overlap - similar enough to coordinate easily, different enough to bring complementary angles to a decision.`,
-             `二人命宫在洛书九宫格上位置相近，具有良好的策略重叠——足够相似以便协调，又有足够差异带来互补视角。`)
-        : bt(`Your natal palaces sit further apart on the grid, meaning your strategic instincts and preferred timing for action likely differ more - this is a source of complementary strength if coordinated deliberately, or friction if not.`,
-             `二人命宫在九宫格上相距较远，代表策略直觉与偏好的行动时机差异较大——若能刻意协调，可成为互补优势；若否，则易生摩擦。`);
+        : relation === 'harmonious'
+        ? bt(`Your natal palaces have the same or generating elements, which Qi Men reads as agreeing - similar enough to coordinate easily, different enough to bring complementary angles to a decision.`,
+             `二人命宫五行比和或相生，奇门以为相合——足够相似以便协调，又有足够差异带来互补视角。`)
+        : bt(`Your natal palaces have overcoming elements, so your strategic instincts and preferred timing for action likely differ more - a source of strength if coordinated deliberately, or friction if not.`,
+             `二人命宫五行相克，代表策略直觉与偏好的行动时机差异较大——若能刻意协调，可成为互补优势；若否，则易生摩擦。`);
       traits = sameGroup ? bt(`Operating under the same ${p.dunType} means your broader yearly/seasonal timing sense (Yang vs Yin Dun) is naturally synchronised.`, `同属${p.dunType}，代表二人在更宏观的年度／季节时机感（阳遁与阴遁）上天然同步。`)
         : bt(`Operating under different Dun types (one Yang, one Yin) means your broader seasonal timing instincts differ - worth an explicit check-in before major joint timing decisions.`, `分属不同遁类型（一阳一阴），代表二人宏观的季节时机直觉有所不同——重大共同时机决策前，宜明确沟通确认。`);
-      hl = bt([`Your Life Palace: ${p.palaceName}. Their Life Palace: ${partnerP.palaceName}.`, `Palace relationship: ${relation} (${palaceGap} step${palaceGap===1?'':'s'} apart on the Luoshu grid).`, sameGroup ? 'Same Dun type - synchronised seasonal timing instinct.' : 'Different Dun types - differing seasonal timing instinct.'],
-        [`您的命宫：${p.palaceName}。对方命宫：${partnerP.palaceName}。`, `宫位关系：${relZh}（九宫格上相距${palaceGap}步）。`, sameGroup ? '遁类型相同——季节时机直觉同步。' : '遁类型不同——季节时机直觉有差异。']);
+      hl = bt([`Your Life Palace: ${p.palaceName}. Their Life Palace: ${partnerP.palaceName}.`, `Palace relationship: ${relation} (palace elements).`, sameGroup ? 'Same Dun type - synchronised seasonal timing instinct.' : 'Different Dun types - differing seasonal timing instinct.'],
+        [`您的命宫：${p.palaceName}。对方命宫：${partnerP.palaceName}。`, `宫位五行关系：${relZh}。`, sameGroup ? '遁类型相同——季节时机直觉同步。' : '遁类型不同——季节时机直觉有差异。']);
       pos = relation === 'aligned'
         ? bt(['Fast, low-friction joint decision-making under pressure.', 'Shared strategic instincts reduce miscommunication in high-stakes moments.', 'Natural mutual understanding of each other\'s approach to timing and action.'],
              ['压力下能快速、低摩擦地共同决策。', '共同的策略直觉减少高风险时刻的沟通误差。', '天然理解彼此对时机与行动的处理方式。'])
         : bt(['Complementary strategic angles strengthen joint decision-making.', 'Each of you can catch blind spots the other might miss.', 'Healthy diversity of perspective on timing and approach.'],
              ['互补的策略视角强化共同决策。', '双方能互相察觉对方可能忽略的盲点。', '在时机与做法上具备健康的观点多样性。']);
-      neg = relation === 'distant'
+      neg = relation === 'opposed'
         ? bt(['Risk of talking past each other on when/how to act decisively.', 'One may push for action while the other prefers to wait, or vice versa.', 'Requires more explicit coordination than a closely-aligned pairing.'],
              ['在「何时／如何果断行动」上存在各说各话的风险。', '可能一方倾向立即行动，另一方倾向观望，反之亦然。', '相较命宫相近的配对，需要更明确的协调。'])
         : bt(['Even aligned strategic instincts benefit from an occasional outside perspective.', 'Can reinforce shared blind spots if not checked.', 'Should complement, not replace, open discussion before major decisions.'],
              ['即使策略直觉一致，偶尔引入外部视角仍有助益。', '若不加留意，可能强化共同的盲点。', '重大决策前仍应辅以（而非取代）坦诚讨论。']);
       cau = bt(['Treat this as a strategic-timing lens, not a verdict on the relationship itself.', 'Best used ahead of major joint decisions (launches, negotiations, big moves) rather than day-to-day.', `Revisit if either party's birth details are corrected.`],
         ['请将此视为策略时机的参考角度，而非对关系本身的定论。', '较适合用于重大共同决策（启动、谈判、重大行动）前，而非日常琐事。', '若任一方出生资料有更正，请重新查阅。']);
-      opts = { remedies: relation === 'distant'
+      opts = { remedies: relation === 'opposed'
         ? bt([`Before major joint decisions, explicitly compare each other's instinct on timing ("act now" vs "wait") rather than assuming agreement.`, `Assign the palace-aligned partner (whoever's instinct suits the specific decision) to lead that call, with the other providing the complementary check.`, `Schedule a brief strategic check-in before high-stakes moments specifically to surface any timing-instinct mismatch early.`],
              ['重大共同决策前，明确比较双方对时机的直觉（「立即行动」抑或「静观其变」），切勿假设一致。', '由命宫直觉较适合该决策的一方主导，另一方负责互补把关。', '在高风险时刻前安排简短的策略沟通，及早发现时机直觉的落差。'])
         : bt(['Continue leaning on your naturally synchronised timing sense for fast joint decisions.', 'Periodically invite an outside perspective to counter shared blind spots.'],
@@ -7137,13 +7143,13 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
         `日主对比：${elemNamesZH[e1]} 对 ${elemNamesZH[e2]}。整体契合度评分：${cr.score}%。`);
       exp = bt(`This reading combines Day Master elemental relationship, Day Branch clash/harmony, and Kua group alignment between the two charts. ${cr.breakdown ? cr.breakdown.join(' ') : ''}`,
         `此分析综合双方日主五行关系、日支相冲相合，以及卦命组别的契合程度进行评估。${cr.breakdown ? cr.breakdown.join(' ') : ''}`);
-      traits = cr.score >= 80
+      traits = cr.score >= 70
         ? bt(`A strongly compatible pairing with ${otherLabel} - natural ease and mutual support are likely.`, `与${otherLabel}的契合度甚高，彼此间自然融洽、互相扶持的可能性大。`)
-        : cr.score >= 65
+        : cr.score >= 50
         ? bt(`A workable pairing with ${otherLabel} with some areas requiring conscious effort.`, `与${otherLabel}的契合度尚可，部分方面需要用心经营。`)
         : bt(`A pairing with ${otherLabel} that carries real friction points worth being aware of.`, `与${otherLabel}的契合关系存在需要留意的摩擦点。`);
-      hl = bt([`Compatibility score: ${cr.score}%.`, `Day Master relationship: ${e1} & ${e2}.`, cr.score>=80?'Above-average natural resonance.':'Room to actively build rapport.'],
-        [`契合度评分：${cr.score}%。`, `日主关系：${elemNamesZH[e1]} 与 ${elemNamesZH[e2]}。`, cr.score>=80?'天然共鸣高于平均水平。':'仍有空间可主动培养默契。']);
+      hl = bt([`Compatibility score: ${cr.score}%.`, `Day Master relationship: ${e1} & ${e2}.`, cr.score>=70?'Above-average natural resonance.':'Room to actively build rapport.'],
+        [`契合度评分：${cr.score}%。`, `日主关系：${elemNamesZH[e1]} 与 ${elemNamesZH[e2]}。`, cr.score>=70?'天然共鸣高于平均水平。':'仍有空间可主动培养默契。']);
       pos = bt(['Elemental and branch factors provide a concrete, chart-based starting point for the relationship.', 'Awareness of the dynamic allows more intentional nurturing.'],
         ['五行与地支因素为这段关系提供了具体、基于命盘的起点。', '了解彼此的互动模式，有助更用心地经营关系。']);
       neg = bt(['No chart reading substitutes for ongoing communication and effort.', 'Scores are a starting lens, not a fixed verdict.'],
@@ -7986,7 +7992,8 @@ function classifyDateTier(dateObj, p) {
   const score = zeriScore(zeriDayInfo(dateObj), p);
   if (score <= -4) return 'Extremely Inauspicious';
   if (score <= -2) return 'Highly Inauspicious';
-  if (score <= 0) return 'Inauspicious';
+  if (score < 0) return 'Inauspicious';
+  if (score === 0) return 'Neutral';
   if (score === 1) return 'Auspicious';
   if (score === 2) return 'Highly Auspicious';
   return 'Extremely Auspicious';
@@ -7995,12 +8002,13 @@ const ZERI_TIER_COLORS = {
   'Extremely Inauspicious': { color: '#7f0000', bg: '#fbe1e1' },
   'Highly Inauspicious':    { color: '#b71c1c', bg: '#fdeaea' },
   'Inauspicious':           { color: '#c62828', bg: '#fff0ee' },
+  'Neutral':                { color: '#616161', bg: '#f1f1f1' },
   'Auspicious':             { color: '#2e7d32', bg: '#e8f5e9' },
   'Highly Auspicious':      { color: '#e65100', bg: '#fff3e0' },
   'Extremely Auspicious':   { color: '#6a1b9a', bg: '#f3e5f5' }
 };
 const ZERI_GOOD_TIERS = ['Auspicious', 'Highly Auspicious', 'Extremely Auspicious'];
-const ZERI_TIER_LABEL_ZH = { 'Extremely Inauspicious':'极凶', 'Highly Inauspicious':'大凶', 'Inauspicious':'凶', 'Auspicious':'吉', 'Highly Auspicious':'大吉', 'Extremely Auspicious':'极吉' };
+const ZERI_TIER_LABEL_ZH = { 'Neutral':'平', 'Extremely Inauspicious':'极凶', 'Highly Inauspicious':'大凶', 'Inauspicious':'凶', 'Auspicious':'吉', 'Highly Auspicious':'大吉', 'Extremely Auspicious':'极吉' };
 function trTier(tier) { return bt(tier, `${ZERI_TIER_LABEL_ZH[tier] || tier} / ${tier}`); }
 function renderAuspiciousDatesList(startDateStr, tier, p) {
   const start = startDateStr ? new Date(startDateStr + 'T00:00:00') : new Date();
@@ -8032,12 +8040,13 @@ function renderSpecificDateAnalysis(dateStr, p) {
   const tier = classifyDateTier(dateObj, p);
   const c = ZERI_TIER_COLORS[tier];
   const isGood = ZERI_GOOD_TIERS.includes(tier);
-  const acts = isGood ? getSuitableActivities(dateObj) : getUnsuitableActivities(dateObj);
+  const neutral = tier === 'Neutral';
+  const acts = neutral ? [bt('routine matters; no strong sign either way', '日常事务；吉凶不显')] : isGood ? getSuitableActivities(dateObj) : getUnsuitableActivities(dateObj);
   const dStr = dateObj.toLocaleDateString(lang === 'zh' ? 'zh-SG' : 'en-SG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const badge = `<div style="padding:10px 12px;margin-bottom:10px;border-radius:0 8px 8px 0;background:${c.bg};border-left:4px solid ${c.color}">
     <strong style="color:${c.color};font-size:14px">${dStr} — ${trTier(tier)}</strong>
     <div style="font-size:12px;color:var(--muted);margin-top:4px">${zeriDayLabel(zeriDayInfo(dateObj))}</div>
-    <div style="font-size:12px;color:var(--ink);margin-top:6px"><strong>${bt(isGood ? 'Suitable for' : 'Avoid / Unsuitable for', isGood ? '宜' : '忌')}:</strong> ${acts.join('、')}</div>
+    <div style="font-size:12px;color:var(--ink);margin-top:6px"><strong>${bt(isGood || neutral ? 'Suitable for' : 'Avoid / Unsuitable for', isGood || neutral ? '宜' : '忌')}:</strong> ${acts.join('、')}</div>
   </div>`;
   const deep = generateDeepAnalysisData('zeri_date', p, { title: bt(`Deep Analysis for ${dStr}`, `${dStr} 深度分析`), dateStr: dStr, tier, dayLabel: zeriDayLabel(zeriDayInfo(dateObj)) });
   return badge + deep;
@@ -8220,12 +8229,13 @@ function renderHouseMatchHTML(p, facing) {
 }
 function renderChineseNameCompatBlock(p, prefix) {
   if (!p.chineseFirstName && !p.chineseLastName) return '';
-  const nc = calculateChineseNameBaziCompat(p.chineseLastName, p.chineseFirstName, p.bazi.dayStemIdx);
+  const nc = calculateChineseNameBaziCompat(p.chineseLastName, p.chineseFirstName, p.bazi.dayStemIdx, { favourable: p.favElems, unfavourable: p.unfavElems });
   if (!nc) {
     const unknown = getUncountableNameChars(p.chineseLastName, p.chineseFirstName);
     return unknown.length ? `<article class="reading"><span class="pill">${trPill('Chinese Name vs BaZi Compatibility')}</span><div class="calc-box">${bt(`No stroke count is available for "${unknown.join(' ')}", so the name grids are not calculated.`, `未能取得「${unknown.join(' ')}」的笔画数，故不计算姓名五格。`)}</div></article>` : '';
   }
-  const strokeLine = nc.strokes.map(x => `${x.ch}${x.form !== x.ch ? `（${x.form}）` : ''} ${x.strokes}`).join(' · ');
+  const strokeLine = nc.strokes.map(x => `${x.ch} ${x.strokes}`).join(' · ');
+  const godLine = usefulGodNames(p.bazi.dayStemIdx, nc.favElems, nc.unfavElems);
   const gridRows = nc.grids.map(g => ({
     label: g.name, value: `${g.value} (${bt(g.elem,{Wood:'木',Fire:'火',Earth:'土',Metal:'金',Water:'水'}[g.elem])}) - ${bt({favourable:'Favourable',neutral:'Neutral',unfavourable:'Unfavourable'}[g.rating],{favourable:'有利',neutral:'中性',unfavourable:'不利'}[g.rating])}`,
     color: g.rating === 'favourable' ? 'var(--success)' : g.rating === 'unfavourable' ? 'var(--danger)' : 'var(--warning)'
@@ -8233,12 +8243,12 @@ function renderChineseNameCompatBlock(p, prefix) {
   const pct = nc.percent;
   const pctColor = scoreColor(pct);
   const explanation = bt(
-    `Each of the 5 Grids (Tian/Ren/Di/Wai/Zong) is reduced to an element via its final digit, then rated against your Day Master (${nc.dmElem}): matching or resource-generating elements count as Favourable, the element that overcomes your Day Master counts as Unfavourable, everything else is Neutral. Your name scored ${nc.favCount} Favourable and ${nc.unfavCount} Unfavourable grid(s) out of 5. The percentage is calculated as a baseline of 55%, +45% scaled by the Favourable ratio, -30% scaled by the Unfavourable ratio, giving ${pct}%.`,
-    `五格（天格/人格/地格/外格/总格）各自依末位数字换算为五行，再与您的日主（${bt(nc.dmElem,{Wood:'木',Fire:'火',Earth:'土',Metal:'金',Water:'水'}[nc.dmElem])}）比对：相同或生扶日主的五行视为「有利」，克制日主的五行视为「不利」，其余为「中性」。您的姓名共有 ${nc.favCount} 项有利、${nc.unfavCount} 项不利（满分5项）。百分比以55%为基准，按有利比例加最多45%，按不利比例减最多30%，得出 ${pct}%。`
+    `Each of the 5 Grids (Tian/Ren/Di/Wai/Zong) is reduced to an element via its final digit, then rated against your Useful God (用神): favourable elements count as Favourable, unfavourable ones as Unfavourable, anything else as Neutral. Your name scored ${nc.favCount} Favourable and ${nc.unfavCount} Unfavourable grid(s) out of 5. The percentage is calculated as a baseline of 55%, +45% scaled by the Favourable ratio, -30% scaled by the Unfavourable ratio, giving ${pct}%.`,
+    `五格（天格/人格/地格/外格/总格）各自依末位数字换算为五行，再与您的用神比对：属喜用者为有利，属忌者为不利，其余为中性。您的姓名共有 ${nc.favCount} 项有利、${nc.unfavCount} 项不利（满分5项）。百分比以55%为基准，按有利比例加最多45%，按不利比例减最多30%，得出 ${pct}%。`
   );
   let suggestionHTML = '';
   if (pct < 85) {
-    const suggested = suggestChineseGivenName(p.chineseLastName, p.bazi.dayStemIdx, null);
+    const suggested = suggestChineseGivenName(p, null);
     if (suggested) {
       const reached85 = suggested.percent >= 85;
       suggestionHTML = `<div class="calc-box" style="margin-top:10px;border-left-color:var(--success)">
@@ -8266,9 +8276,9 @@ function renderChineseNameCompatBlock(p, prefix) {
   }
   const deep = renderStandardDeepAnalysis(
     bt('Chinese Name vs BaZi Deep Analysis','中文姓名与八字契合深度分析'),
-    bt(`Your Chinese name "${[p.chineseLastName,p.chineseFirstName].filter(Boolean).join('')}" resolves to a ${pct}% compatibility against your BaZi Day Master (${nc.dmElem}).`, `您的中文姓名「${[p.chineseLastName,p.chineseFirstName].filter(Boolean).join('')}」与八字日主（${bt(nc.dmElem,{Wood:'木',Fire:'火',Earth:'土',Metal:'金',Water:'水'}[nc.dmElem])}）的契合度为 ${pct}%。`),
+    bt(`Your Chinese name "${[p.chineseLastName,p.chineseFirstName].filter(Boolean).join('')}" resolves to a ${pct}% compatibility against your Useful God (用神).`, `您的中文姓名「${[p.chineseLastName,p.chineseFirstName].filter(Boolean).join('')}」与八字日主（${bt(nc.dmElem,{Wood:'木',Fire:'火',Earth:'土',Metal:'金',Water:'水'}[nc.dmElem])}）的契合度为 ${pct}%。`),
     explanation,
-    bt(`${nc.favCount} of 5 grids actively support your Day Master; ${nc.unfavCount} work against it.`, `五格中有 ${nc.favCount} 项支持日主，${nc.unfavCount} 项与日主相克。`),
+    bt(`${nc.favCount} of 5 grids fall on favourable elements; ${nc.unfavCount} on unfavourable ones.`, `五格中有 ${nc.favCount} 项属喜用，${nc.unfavCount} 项属忌。`),
     [bt(`Overall compatibility: ${pct}%.`,`整体契合度：${pct}%。`), bt(`Zong Ge (总格, overall destiny grid) resolves to ${nc.grids[4].elem}.`,`总格换算五行为${bt(nc.grids[4].elem,{Wood:'木',Fire:'火',Earth:'土',Metal:'金',Water:'水'}[nc.grids[4].elem])}。`)],
     pct >= 85 ? [bt('Name elements reinforce your natal chart rather than working against it.','姓名五行有助于本命八字，而非相克。'), bt('No urgent need to consider a name change.','暂无迫切改名需要。')] : [bt('Even a partial match still provides some support.','即使部分契合，仍有一定助力。')],
     pct < 85 ? [bt('Below the 85% comfort threshold - the name may create some friction against your natal elements.','低于85%舒适阈值——姓名可能与本命五行产生摩擦。'), bt('Consider the suggested alternative below if open to a name adjustment.','若考虑调整姓名，可参考以下建议。')] : [bt('Keep monitoring if major life circumstances change.','若人生重大境遇改变，宜持续留意。')],
@@ -8277,7 +8287,8 @@ function renderChineseNameCompatBlock(p, prefix) {
   return `<article class="reading">
     <span class="pill">${trPill('Chinese Name vs BaZi Compatibility')}</span>
     ${renderInfoRows([{ label: bt('Name Compatibility %','姓名契合度'), value: `${pct}%`, color: pctColor, bg: '#fff' }])}
-    <div style="font-size:11px;color:var(--muted);margin:6px 0">${bt('Strokes counted (Kangxi radical convention, traditional form)', '所用笔画（康熙字典部首笔画，以繁体计）')}: ${strokeLine}</div>
+    <div class="calc-box" style="margin:6px 0;border-left-color:var(--plum);font-weight:700;font-size:12px">${bt(godLine.en, godLine.zh)}</div>
+    <div style="font-size:11px;color:var(--muted);margin:6px 0">${nc.script === 'simplified' ? bt('Strokes counted (simplified characters, as written)', '所用笔画（简体字实际笔画）') : bt('Strokes counted (traditional characters, Kangxi radical convention)', '所用笔画（繁体字，康熙字典部首笔画）')}: ${strokeLine}</div>
     ${renderPillarStyleTable(gridRows)}
     ${suggestionHTML}
     ${deep}
@@ -8341,9 +8352,8 @@ function findBestBazhaiDirection(kuaNum) {
   return null;
 }
 
-// English name read through the Five Grids with Pythagorean letter values. It shows the grids only, with no
-// percentage: the method is a Western adaptation. The standard Expression, Soul Urge and Personality numbers are
-// shown in the numerology section.
+// BUG 2 FIX: dedicated English Name vs BaZi Five Grids deep analysis, structurally identical to the
+// Chinese version but using Pythagorean letter values - always available since English name is mandatory.
 function renderEnglishNameCompatBlock(p) {
   const ec = p.englishNameCompat;
   if (!ec) return '';
@@ -8351,20 +8361,58 @@ function renderEnglishNameCompatBlock(p) {
     label: g.name, value: `${g.value} (${bt(g.elem, ELEM_ZH[g.elem])}) - ${ratingLabel(g.rating)}`,
     color: ratingColor(g.rating)
   }));
+  const pct = ec.percent; const pctColor = scoreColor(pct);
+  const explanation = bt(
+    `Each of the 5 Grids (Tian/Ren/Di/Wai/Zong) is built from Pythagorean letter values (A=1..I=9, cycling) of your English name, reduced to an element via its final digit, then rated against your Useful God (用神). Your name scored ${ec.favCount} Favourable and ${ec.unfavCount} Unfavourable grid(s) out of 5, giving ${pct}%.`,
+    `五格（天格/人格/地格/外格/总格）依英文姓名字母的毕达哥拉斯数值（A=1..I=9循环）换算，再依末位数字对应五行，并与您的用神比对。您的英文姓名共有 ${ec.favCount} 项有利、${ec.unfavCount} 项不利（满分5项），契合度为 ${pct}%。`
+  );
   const deep = renderStandardDeepAnalysis(
     bt('English Name vs BaZi Deep Analysis','英文姓名与八字契合深度分析'),
-    bt(`Your English name "${p.englishName}" gives ${ec.favCount} favourable and ${ec.unfavCount} unfavourable grids out of 5 for your ${ec.dmElem} Day Master.`, `您的英文姓名「${p.englishName}」就${ELEM_ZH[ec.dmElem]}日主而言，五格中${ec.favCount}项有利、${ec.unfavCount}项不利。`),
-    bt(`Each of the 5 Grids (Tian/Ren/Di/Wai/Zong) is built from Pythagorean letter values (A=1..I=9, cycling) of your English name, reduced to an element via its final digit, then compared with your Day Master (${ec.dmElem}).`,
-      `五格（天格/人格/地格/外格/总格）依英文姓名字母的毕达哥拉斯数值（A=1..I=9循环）换算，再依末位数字对应五行，并与您的日主（${ELEM_ZH[ec.dmElem]}）比对。`),
-    bt(`${ec.favCount} of 5 grids actively support your Day Master; ${ec.unfavCount} work against it.`, `五格中有 ${ec.favCount} 项支持日主，${ec.unfavCount} 项与日主相克。`),
-    [bt(`Zong Ge (总格) resolves to ${ec.grids[4].elem}.`,`总格换算五行为${ELEM_ZH[ec.grids[4].elem]}。`)],
+    bt(`Your English name "${p.englishName}" resolves to a ${pct}% compatibility against your Useful God (用神).`, `您的英文姓名「${p.englishName}」与您用神的契合度为 ${pct}%。`),
+    explanation,
+    bt(`${ec.favCount} of 5 grids fall on favourable elements; ${ec.unfavCount} on unfavourable ones.`, `五格中有 ${ec.favCount} 项属喜用，${ec.unfavCount} 项属忌。`),
+    [bt(`Overall compatibility: ${pct}%.`,`整体契合度：${pct}%。`), bt(`Zong Ge (总格) resolves to ${ec.grids[4].elem}.`,`总格换算五行为${ELEM_ZH[ec.grids[4].elem]}。`)],
     ec.favCount >= 3 ? [bt('Name elements reinforce your natal chart rather than working against it.','姓名五行有助于本命八字，而非相克。')] : [bt('Some grids still provide partial support.','部分格局仍提供一定助力。')],
     ec.unfavCount >= 2 ? [bt('Multiple grids sit in an overcoming relationship with your Day Master.','多个格局与日主相克。')] : [bt('No major elemental conflict detected.','未见明显五行冲突。')],
-    [bt('English-letter numerology is a Western-adapted parallel system, not a traditional Five Grids method, so no overall score is given. Read it alongside the Chinese name analysis if you have one.','英文字母数理属西方改良的平行体系，并非传统五格姓名学，故不给总分。如已有中文姓名分析，请两者并参。')]
+    [bt('English-letter numerology is a Western-adapted parallel system, not a traditional Five Grids method - read alongside, not instead of, the Chinese name analysis if you have one.','英文字母数理属西方改良的平行体系，并非传统五格姓名学——若您已有中文姓名分析，请两者并参而非单独依赖此项。')]
   );
   return `<article class="reading">
     <span class="pill">${trPill('English Name vs BaZi Compatibility')}</span>
+    ${renderInfoRows([{ label: bt('Name Compatibility %','姓名契合度'), value: `${pct}%`, color: pctColor, bg: '#fff' }])}
+    <div class="calc-box" style="margin:6px 0;border-left-color:var(--plum);font-weight:700;font-size:12px">${bt(usefulGodNames(p.bazi.dayStemIdx, ec.favElems, ec.unfavElems).en, usefulGodNames(p.bazi.dayStemIdx, ec.favElems, ec.unfavElems).zh)}</div>
     ${renderPillarStyleTable(gridRows)}
+    ${deep}
+  </article>`;
+}
+
+// BUG 3 FIX: combined section showing English Name, Chinese Name, and BaZi side by side with a
+// blended overall verdict - only rendered when both name systems are available.
+function renderCombinedNameCompatBlock(p) {
+  const ec = p.englishNameCompat, cc = p.chineseNameCompat;
+  if (!ec || !cc) return '';
+  const blended = Math.round((ec.percent + cc.percent) / 2);
+  const blendedColor = scoreColor(blended);
+  const rows = [
+    { label: bt('English Name Compatibility','英文姓名契合度'), value: `${p.englishName} → ${ec.percent}%`, color: scoreColor(ec.percent), bg: '#fff' },
+    { label: bt('Chinese Name Compatibility','中文姓名契合度'), value: `${[p.chineseLastName,p.chineseFirstName].filter(Boolean).join('')} → ${cc.percent}%`, color: scoreColor(cc.percent), bg: '#fff' },
+    { label: bt('Blended Overall Compatibility','综合整体契合度'), value: `${blended}%`, color: blendedColor, bg: '#fff' }
+  ];
+  const agreement = Math.abs(ec.percent - cc.percent) <= 15;
+  const deep = renderStandardDeepAnalysis(
+    bt('Combined English + Chinese Name vs BaZi Deep Analysis','中英文姓名综合八字契合深度分析'),
+    bt(`Your English name scores ${ec.percent}% and your Chinese name scores ${cc.percent}% against your Useful God (用神), blending to an overall ${blended}%.`, `您的英文姓名契合度为 ${ec.percent}%，中文姓名契合度为 ${cc.percent}%，依您的用神评分，综合整体契合度为 ${blended}%。`),
+    bt(`The two systems are calculated independently (Chinese via traditional character stroke counts, English via Pythagorean letter values) and then averaged for a holistic view. ${agreement ? 'The two scores broadly agree, giving a consistent overall picture.' : 'The two scores diverge notably - this usually means one name system supports your Day Master considerably more than the other, worth weighing which name you use more often in daily life (e.g. legal/professional use).'}`,
+      `两套系统各自独立计算（中文依传统笔画数，英文依毕达哥拉斯字母数值），再取平均得出综合观感。${agreement ? '两者结果大致一致，整体判断较为稳定。' : '两者结果差异较明显——通常代表其中一套姓名体系对日主的支持度明显较高，建议考虑您日常（如法律／职场）较常使用哪个姓名。'}`),
+    bt(`Blended compatibility of ${blended}% reflects both your legal/everyday name and your Chinese name together.`, `综合契合度 ${blended}% 同时反映您的法定／日常姓名与中文姓名。`),
+    [bt(`English: ${ec.percent}% · Chinese: ${cc.percent}% · Blended: ${blended}%.`,`英文：${ec.percent}% · 中文：${cc.percent}% · 综合：${blended}%。`), bt(agreement ? 'Both name systems broadly agree.' : 'The two name systems diverge - see explanation above.', agreement ? '两套姓名体系结果大致相符。' : '两套姓名体系结果分歧——详见上方说明。')],
+    blended >= 75 ? [bt('Both names, taken together, lean supportive of your Day Master.','两个姓名综合而言均有助于日主。')] : [bt('There is room for improvement in one or both name systems.','其中一或两套姓名体系仍有改善空间。')],
+    blended < 75 ? [bt('Consider which name (English or Chinese) you use more in daily/professional life, and prioritise improving that one.','请考虑您日常／职场较常使用哪个姓名，并优先改善该姓名。')] : [bt('No urgent action needed on either name.','两个姓名均暂无迫切需要调整。')],
+    [bt('This blended score is a convenience summary - refer to the individual English and Chinese sections above for the full breakdown before making any name decisions.','此综合评分仅为方便参考之总览——做出改名决定前，请参阅上方英文及中文姓名的完整分析。')]
+  );
+  return `<article class="reading">
+    <span class="pill">${trPill('Combined Name (English + Chinese) vs BaZi Compatibility')}</span>
+    ${renderInfoRows(rows)}
+    <div class="calc-box" style="margin:6px 0;border-left-color:var(--plum);font-weight:700;font-size:12px">${bt(usefulGodNames(p.bazi.dayStemIdx, ec.favElems, ec.unfavElems).en, usefulGodNames(p.bazi.dayStemIdx, ec.favElems, ec.unfavElems).zh)}</div>
     ${deep}
   </article>`;
 }
@@ -8774,6 +8822,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
       ${generateDeepAnalysisData('name', p, {title: 'Name Five Grids Deep Analysis'})}
     </article>
     ${renderEnglishNameCompatBlock(p)}
+    ${renderCombinedNameCompatBlock(p)}
     ${renderChineseNameCompatBlock(p, prefix)}
   `;
 
@@ -9847,6 +9896,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
               <option value="Highly Auspicious">${bt('Highly Auspicious','大吉')}</option>
               <option value="Auspicious" selected>${bt('Auspicious','吉')}</option>
               <option value="Inauspicious">${bt('Inauspicious','凶')}</option>
+              <option value="Neutral">${bt('Neutral','平')}</option>
               <option value="Highly Inauspicious">${bt('Highly Inauspicious','大凶')}</option>
               <option value="Extremely Inauspicious">${bt('Extremely Inauspicious','极凶')}</option>
             </select>
@@ -10284,7 +10334,9 @@ function generateSummaryCardHTML(focusP, compareP, isBusiness, isZh, prefix = 'i
     controls: `被您的${elemNamesZH[dmElemIdx]}日主所克`,
     clashed_by: `克制您的${elemNamesZH[dmElemIdx]}日主`
   }[rel]);
-  const favourable = (rel === 'same' || rel === 'generates') && !isClash;
+  const todayFav = focusP.favElems.includes(tdElemIdx), todayUnfav = focusP.unfavElems.includes(tdElemIdx);
+  const favourable = todayFav && !isClash;
+  const godsToday = usefulGodNames(focusP.bazi.dayStemIdx, focusP.favElems, focusP.unfavElems);
 
   // BUG 19/20 FIX: the rich daily calculation above (todayPillar/relDesc/favourable/isClash/isHarmony)
   // was computed but never actually shown - the card only displayed the person's STATIC natal lucky
@@ -10293,11 +10345,11 @@ function generateSummaryCardHTML(focusP, compareP, isBusiness, isZh, prefix = 'i
   // from TODAY's element relationship to the Day Master (not the fixed natal color).
   const ELEMENT_COLOR_EN = ['Green & Teal (Wood)', 'Red & Purple (Fire)', 'Yellow & Brown (Earth)', 'White & Gold (Metal)', 'Black & Deep Blue (Water)'];
   const ELEMENT_COLOR_ZH = ['绿色与青色（木）', '红色与紫色（火）', '黄色与棕色（土）', '白色与金色（金）', '黑色与深蓝色（水）'];
-  const generatesIdx = (i) => mod(i + 1, 5); // element that GENERATES index i (resource)
-  // If today supports the Day Master, lean into today's own element AND the Day Master's element;
-  // if today pressures the Day Master, lean on the RESOURCE element that generates the Day Master.
-  const suitableElemIdx = favourable ? tdElemIdx : generatesIdx(dmElemIdx);
-  const avoidElemIdx = mod(dmElemIdx + 2, 5); // the element that CONTROLS/overcomes the Day Master - always the natal caution color
+  // Both colours come from the Useful God: today's element when it is favourable, otherwise the favourable element that
+  // restrains or drains it; avoid today's element when unfavourable, otherwise the chart's first unfavourable element.
+  const balance = computeBalancingElement(tdElemIdx, focusP.favElems);
+  const suitableElemIdx = todayFav ? tdElemIdx : balance ? balance.elem : focusP.favElems[0];
+  const avoidElemIdx = todayUnfav ? tdElemIdx : focusP.unfavElems[0];
   const dailySuitableColor = bt(ELEMENT_COLOR_EN[suitableElemIdx], ELEMENT_COLOR_ZH[suitableElemIdx]);
   const dailyAvoidColor = bt(ELEMENT_COLOR_EN[avoidElemIdx], ELEMENT_COLOR_ZH[avoidElemIdx]);
   const todayDateStr = today.toLocaleDateString(isZh ? 'zh-CN' : 'en-SG', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -10309,6 +10361,8 @@ function generateSummaryCardHTML(focusP, compareP, isBusiness, isZh, prefix = 'i
     <div style="margin-bottom:12px;padding:10px;background:rgba(255,255,255,0.08);border-left:3px solid ${favourable ? '#a5d6a7' : '#ef9a9a'};border-radius:0 8px 8px 0;font-size:12px;line-height:1.6">
       <strong>${bt('Today\'s Highlight','今日亮点')} (${todayDateStr}):</strong><br>
       ${bt(`Today's Day Pillar (${todayPillar}) ${relDesc}.`, `今日日柱（${todayPillar}）${relDesc}。`)}
+      ${todayFav ? bt(' Its element is favourable by your Useful God.', ' 此五行属您的喜用。') : todayUnfav ? bt(' Its element is unfavourable by your Useful God.', ' 此五行属您的忌神。') : bt(' Its element is neutral by your Useful God.', ' 此五行对您属中性。')}
+      <div style="margin-top:3px;font-weight:700">${bt(godsToday.en, godsToday.zh)}</div>
       ${isClash ? bt(' This also forms a Six Clash with your Day Branch - a lower-key day, best for review rather than new starts.', ' 且与您的日支形成六冲——今日宜低调行事，适合检讨反思而非开创新局。') : ''}
       ${isHarmony ? bt(' This also forms a Six Harmony with your Day Branch - a smoother, more cooperative day than usual.', ' 且与您的日支形成六合——今日较为顺利，人际合作更为顺畅。') : ''}
       <div style="margin-top:6px;padding-top:6px;border-top:1px dashed rgba(255,255,255,0.2)">${bt(`Da Liu Ren (San Shi) today's Chu Chuan: ${branches[dailyDLR.chuChuan]} (${dailyDLR.chuChuanGeneral.split(' ')[0]}) - rated ${dailyDLR.chuChuanRating.tierEN}.`, `今日大六壬（三式）初传：${branchCN[dailyDLR.chuChuan]}（${dailyDLR.chuChuanGeneral.split('(')[1]?.replace(')','')}）——评级${dailyDLR.chuChuanRating.tierZH}。`)}</div>
@@ -10812,11 +10866,13 @@ function buildHourlyDayHTML(p, blocks, nameCompat, elemNames, elemNamesZH) {
   // registered in the same shared modal registry already used for Deep Analysis and lottery-accuracy
   // pop-ups elsewhere in the app, and the summary table's own rows become the trigger - clicking a row
   // opens that hour's full detail in the pop-up instead of it always being on the page.
+  const godsUsed = usefulGodNames(p.bazi.dayStemIdx, p.favElems, p.unfavElems);
   blocks.forEach(b => {
+    const verdictText = b.verdict === 'favourable' ? bt(', a favourable element by your Useful God (用神)', '，属您的喜用') : b.verdict === 'unfavourable' ? bt(', an unfavourable element by your Useful God (用神)', '，属您的忌神') : bt(', a neutral element by your Useful God (用神)', '，对您属中性');
     const relDesc = bt({
       same: `reinforces your Day Master directly`, generates: `feeds and nourishes your Day Master`,
       drains: `is fed by your Day Master, drawing on your energy`, controls: `is restrained by your Day Master`, clashed_by: `restrains your Day Master`
-    }[b.rel], { same: `直接增强您的日主`, generates: `滋养生扶您的日主`, drains: `被您的日主所生，消耗精力`, controls: `被您的日主所克`, clashed_by: `克制您的日主` }[b.rel]);
+    }[b.rel], { same: `直接增强您的日主`, generates: `滋养生扶您的日主`, drains: `被您的日主所生，消耗精力`, controls: `被您的日主所克`, clashed_by: `克制您的日主` }[b.rel]) + verdictText;
     const nameNote = nameCompat ? bt(
       ` Your Chinese name's dominant element (${elemNames[nameCompat.dominantElemIdx]}) ${nameCompat.dominantElemIdx === b.elemIdx ? 'matches this hour\'s element, adding reinforcement' : 'differs from this hour\'s element'}.`,
       `您中文名字的主导五行（${elemNamesZH[nameCompat.dominantElemIdx]}）${nameCompat.dominantElemIdx === b.elemIdx ? '与本时辰五行相同，增添助力' : '与本时辰五行不同'}。`
@@ -10868,6 +10924,7 @@ function buildHourlyDayHTML(p, blocks, nameCompat, elemNames, elemNamesZH) {
   const summaryTable = `
     <div style="margin-bottom:16px;overflow-x:auto">
       <strong style="color:var(--plum);font-size:13px">${bt('Hourly Summary','时辰总览')}</strong>
+      <div style="font-size:11px;font-weight:700;margin:2px 0 4px">${bt(godsUsed.en, godsUsed.zh)}</div>
       <div style="font-size:10px;color:var(--muted);margin:2px 0 6px">${bt('Tap any row for that hour\'s full detail.','点击任一行以查看该时辰完整详情。')}</div>
       <table style="width:100%;border-collapse:collapse;font-size:12px">
         <tr style="background:#f4f4f4">
@@ -11377,11 +11434,11 @@ function buildIntegratedSignals(p, prefix) {
     const gridList = (c) => c.grids.map(g => `${gridName(g)} ${gridWord[g.rating] || g.rating}`).join(', ');
     if (p.chineseNameCompat) {
       const c = p.chineseNameCompat;
-      add('name', 'life', polOfPct(c.percent), bt(`Chinese name (${[...c.surnameChars, ...c.givenChars].join('')}): Five Grids ${c.percent}% in harmony with your ${el(dmElem)} Day Master (${c.favCount} favourable, ${c.unfavCount} unfavourable) - ${gridList(c)}.`, `中文姓名（${[...c.surnameChars, ...c.givenChars].join('')}）：五格与您${el(dmElem)}日主契合度${c.percent}%（吉${c.favCount}、凶${c.unfavCount}）——${gridList(c)}。`));
+      add('name', 'life', polOfPct(c.percent), bt(`Chinese name (${[...c.surnameChars, ...c.givenChars].join('')}): Five Grids ${c.percent}% by your Useful God (${c.favCount} favourable, ${c.unfavCount} unfavourable) - ${gridList(c)}. ${usefulGodNames(p.bazi.dayStemIdx, c.favElems, c.unfavElems).en}`, `中文姓名（${[...c.surnameChars, ...c.givenChars].join('')}）：五格与您${el(dmElem)}日主契合度${c.percent}%（吉${c.favCount}、凶${c.unfavCount}）——${gridList(c)}。`));
     }
     if (p.englishNameCompat) {
       const c = p.englishNameCompat;
-      add('name', 'life', 0, bt(`English name: Five Grids by letter values, ${c.favCount} favourable and ${c.unfavCount} unfavourable for your ${el(dmElem)} Day Master - ${gridList(c)}. A Western adaptation, so it is not scored.`, `英文姓名（字母数值五格）：就${el(dmElem)}日主而言${c.favCount}项有利、${c.unfavCount}项不利——${gridList(c)}。属西方改良法，不计分。`));
+      add('name', 'life', polOfPct(c.percent), bt(`English name: Five Grids ${c.percent}% by your Useful God (${c.favCount} favourable, ${c.unfavCount} unfavourable) - ${gridList(c)}. A Western adaptation; ${usefulGodNames(p.bazi.dayStemIdx, c.favElems, c.unfavElems).en}`, `英文姓名（字母数值五格）：依用神评分${c.percent}%（吉${c.favCount}、凶${c.unfavCount}）——${gridList(c)}。属西方改良法。${usefulGodNames(p.bazi.dayStemIdx, c.favElems, c.unfavElems).zh}`));
     }
   });
 
@@ -11669,14 +11726,14 @@ function buildIntegratedSignals(p, prefix) {
     if (prefix !== 'i' || !u) return;
     if (u.partner) {
       const pp = getProfileData(u.partner), cr = calculateTrueCompatibility(p, pp, false);
-      add('compat', 'love', cr.score >= 70 ? 1 : (cr.score < 50 ? -1 : 0), bt(`Life Partner ${pp.displayName}: ${cr.score}% overall compatibility across the app's systems.`, `生命伴侣${pp.displayName}：本应用各体系综合契合度${cr.score}%。`));
+      add('compat', 'love', cr.score > 50 ? 1 : (cr.score < 50 ? -1 : 0), bt(`Life Partner ${pp.displayName}: ${cr.score}% overall compatibility across the app's systems.`, `生命伴侣${pp.displayName}：本应用各体系综合契合度${cr.score}%。`));
     }
     const biz = [];
     if (u.businessPartner) biz.push(u.businessPartner);
     (u.additionalBizPartners || []).forEach(b => biz.push(b));
     biz.forEach(bp => {
       const bpp = getProfileData(bp), cr = calculateTrueCompatibility(p, bpp, true);
-      add('compat', 'career', cr.score >= 70 ? 1 : (cr.score < 50 ? -1 : 0), bt(`Business Partner ${bpp.displayName}: ${cr.score}% strategic alignment across the app's systems.`, `事业伙伴${bpp.displayName}：本应用各体系战略契合度${cr.score}%。`));
+      add('compat', 'career', cr.score > 50 ? 1 : (cr.score < 50 ? -1 : 0), bt(`Business Partner ${bpp.displayName}: ${cr.score}% strategic alignment across the app's systems.`, `事业伙伴${bpp.displayName}：本应用各体系战略契合度${cr.score}%。`));
     });
   });
 
@@ -11913,13 +11970,24 @@ function generateDetailedReading(p, prefix) {
   );
 
   // 8) Current Cycle Summary
+  const cycleFamilyText = (abbr, fav) => {
+    const family = ['P', 'RW'].includes(abbr) ? 0 : ['DR', 'IR'].includes(abbr) ? 1 : ['DW', 'IW'].includes(abbr) ? 2 : ['7K', 'DO'].includes(abbr) ? 3 : 4;
+    const [en, zh] = [
+      [['A Companion decade that works for you: peers and your own initiative carry you further.', '比劫运且为喜用：同辈与自身主动性能助您更进一步。'], ['A Companion decade that works against you: expect rivalry over money and opportunity.', '比劫运但为忌神：钱财与机会上的竞争增多。']],
+      [['A Resource decade that works for you: support, study and mentors come more easily.', '印星运且为喜用：助力、学习与贵人较易到来。'], ['A Resource decade that works against you: help may bring delay or dependence.', '印星运但为忌神：助力可能带来拖延或依赖。']],
+      [['A Wealth decade that works for you: income and business openings are the likely throughline.', '财星运且为喜用：收入与商机是主轴。'], ['A Wealth decade that works against you: money matters may demand more than they return.', '财星运但为忌神：财务可能耗神多于收益。']],
+      [['An Officer decade that works for you: structure, recognition and position can follow.', '官杀运且为喜用：制度、认可与职位可期。'], ['An Officer decade that works against you: expect pressure and heavier duties.', '官杀运但为忌神：压力与责任较重。']],
+      [['An Output decade that works for you: effort turns into visible results.', '食伤运且为喜用：付出可化为看得见的成果。'], ['An Output decade that works against you: effort may outrun reward.', '食伤运但为忌神：付出可能多于回报。']]
+    ][family][fav ? 0 : 1];
+    return { en, zh };
+  };
   const cycleFavVerdict = (isFav) => bt(
     isFav ? ' Per Useful God analysis, this cycle\'s element is genuinely favourable for your chart, reinforcing what you need rather than adding to what you already have too much of.' : ' Per Useful God analysis, this cycle\'s element leans unfavourable for your chart - the rating above already reflects this, but it\'s worth naming directly: this decade calls for more deliberate management, not passive momentum.',
     isFav ? ' 依用神分析，此运程五行确实对命盘有利，能补足您真正所需，而非加重原已过多之处。' : ' 依用神分析，此运程五行偏向不利——上方评级已反映此点，但仍值得明确指出：此十年需要更主动的自我管理，而非被动顺势而行。'
   );
   const curCycleHTML = a.curCycle ? bt(
-    `${stemCN[a.curCycle.stemIdx]}${branchCN[a.curCycle.branchIdx]}, ages ${a.curCycle.age}-${a.curCycle.age+9} (${a.curCycle.calendarYearStart}-${a.curCycle.calendarYearStart+9}): this cycle's stem is ${a.curCycleGod.en} relative to your Day Master, rated ${bt(a.curCycle.rating.tierEN, a.curCycle.rating.tierZH)} by this app's simplified cycle heuristic. Hidden branch influences: ${a.curCycleBranchHiddenGods.map(g2=>g2.en).join(', ')}. ${['P','RW','DR','IR'].includes(a.curCycleGod.abbr) ? 'This cycle directly reinforces your own element - likely a more personally empowered decade than one leaning on Wealth/Officer pressure alone.' : ['DW','IW'].includes(a.curCycleGod.abbr) ? 'A Wealth-flavoured decade - business and income opportunity is the likely throughline, alongside the need for active management given the earlier Wealth findings.' : ['7K','DO'].includes(a.curCycleGod.abbr) ? 'An Officer/Killings-flavoured decade - expect continued pressure and responsibility as a central theme, though how well it lands depends on how supported your Day Master is elsewhere.' : 'An Output-flavoured decade - a period more geared toward expression, creative reward, and converting prior effort into visible results.'}${cycleFavVerdict(a.curCycleFavourable)}`,
-    `${stemCN[a.curCycle.stemIdx]}${branchCN[a.curCycle.branchIdx]}，${a.curCycle.age}至${a.curCycle.age+9}岁（${a.curCycle.calendarYearStart}至${a.curCycle.calendarYearStart+9}年）：此运程天干相对您的日主为「${a.curCycleGod.cn}」，依本应用的简化运程评级为「${bt(a.curCycle.rating.tierEN, a.curCycle.rating.tierZH)}」。地支藏干影响：「${a.curCycleBranchHiddenGods.map(g2=>g2.cn).join('、')}」。${['P','RW','DR','IR'].includes(a.curCycleGod.abbr) ? '此运程直接强化您自身五行——相较单纯依赖财官压力的运程，此十年可能更能让您感到得心应手。' : ['DW','IW'].includes(a.curCycleGod.abbr) ? '此运程财星色彩浓厚——商业与收入机会可能是主轴，同时仍需如前述主动管理财运。' : ['7K','DO'].includes(a.curCycleGod.abbr) ? '此运程官杀色彩浓厚——预期责任与压力持续作为核心主题，其影响程度则视日主在其他方面获得的支持而定。' : '此运程食伤色彩浓厚——较偏向自我表达、创意回报，将先前的努力转化为可见成果。'}${cycleFavVerdict(a.curCycleFavourable)}`
+    `${stemCN[a.curCycle.stemIdx]}${branchCN[a.curCycle.branchIdx]}, ages ${a.curCycle.age}-${a.curCycle.age+9} (${a.curCycle.calendarYearStart}-${a.curCycle.calendarYearStart+9}): this cycle's stem is ${a.curCycleGod.en} relative to your Day Master, rated ${bt(a.curCycle.rating.tierEN, a.curCycle.rating.tierZH)} by your Useful God (用神). Hidden branch influences: ${a.curCycleBranchHiddenGods.map(g2=>g2.en).join(', ')}. ${cycleFamilyText(a.curCycleGod.abbr, a.curCycleFavourable).en}${cycleFavVerdict(a.curCycleFavourable)}`,
+    `${stemCN[a.curCycle.stemIdx]}${branchCN[a.curCycle.branchIdx]}，${a.curCycle.age}至${a.curCycle.age+9}岁（${a.curCycle.calendarYearStart}至${a.curCycle.calendarYearStart+9}年）：此运程天干相对您的日主为「${a.curCycleGod.cn}」，依您的用神评级为「${bt(a.curCycle.rating.tierEN, a.curCycle.rating.tierZH)}」。地支藏干影响：「${a.curCycleBranchHiddenGods.map(g2=>g2.cn).join('、')}」。${cycleFamilyText(a.curCycleGod.abbr, a.curCycleFavourable).zh}${cycleFavVerdict(a.curCycleFavourable)}`
   ) : `<em>${bt('No further Luck Pillar data available (chart extends to age 100).','暂无更多大运资料（命盘运程已推算至100岁）。')}</em>`;
 
   // 9) Next Year Summary
@@ -11950,7 +12018,7 @@ function generateDetailedReading(p, prefix) {
        <li><strong>Career & Wealth:</strong> ${wealthDominant === 'indirect' ? 'entrepreneurial, opportunistic income suits better than a fixed salary path' : wealthDominant === 'direct' ? 'stable, structured income is the more natural lane' : 'both structured and opportunistic paths are viable'}.</li>
        <li><strong>Love:</strong> ${spouseHasKillingsOrOfficer ? 'requires effort and mutual respect for strength on both sides' : 'tends toward steadiness rather than high drama'}.</li>
        <li><strong>Health:</strong> the ${dmElemEN} system deserves the most consistent preventive attention.</li>
-       <li><strong>Trajectory:</strong> ${a.isCycleTransitionNow ? `${a.nowYear} sits right at a genuine Luck Pillar turning point` : `you are mid-way through the ${stemCN[a.curCycle?.stemIdx]}${branchCN[a.curCycle?.branchIdx]} cycle`} - the ${a.curCycle ? bt(a.curCycle.rating.tierEN, a.curCycle.rating.tierZH) : ''} rating on this cycle gives a general sense of its overall tenor, though real outcomes depend on choices made within it, not the rating alone.</li>
+       <li><strong>Trajectory:</strong> ${a.isCycleTransitionNow ? `${a.nowYear} sits right at a genuine Luck Pillar turning point` : !a.curCycle ? 'the chart lists no luck cycle beyond age 100' : a.curCycle.age > a.currentAge ? `your first cycle, ${stemCN[a.curCycle.stemIdx]}${branchCN[a.curCycle.branchIdx]}, has not started yet (it begins at age ${a.curCycle.age})` : `you are in the ${stemCN[a.curCycle.stemIdx]}${branchCN[a.curCycle.branchIdx]} cycle`}${a.curCycle ? ` - the ${a.curCycle.rating.tierEN} rating on that cycle gives a general sense of its tenor, though real outcomes depend on choices made within it, not the rating alone` : ''}.</li>
        ${addedSummaryEN ? `<li><strong>Added information:</strong> ${addedSummaryEN}</li>` : ''}
      </ul>`,
     `${dmElemZH}日主，${strengthLabel}，命盘以「${g.cn}」为主导影响力。
@@ -11959,7 +12027,7 @@ function generateDetailedReading(p, prefix) {
        <li><strong>事业与财富：</strong>${wealthDominant === 'indirect' ? '创业型、机会型收入比固定薪资更适合您' : wealthDominant === 'direct' ? '稳定结构化的收入是您更自然的路径' : '结构化与机会型路径皆可行'}。</li>
        <li><strong>感情：</strong>${spouseHasKillingsOrOfficer ? '需要双方共同努力，并尊重彼此的强势个性' : '较倾向稳定而非强烈的戏剧性'}。</li>
        <li><strong>健康：</strong>${dmElemZH}对应的系统最值得持续的预防性关注。</li>
-       <li><strong>大势：</strong>${a.isCycleTransitionNow ? `${a.nowYear}年正值大运真正的转折点` : `您目前正处于${stemCN[a.curCycle?.stemIdx]}${branchCN[a.curCycle?.branchIdx]}运程中段`}——此运程「${a.curCycle ? bt(a.curCycle.rating.tierEN, a.curCycle.rating.tierZH) : ''}」的评级仅提供整体基调的大致参考，实际结果仍取决于运程中的具体选择，而非评级本身。</li>
+       <li><strong>大势：</strong>${a.isCycleTransitionNow ? `${a.nowYear}年正值大运真正的转折点` : !a.curCycle ? '命盘未列一百岁以后的大运' : a.curCycle.age > a.currentAge ? `您的首步大运${stemCN[a.curCycle.stemIdx]}${branchCN[a.curCycle.branchIdx]}尚未开始（${a.curCycle.age}岁起运）` : `您目前正处于${stemCN[a.curCycle.stemIdx]}${branchCN[a.curCycle.branchIdx]}大运`}——此运程「${a.curCycle ? bt(a.curCycle.rating.tierEN, a.curCycle.rating.tierZH) : ''}」的评级仅提供整体基调的大致参考，实际结果仍取决于运程中的具体选择，而非评级本身。</li>
        ${addedSummaryZH ? `<li><strong>补充资料：</strong>${addedSummaryZH}</li>` : ''}
      </ul>`
   );
@@ -11991,7 +12059,7 @@ function renderHourlyTab(profilePrefix) {
   const p = getProfileData(getProfileByPrefix(prefix) || u.profile);
   const profileOptions = buildHourlyProfileOptions();
   const currentOption = profileOptions.find(o => o.prefix === prefix) || profileOptions[0];
-  const nameCompat = (p.chineseFirstName || p.chineseLastName) ? calculateChineseNameBaziCompat(p.chineseLastName, p.chineseFirstName, p.bazi.dayStemIdx) : null;
+  const nameCompat = (p.chineseFirstName || p.chineseLastName) ? calculateChineseNameBaziCompat(p.chineseLastName, p.chineseFirstName, p.bazi.dayStemIdx, { favourable: p.favElems, unfavourable: p.unfavElems }) : null;
   const elemNames = ['Wood','Fire','Earth','Metal','Water']; const elemNamesZH = ['木','火','土','金','水'];
 
   // HONESTY NOTE (added during audit): the 12 two-hour Shi Chen blocks below are calculated using
@@ -13133,9 +13201,9 @@ function initListeners() {
           const p = prof ? getProfileData(prof) : getProfileData();
           if (!p) return;
           const shownNames = (e.target.dataset.shown || '').split(',').filter(Boolean);
-          let list = suggestChineseGivenNameList(p.chineseLastName, p.bazi.dayStemIdx, null, 1, 85);
+          let list = suggestChineseGivenNameList(p, null, 1, 85);
           let reached85 = true;
-          if (!list.length) { list = suggestChineseGivenNameList(p.chineseLastName, p.bazi.dayStemIdx, null, 1, 0); reached85 = false; }
+          if (!list.length) { list = suggestChineseGivenNameList(p, null, 1, 0); reached85 = false; }
           const next = list.find(r => !shownNames.includes(r.name));
           const displayEl = document.getElementById(`suggestedNameDisplay-${prefix}`);
           const noteEl = document.getElementById(`suggestedNameNote-${prefix}`);
@@ -13327,7 +13395,7 @@ function initListeners() {
           const retainPosition = Number(posSelect?.value || 1);
           const resBox = document.getElementById(`retainSuggestResult-${prefix}`);
           if (!resBox || !p) return;
-          const suggested = suggestChineseGivenName(p.chineseLastName, p.bazi.dayStemIdx, retainChar || null, retainPosition);
+          const suggested = suggestChineseGivenName(p, retainChar || null, retainPosition);
           if (!suggested) {
               resBox.innerHTML = `<div style="color:var(--danger);font-size:12px">${bt('No combination retaining that character reaches a strong compatibility score - try a different character, a different position, or leave it blank.','保留该字未能找到契合度理想的组合，请尝试其他字、其他位置，或留空。')}</div>`;
           } else {
