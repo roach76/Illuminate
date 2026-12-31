@@ -5662,7 +5662,8 @@ const ADVICE_ELEM = [
 function adviceFamily(type) {
   if (/^(dayun_|astro_annual|astro_monthly|astro_3year|daily_qmdj|zeri_date|hourly)/.test(type)) return 'timing';
   if (/^(compat_|boneweight_compat|iching_compat|numerology_compat|astro_compat|qmdj_compat|ziwei_compat|da_yun_compat|family_|household_compat)/.test(type)) return 'partner';
-  if (/^(qmdj|tai_yi|da_liu_ren)/.test(type)) return 'direction';
+  if (/^(tai_yi|da_liu_ren)/.test(type)) return 'cast';
+  if (/^qmdj/.test(type)) return 'direction';
   if (/^(bazhai|flyingstar|luantou|address)/.test(type)) return 'home';
   if (/^(mobile_number|vehicle_number|numerology)$/.test(type)) return 'number';
   if (type === 'name') return 'name';
@@ -5710,6 +5711,11 @@ function deepAdvice(type, p, extraData) {
       else R('Set a regular time to review plans and money together.', '定期一起检视计划与财务。');
       E('Build on the factors marked in favour: give each person the part their strength suits.', '善用有利项目：让各人负责自己擅长的部分。');
       E('For shared milestones, choose a date the Ze Ri tab rates well for both of you.', '共同的重要日子，宜取择日分页对双方皆有利者。');
+      break;
+    case 'cast':
+      R('This cast describes a moment or a year at large; treat a cautionary sign as a reason to check again, not as a decision.', '此盘反映某一时刻或整年的大势；遇需留意之象，宜再作核对，不宜据此定论。');
+      R('Do not decide on this chart alone: check the date in the Ze Ri tab and the Day Master reading.', '勿单凭此盘决定：请对照择日分页与日主解读。');
+      E('Use it as background, and take personal timing from the Ze Ri tab and your BaZi reading.', '可作背景参考；个人择时以择日分页与八字解读为准。');
       break;
     case 'direction':
       R('Where a palace, door or formation is marked as a caution, delay the major step or take it from a favourable one listed in this reading.', '宫位、门或格局标示需留意时，重大行动宜延后，或改取本解读所列的有利方位。');
@@ -5880,8 +5886,8 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       const upperName = bt(mh.upperTrigram.en, mh.upperTrigram.cn), lowerName = bt(mh.lowerTrigram.en, mh.lowerTrigram.cn);
       chars = bt(`Hexagram #${mh.hexNo}, ${hexNameBT} - upper trigram ${upperName} (${mh.upperTrigram.symbol}) over lower trigram ${lowerName} (${mh.lowerTrigram.symbol}), with the ${mh.movingLine === 1 ? '1st' : mh.movingLine === 2 ? '2nd' : mh.movingLine === 3 ? '3rd' : mh.movingLine + 'th'} line active.`,
         `第${mh.hexNo}卦，${hexNameBT}——上卦${upperName}（${mh.upperTrigram.symbol}）配下卦${lowerName}（${mh.lowerTrigram.symbol}），第${mh.movingLine}爻为动爻。`);
-      exp = bt(`Cast via the Mei Hua Yi Shu (梅花易数) Year-Month-Day-Hour method using your own birth data (year stem, lunar month, lunar day, and birth hour), then mapped to its real King Wen sequence position (#${mh.hexNo} of 64) and name - this is a genuine, traditional casting method producing a real, identifiable hexagram, not a decorative label. The moving line marks where change is concentrated within this hexagram.`,
-        `依梅花易数「年月日时起卦法」，以您本人的出生数据（年干、农历月、农历日、出生时辰）实际起卦，并对应至真实的周易卦序（六十四卦中的第${mh.hexNo}卦）及卦名——这是真实的传统起卦方法，能推算出具体可辨识的卦象，而非装饰性标签。动爻标示此卦中变化的集中之处。`);
+      exp = bt(`Cast via the Mei Hua Yi Shu (梅花易数) Year-Month-Day-Hour method using your own birth data (year branch, lunar month, lunar day, and birth hour), then mapped to its real King Wen sequence position (#${mh.hexNo} of 64) and name - this is a genuine, traditional casting method producing a real, identifiable hexagram, not a decorative label. The moving line marks where change is concentrated within this hexagram.`,
+        `依梅花易数「年月日时起卦法」，以您本人的出生数据（年支、农历月、农历日、出生时辰）实际起卦，并对应至真实的周易卦序（六十四卦中的第${mh.hexNo}卦）及卦名——这是真实的传统起卦方法，能推算出具体可辨识的卦象，而非装饰性标签。动爻标示此卦中变化的集中之处。`);
       traits = bt(`Your upper trigram carries the ${upperEl} element and your lower trigram carries the ${lowerEl} element${mh.upperTrigram.elemEN === mh.lowerTrigram.elemEN ? ' - the same element in both positions, a reinforcing (not conflicting) internal structure' : ' - the relationship between these two elements (upper acting outwardly, lower acting as the inner foundation) shapes how outer circumstance and inner disposition interact in this reading'}.`,
         `上卦五行属${upperEl}，下卦五行属${lowerEl}${mh.upperTrigram.elemEN === mh.lowerTrigram.elemEN ? '——上下同一五行，内部结构相辅而非相冲' : '——此二元素的关系（上卦主外，下卦为内在根基）决定了此卦中外在境遇与内在性情如何互动'}。`);
       hl = bt([`Hexagram #${mh.hexNo}: ${hexNameBT} anchors this reading.`, `Upper trigram: ${upperName}, representing the outward-facing, external situation.`, `Lower trigram: ${lowerName}, representing the inner foundation or disposition.`],
@@ -6095,7 +6101,7 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
         neg = [
           ...(p?.houses ? [] : [bt('No Ascendant or house system for this profile yet - career/health/relationship/children notes use sign-level associations only, not a full chart synthesis a professional astrologer would perform (add a birth latitude via the country/city selector to unlock houses).', '此档案尚未纳入上升星座或宫位系统——事业／健康／人际关系／子女的解读仅采用星座层级的关联，而非专业占星师会做的完整命盘综合分析（请透过国家／城市选单补充出生纬度以启用宫位功能）。')]),
           ...(p?.houses ? [bt('The Equal House system (used here) is one of several professional conventions - Placidus, the most common alternative, would place the same planets in somewhat different houses, especially far from the equator.', '此处采用的「等宫制」是多种专业惯例之一——最常见的替代方案「普拉西德制」在纬度较高地区，可能将相同行星分配至有所不同的宫位。'), bt('The Ascendant is exquisitely sensitive to birth TIME (it moves a full degree every 4 minutes) - an inaccurate birth time will shift house placements even when the sign-level readings above remain correct.', '上升点对出生「时间」极为敏感（每4分钟移动整整1度）——出生时间若不准确，即使上方星座层级的解读仍然正确，宫位归属仍可能因此偏移。')] : []),
-          bt('Mercury/Venus/Mars natal positions use an unperturbed 2-body orbit model - within about 0.1° of an independent ephemeris in checks over 1920-2039, so only a birth time very close to a sign boundary is in doubt for a birth time right at the edge.', '水星／金星／火星的本命位置采用未经摄动修正的二体轨道模型——经与独立星历核对（1920至2039年）误差在约0.1度以内，仅当出生时刻极接近星座交界时结果可能受影响。'),
+          bt('Mercury/Venus/Mars natal positions use an unperturbed 2-body orbit model - within about 0.1° of an independent ephemeris in checks over 1920-2039, so only a birth time very close to a sign boundary is in doubt.', '水星／金星／火星的本命位置采用未经摄动修正的二体轨道模型——经与独立星历核对（1920至2039年）误差在约0.1度以内，仅当出生时刻极接近星座交界时结果可能受影响。'),
           bt('Career/health/relationship associations are classical, general sign-level conventions - individual variation is significant.', '事业／健康／人际关系的关联为古典、概略的星座层级惯例——个体差异可能显著。'),
           bt('The North/South Node uses the MEAN node (a smooth, steadily-regressing point) rather than the astronomically "true" node, which oscillates around the mean by up to about 1.5°, occasionally close to a sign boundary.', '北交点／南交点采用「平均交点」（平稳、稳定后退的推算点），而非天文学上会围绕平均值来回摆动最多约1.5度的「真实交点」——若恰好接近星座交界，结果可能受影响。')
         ];
@@ -6147,7 +6153,7 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
         ];
         neg = [
           bt('A mid-year snapshot represents the whole year for these slow-moving planets - an aspect exact earlier or later in the year may feel stronger or weaker at different months (see the Monthly Deep Reading below for a finer breakdown).', '年中快照代表全年（因这些行星移动缓慢）——某相位若在年内较早或较晚才准确形成，不同月份的感受强弱可能有所不同（更细致的分月解读请见下方「逐月深度解读」）。'),
-          bt('Aspect scoring weights (Trine/Sextile positive, Square/Opposition challenging, Conjunction by planet) are a documented, disclosed convention - other astrologers may weight differently.', '相位评分权重（三分相／六分相偏正面，四分相／对分相偏挑战性，合相依行运行星而定）为公开、有据可查的惯例——不同占星师可能采用不同权重。'),
+          bt('Aspect scoring weights (Trine/Sextile positive, Square/Opposition challenging, Conjunction by planet) are a documented, disclosed convention - other astrologers may weight differently. The year\'s rating is the balance of supportive points against all points, on this app\'s own cut-offs.', '相位评分权重（三分相／六分相偏正面，四分相／对分相偏挑战性，合相依行运行星而定）为公开、有据可查的惯例——不同占星师可能采用不同权重。全年评级按吉分与总分的消长而定，分界为本应用自定。'),
           bt('Square/Opposition aspects are traditionally read as challenging, not automatically bad - they often mark growth achieved through friction.', '四分相／对分相传统上被视为具挑战性，但并非必然为负面——往往代表透过摩擦而获得的成长。'),
           yearData.hasHouses
             ? bt('House placement (1/4/7/10 angular houses weighted slightly higher) is now factored into each aspect\'s score - a real, disclosed astrological convention, not the only one in use.', '宫位归属（角宫第1、4、7、10宫权重略高）现已纳入各相位评分——此为一种公开、有据可查的占星惯例，并非唯一采用的方式。')
@@ -6478,10 +6484,10 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
         const weakest = pairs.reduce((worst, pr) => pr.cr.score < worst.cr.score ? pr : worst, pairs[0]);
         const tableRows = pairs.map(pr => bt(`${pr.a.label} ↔ ${pr.b.label}: ${pr.cr.score}%`, `${pr.a.label} ↔ ${pr.b.label}：${pr.cr.score}%`)).join(bt('; ', '；'));
         chars = bt(`Full household compatibility: ${roster.length} people, ${pairs.length} pair${pairs.length===1?'':'s'} compared, overall household score ${overall}%. ${tableRows}.`, `完整家庭契合度：共 ${roster.length} 人，比对 ${pairs.length} 对，家庭总体评分 ${overall}%。${tableRows}。`);
-        exp = bt(`This score is computed the same way as this app's own Life Partner and Business Partner compatibility readings - real Day Master element relationships, Kua group alignment, I Ching, Numerology, Qi Men Dun Jia, Western Astrology and current Da Yun factors - just applied to EVERY pair of people living in the household at once, not only you against one other person.`, `此评分的计算方式与本应用的伴侣及事业伙伴契合度解读完全相同——基于真实的日主五行关系、命卦组别、易经、数字命理、奇门遁甲、西方占星及当前大运等因素——只是同时应用于家中每一对成员，而不仅是您与单一一人之间的比对。`);
+        exp = bt(`This score is computed the same way as this app's own Life Partner and Business Partner compatibility readings - Day Master elements, day and year branches, NaYin, Useful God, Kua group, I Ching, Numerology, Qi Men Dun Jia, Western Astrology and the current Da Yun - just applied to EVERY pair of people living in the household at once, not only you against one other person.`, `此评分的计算方式与本应用的伴侣及事业伙伴契合度解读完全相同——基于日主五行、日支与年支、纳音、用神、命卦组别、易经、数字命理、奇门遁甲、西方占星及当前大运——只是同时应用于家中每一对成员，而不仅是您与单一一人之间的比对。`);
         traits = bt(overall >= 75 ? `A strongly harmonious household overall - most pairings reinforce rather than clash.` : overall >= 50 ? `A workable, ordinary household mix - some pairings are naturally easier than others, which is the norm rather than a concern.` : `A household with more friction points than usual across its pairings - worth using the individual pairwise readings below to plan around specific relationships rather than treating the household as a single unit.`,
           overall >= 75 ? `整体上是一个和谐度很高的家庭 —— 大多数配对彼此增益而非冲突。` : overall >= 50 ? `属于普通、可运作的家庭组合 —— 部分配对本就比其他配对更轻松相处，这是常态而非隐忧。` : `此家庭在各配对之间的摩擦点多于一般水平 —— 建议参考下方各对的个别解读，针对具体关系分别规划，而非将整个家庭视为单一整体。`);
-        hl = [bt(`Overall household score: ${overall}%.`, `家庭总体评分：${overall}%。`), bt(`Strongest pairing: ${strongest.a.label} ↔ ${strongest.b.label} (${strongest.cr.score}%).`, `契合度最高：${strongest.a.label} ↔ ${strongest.b.label}（${strongest.cr.score}%）。`), bt(`Most in need of active management: ${weakest.a.label} ↔ ${weakest.b.label} (${weakest.cr.score}%).`, `最需主动经营：${weakest.a.label} ↔ ${weakest.b.label}（${weakest.cr.score}%）。`)];
+        hl = [bt(`Overall household score: ${overall}%.`, `家庭总体评分：${overall}%。`), bt(`Strongest pairing: ${strongest.a.label} ↔ ${strongest.b.label} (${strongest.cr.score}%).`, `契合度最高：${strongest.a.label} ↔ ${strongest.b.label}（${strongest.cr.score}%）。`)].concat(pairs.length > 1 ? [bt(`Most in need of active management: ${weakest.a.label} ↔ ${weakest.b.label} (${weakest.cr.score}%).`, `最需主动经营：${weakest.a.label} ↔ ${weakest.b.label}（${weakest.cr.score}%）。`)] : []);
         pos = [bt('Every household member is now weighed against every other, not just against you.', '现已将每位家庭成员两两互相比对，而不仅是与您个人比对。'), bt('Uses the exact same real compatibility engine as the Life/Business Partner readings - no separate, simplified scoring for the household.', '采用与伴侣／事业伙伴契合度完全相同的真实评分引擎 —— 家庭部分并未使用另一套简化评分。'), bt('Highlights which specific relationship pairs may benefit from extra attention, rather than a single vague household verdict.', '明确指出哪些具体关系配对可能需要额外关注，而非笼统的家庭总评。')];
         neg = [bt('A lower score for a specific pair describes relative elemental/directional dynamics, not a judgment of the people involved.', '某对成员评分较低，反映的是相对的五行／方位动态，而非对当事人本身的评判。'), bt('Occupants with an approximate (migrated) birthdate carry proportionally more uncertainty in their own individual score - see the caveat on their entry above.', '出生日期为约数（由旧格式迁移而来）的住户，其个别评分的不确定性也相应更高——详见其名单中的提示。'), bt('Re-run whenever household membership changes (someone moves in/out) or a birth detail is corrected.', '家庭成员变动（迁入／迁出）或出生资料被更正时，应重新运行此分析。')];
         cau = [bt('A household compatibility score is a planning input for shared living, not a prediction of conflict or harmony.', '家庭契合度评分是共同居住的规划参考，并非对冲突或和睦的预言。'), bt('Combine with each pair\'s individual Ba Zhai directional reading above for the fullest picture.', '请结合上方各自的八宅方位解读以获得最完整的图景。'), bt('An occupant\'s score carries more approximation than a full-profile household member if their birth time (or date, for pre-migration entries) is not exact - remove and re-add them with precise details for a sharper reading.', '若某住户的出生时间（或对早期迁移记录而言，出生日期）并非精确值，其评分的近似程度也会更高——如需更精确的解读，请移除后以精确资料重新添加。')];
@@ -6796,8 +6802,8 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
         : bt([`Avoid major, irreversible decisions specifically tied to ${domain.en} where practical.`, 'Reassess if birth time is corrected.'], [`在可行范围内，避免针对${domain.zh}做出重大且不可逆的决定。`, '若出生时间有更正，请重新评估。']);
       opts = { remedies: isGood
         ? bt([`Deliberately schedule ${domain.en} during periods when this palace is active.`, `Use this door's favourable timing as a tiebreaker when other factors are neutral.`], [`将${domain.zh}的重要行动，刻意安排在此宫位当旺之时。`, `当其他因素中性时，可用此门的吉时作为决策的参考依据。`])
-        : bt([`Where possible, delay major, high-stakes decisions around ${domain.en} to a more favourable window.`, `A simple physical remedy (e.g. a small light, plant, or wind chime in the ${dirLabel} sector of your main living/working space) is a traditional way to soften a Caution Door's influence.`, `Pair with mindfulness rather than fear - this is a timing signal, not a fixed outcome.`],
-             [`在可行范围内，将${domain.zh}方面的重大高风险决定延后至更有利的时机。`, `传统化解方式：在住家或办公空间的${dirLabel}方位放置小灯、植物或风铃等，有助柔化凶门的影响。`, `宜以觉察而非恐惧应对——这是择时提示，并非既定结果。`])
+        : bt([`Where possible, delay major, high-stakes decisions around ${domain.en} to a more favourable window.`, `Pair with mindfulness rather than fear - this is a timing signal, not a fixed outcome.`],
+             [`在可行范围内，将${domain.zh}方面的重大高风险决定延后至更有利的时机。`, `宜以觉察而非恐惧应对——这是择时提示，并非既定结果。`])
       };
   } else if (type === 'ziwei') {
       const z = p.ziwei;
@@ -7055,6 +7061,9 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       opts = { remedies: isCaution
         ? bt([`Where possible, reschedule high-stakes matters (contracts, launches, confrontations) to a day this profile\'s Ze Ri checker rates more favourably.`, `If action cannot wait, sit or face one of the four favourable directions of your ${p.kuaGroup} group (see Ba Zhai) as a light corrective.`, `Keep today's decisions reversible where possible - avoid locking in anything permanent.`],
              [`若可行，将高风险事务（签约、启动、对峙）改期至择日分析评为更吉利的日子。`, `若无法延后，决策时可坐向您${p.kuaGroup}的四吉方之一（见八宅分析）作为轻度化解。`, `尽量让今日的决策保留可逆余地，避免锁定任何永久性安排。`])
+        : !isGood
+        ? bt([`No special remedy needed: a neutral day suits routine work and preparation. Keep major launches or signings for a day rated Auspicious.`, `Still pair with your own judgement and full natal chart rather than acting on the daily chart alone.`],
+             ['毋须特别化解：平日宜处理日常事务与筹备；重大开办或签约宜留待吉日。', '仍应结合自身判断与完整本命命盘，切勿仅凭每日命盘行事。'])
         : bt([`No specific remedy needed - a good day to move forward on anything you've been holding off on.`, `Still pair with your own judgement and full natal chart rather than acting on the daily chart alone.`],
              ['毋须特别化解——适合推进一直搁置的事项。', '仍应结合自身判断与完整本命命盘，切勿仅凭每日命盘行事。'])
       };
@@ -7258,7 +7267,7 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       ];
       cau = [
         bt('Simplified heuristic: this uses a baseline Useful God (用神) method and the six clash/harmony relations only - it does not cover special "Follow the Structure" (从格) charts, Climate Adjustment (调候), three-harmony/penalty/harm relations, or a full annual-pillar-vs-natal-pillar stem analysis.', '简化推算：此处仅采用基础用神方法及六冲／六合关系，不涵盖特殊「从格」命局、调候、三合／刑／害关系，亦未做流年柱与本命各柱天干的完整分析。'),
-        bt("The year is the Gregorian calendar year (this app's Liu Nian convention), not the Li Chun (立春) boundary, and months follow the calendar month (January is read as the last month of the previous year, with that year's Liu Nian) - so dates near early February may feel like the neighbouring year's pillar.", '本年以公历年计（本应用的流年惯例），而非立春分界，月份亦依公历月（一月视作上一年的末月，用上一年的流年评分）——因此接近二月初的日期可能更接近相邻年份的流年特征。'),
+        bt("The year runs from Li Chun (立春, about 4 February) to the next, and its twelve months are solar months, each opening at its Jie solar term rather than on the 1st; the January month shown is the last of that year.", '本年由立春（约2月4日）起至下一个立春，十二个月均为节气月，各自由「节」起算而非每月一日；所列一月为本年的最后一个月。'),
         bt('A traditional symbolic framework for reflection, not a deterministic forecast, and never medical, legal or financial advice.', '此为传统象征性框架，供反思参考，并非决定性预测，亦绝非医疗、法律或财务建议。')
       ];
   } else if (type === 'astro_3year_monthly' && extraData && extraData.forecast) {
@@ -7325,7 +7334,8 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       const dyElemZH = {Wood:'木',Fire:'火',Earth:'土',Metal:'金',Water:'水'}[dyElem];
       exp = bt(`This cycle's ${dyElem} element ${relText}. Your Useful God (用神) marks ${dyElem} as ${stemFav ? 'favourable' : 'unfavourable'} for you, and that decides whether the decade's main element helps or works against you.`,
         `此周期的${dyElemZH}行${relText}。您的用神以${dyElemZH}为${stemFav ? '喜' : '忌'}，本十年主要五行是助力还是阻力，以此为准。`);
-      const relLabelZH = {same:'比肩／同类',generates:'生扶',drains:'耗泄',controls:'克制',clashed_by:'受克'}[rel];
+      const relLabelZH = {same:'比肩／同类',generates:'生扶日主',drains:'耗泄日主',controls:'为日主所克',clashed_by:'克制日主'}[rel];
+      const relLabelEN = {same:'same element',generates:'supports it',drains:'drains it',controls:'controlled by it',clashed_by:'controls it'}[rel];
       const TRAITS = {
         same: [['Peers and your own initiative work for you this decade; confidence and independent action come more easily.', '本十年同辈与自身主动性对您有利，自信与独立行事更为顺手。'],
                ['Expect more rivalry for money and opportunity this decade, and a pull to act alone when cooperation would serve better.', '本十年在钱财与机会上的竞争增多，也较易在宜合作时独断独行。']],
@@ -7339,7 +7349,7 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
                ['Expect a more demanding decade with outside pressure, where resilience and adaptability matter.', '预期本十年外来压力较大，韧性与应变能力尤为重要。']]
       }[rel][stemFav ? 0 : 1];
       traits = bt(TRAITS[0], TRAITS[1]);
-      hl = bt([`Cycle element: ${dyElem} (relationship to Day Master: ${rel.replace('_',' ')}; Useful God: ${stemFav ? 'favourable' : 'unfavourable'}).`, `Active calendar years: ${extraData.calendarYearStart}-${extraData.calendarYearStart+9}.`, `Pillar: ${dyStemCN}${dyBranchCN}.`],
+      hl = bt([`Cycle element: ${dyElem} (relationship to Day Master: ${relLabelEN}; Useful God: ${stemFav ? 'favourable' : 'unfavourable'}).`, `Active calendar years: ${extraData.calendarYearStart}-${extraData.calendarYearStart+9}.`, `Pillar: ${dyStemCN}${dyBranchCN}.`],
         [`周期五行：${dyElemZH}（与日主关系：${relLabelZH}；用神：${stemFav ? '喜' : '忌'}）。`, `实际公历年份：${extraData.calendarYearStart}至${extraData.calendarYearStart+9}年。`, `干支：${dyStemCN}${dyBranchCN}。`]);
       // The rating also weighs the branch and any Six Clash or Harmony, so a favourable stem can end up Neutral.
       const cycleRating = rateDaYunCycle(extraData.dyStemIdx, extraData.dyBranchIdx, p.bazi.dayBranchIdx, p.favElems);
@@ -9413,7 +9423,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
   const artAstro3YearMonthly = `
     <article class="reading">
       <span class="pill">${trPill('3-Year Monthly Western Astrology Match')}</span>
-      <div class="calc-box" style="font-size:11px">${bt('A genuine Sun-sign-transit + Element/Modality reading for the same 36-month window as the Da Yun forecast above - not a full ephemeris-based transit system (no Moon, other planets, or houses). See the deep analysis below for the full honesty note.', '与上方大运预测同一36个月窗口的真实太阳行运星座＋元素／宫性解读——并非完整的星历行运系统（不含月亮、其他行星或宫位）。完整诚实说明请见下方深度分析。')}</div>
+      <div class="calc-box" style="font-size:11px">${bt('A genuine Sun-sign-transit + Element/Modality reading for 36 months - by calendar month, while the Da Yun forecast above runs by solar month, so in the first days of a month the two can be one month apart. It is not a full ephemeris-based transit system (no Moon, other planets, or houses). See the deep analysis below for the full honesty note.', '36个月的真实太阳行运星座＋元素／宫性解读——此处按公历月，上方大运预测按节气月，故每月头几天两表可能相差一个月。本解读并非完整的星历行运系统（不含月亮、其他行星或宫位）。完整诚实说明请见下方深度分析。')}</div>
       <div style="overflow-x:auto;margin-top:8px">
         <table style="width:100%;border-collapse:collapse">
           <tr style="background:#f4f4f4">
@@ -9880,7 +9890,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
         </table>
       </div>
       <div style="font-size:10px;color:var(--muted);margin-top:6px">${bt('☆ Six Auspicious Stars · ◆ Lu Cun/Tian Ma · ▲ Yang/Tuo malefics · ✕ Di Kong/Di Jie (void)','☆ 六吉星 · ◆ 禄存/天马 · ▲ 羊陀煞星 · ✕ 地空/地劫（空亡）')}</div>
-      <div class="calc-box" style="font-size:11px;margin-top:8px">${bt('Covers the 14 major stars plus 14 of the most-referenced minor stars (the Six Auspicious Stars, Lu Cun, Tian Ma, Qing Yang/Tuo Luo, Di Kong/Di Jie, and Huo Xing/Ling Xing - the last two placed per Wang Tingzhi\'s Zhongzhou School formula). Not included: dozens of lesser auxiliary stars, and star brightness ratings (庙旺陷平).', '涵盖十四主星，另加十四颗最常参照的辅星（六吉星、禄存、天马、擎羊/陀罗、地空/地劫，以及火星/铃星——后两者按王亭之中州派安法排定）。未涵盖：数十颗次要辅星，以及星曜庙旺陷平评级。')}</div>
+      <div class="calc-box" style="font-size:11px;margin-top:8px">${bt('Covers the 14 major stars plus 14 of the most-referenced minor stars (the Six Auspicious Stars, Lu Cun, Tian Ma, Qing Yang/Tuo Luo, Di Kong/Di Jie, and Huo Xing/Ling Xing - the last two placed per Wang Tingzhi\'s Zhongzhou School formula). Not included: dozens of lesser auxiliary stars, and star brightness ratings (庙旺陷平). Schools differ on the Four Transformations (四化) of 戊, 庚 and 壬 years; this app uses 戊 Tan Lang / Tai Yin / You Bi / Tian Ji, 庚 Tai Yang / Wu Qu / Tai Yin / Tian Tong and 壬 Tian Liang / Zi Wei / Zuo Fu / Wu Qu (Lu / Quan / Ke / Ji). A leap month counts as the month before it up to day 15 and as the month after from day 16.', '涵盖十四主星，另加十四颗最常参照的辅星（六吉星、禄存、天马、擎羊/陀罗、地空/地劫，以及火星/铃星——后两者按王亭之中州派安法排定）。未涵盖：数十颗次要辅星，以及星曜庙旺陷平评级。戊、庚、壬年的四化各派不一，本应用采用（禄／权／科／忌）：戊贪阴弼机、庚阳武阴同、壬梁紫左武。闰月十五日（含）以前作上月，十六日起作下月。')}</div>
     </article>
     <article class="reading">
       <span class="pill">${bt('Full 12-Palace Chart Grid (紫微斗数命盘)','紫微斗数十二宫命盘')}</span>
@@ -11667,7 +11677,7 @@ function buildIntegratedSignals(p, prefix) {
     const ca = computeChildrenAffinity(p);
     add('bazi', 'children', ca.tier.pol, bt(`Children Affinity: ${ca.tier.en} - ${ca.total} children star${ca.total === 1 ? '' : 's'} (${ca.starFamily.en}) across the visible and hidden stems of your chart.`, `子女缘：${ca.tier.zh}——命盘天干与藏干中共有${ca.total}颗子女星（${ca.starFamily.zh}）。`));
     add('bazi', 'children', ca.hourStars >= 1 ? 1 : 0, ca.hourStars >= 1
-      ? bt(`Your Hour Pillar (the traditional children palace) carries ${ca.hourStars} of those children star${ca.hourStars === 1 ? '' : 's'} - the palace itself is supported.`, `您的时柱（传统子女宫）藏有其中${ca.hourStars}颗子女星——子女宫本身得到支持。`)
+      ? bt(`Your Hour Pillar (the traditional children palace) carries ${ca.hourStars} of those children stars - the palace itself is supported.`, `您的时柱（传统子女宫）藏有其中${ca.hourStars}颗子女星——子女宫本身得到支持。`)
       : bt('Your Hour Pillar (the traditional children palace) carries no children star itself - the connection runs through the rest of the chart.', '您的时柱（传统子女宫）本身不带子女星——相关呼应来自命盘其他部分。'));
     yearList.forEach((y, i) => {
       const fv = i === 0 ? a.curYearFavourable : a.nextYearFavourable;
@@ -12165,7 +12175,7 @@ function generateDetailedReading(p, prefix) {
     a.rootCount === 0 ? '四柱地支中未见本气之根——日主确实缺乏根基' : `四柱中有${a.rootCount}柱藏有本气之根——日主根基扎实`
   );
   const lifeHTML = bt(
-    `Born in a month commanding ${ELEM_NAMES_EN[MONTH_COMMANDING_ELEMENT[bazi.monthBranchIdx]]}, your ${dmElemEN} Day Master sits in the ${seasonLabel} state this season - ${rootNote}. Weighed together (seasonal command, roots, and stem support - seasonal command carrying the most weight, per standard practice), the Day Master runs ${strengthLabel}, with ${g.en} the most prominent influence across your chart. ${
+    `Born in a month commanding ${ELEM_NAMES_EN[MONTH_COMMANDING_ELEMENT[bazi.monthBranchIdx]]}, the seasonal state of your ${dmElemEN} Day Master is ${seasonLabel}; ${rootNote}. Weighed together (seasonal command, roots, and stem support - seasonal command carrying the most weight, per standard practice), the Day Master runs ${strengthLabel}, with ${g.en} the most prominent influence across your chart. ${
       a.dmStrength === 'weak'
         ? `This tends to produce someone who absorbs pressure quietly rather than resisting it outright, converting demands placed on them into ${a.hasHurtingOfficer || a.hasEatingGod ? 'output and results' : 'endurance and consistency'} over time.`
         : a.dmStrength === 'strong'

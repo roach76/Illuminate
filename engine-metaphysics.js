@@ -1140,23 +1140,9 @@ function daYunFirstYear(start) {
   return start.getTime() - from < (to - from) / 2 ? y : y + 1;
 }
 
-// ENHANCEMENT (this round): replaces the previous "natal hexagram" (a checksum of the person's name
-// characters, with no connection to any real I Ching method) with an actual Mei Hua Yi Shu (梅花易数)
-// birth-data casting - specifically the "以年月日时起终身卦" (Year-Month-Day-Hour lifelong-hexagram)
-// variant, which explicitly uses the YEAR STEM number rather than the year branch number for better
-// accuracy on a natal/lifelong casting (confirmed identically by 3 independent sources, all giving the
-// exact same worked example, which this formula was verified against exactly: Ren-year, lunar month 4,
-// day 11, Si hour -> upper trigram Kun (remainder 8), lower trigram Kan (remainder 6), moving line 6).
-//
-// HONESTY LIMIT, stated plainly: this computes the real upper/lower trigram and moving line, which
-// are the genuine substantive output of an authentic casting method - these are shown as the primary
-// result. It does NOT map the trigram pair to a specific classical King Wen sequence hexagram
-// name/number - building and verifying that 64-entry lookup table correctly is a separate undertaking
-// this round did not attempt (a wrong table would be worse than not having one). The `hexNo` (1-64)
-// still used by this app's own internal "compatible/incompatible hexagram network" (an arbitrary but
-// internally-consistent offset scheme, not itself tied to King Wen ordering) is derived directly from
-// the real trigram pair below, rather than a name checksum, but should not be read as a traditional
-// hexagram number.
+// Natal hexagram by Mei Hua Yi Shu (梅花易数) Year-Month-Day-Hour casting (年月日时起卦) from the birth data:
+// the year counts by its BRANCH number (子=1 ... 亥=12), then lunar month, lunar day and, for the lower trigram
+// and moving line, the hour branch number. The pair is then mapped to its King Wen number and name.
 const TRIGRAMS = [
   null, // trigram numbers are 1-indexed in the classical system; index 0 unused
   { key: 'qian', cn: '乾', en: 'Qian (Heaven)', symbol: '☰', elemEN: 'Metal', elemZH: '金', lines: [1,1,1] },
@@ -4613,6 +4599,15 @@ function houseAngularityMultiplier(houseNum) {
 // above already does) against ALL 10 natal points (not just the natal Sun, as the older yearly forecast
 // did) - the genuine, disclosed convention of "transiting outer planets aspecting the full natal chart"
 // used for a yearly overview in real astrological practice.
+// The year's rating is the balance of the points: (supportive - challenging) / (supportive + challenging), from -1 to
+// +1. A plain sum grew with the number of aspects found and put two years in three at an extreme. The cut-offs are
+// this app's own, set on 1,260 sample years so that about one year in ten is at each end.
+function annualTransitTier(scored) {
+  const gross = scored.reduce((s, a) => s + Math.abs(a.weightedScore), 0);
+  const balance = gross ? scored.reduce((s, a) => s + a.weightedScore, 0) / gross : 0;
+  const i = balance >= 0.25 ? 0 : balance >= 0.1 ? 1 : balance > -0.1 ? 2 : balance > -0.25 ? 3 : 4;
+  return WESTERN_5TIER_LABELS[i];
+}
 function computeAnnualDeepReading(p, yearsCount) {
   yearsCount = yearsCount || 3;
   const natalChart = computeFullNatalChart(p.bazi.birthMomentUTC);
@@ -4645,7 +4640,7 @@ function computeAnnualDeepReading(p, yearsCount) {
     });
     scored.sort((x, y) => y.weightedScore - x.weightedScore);
     const total = scored.reduce((s, a) => s + a.weightedScore, 0);
-    const tier = classifyWestern5Tier(total);
+    const tier = annualTransitTier(scored);
     years.push({ year: yr, aspects: scored, score: total, tier, hasHouses: !!houses });
   }
   return { natalChart, years, houses };

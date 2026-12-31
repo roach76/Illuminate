@@ -30,7 +30,7 @@ function analyzeNumbersDynamic(digitsStr, p, partnerP, isZh) {
      ? `<strong>数字五行:</strong> ${[...digitsStr].map((d, i) => `${d}(${ELEMENT_ZH[elems[i]]})`).join(', ')}。本人喜用：${join(p.favElems)}${partnerP ? `；伴侣喜用：${join(partnerP.favElems)}` : ''}。`
      : `<strong>Number elements:</strong> ${[...digitsStr].map((d, i) => `${d}(${ELEMENT_EN[elems[i]]})`).join(', ')}. Your useful elements: ${join(p.favElems)}${partnerP ? `; partner's: ${join(partnerP.favElems)}` : ''}.`;
    const hl = [
-       isZh ? `以[${names[top]}]为主（${counts[top]}位）。` : `Mostly ${names[top]} (${counts[top]} digit(s)).`,
+       isZh ? `以[${counts.map((c, e) => (c === counts[top] ? names[e] : null)).filter(Boolean).join('、')}]为主（各${counts[top]}位）。` : `Mostly ${counts.map((c, e) => (c === counts[top] ? names[e] : null)).filter(Boolean).join(', ')} (${counts[top]} digit(s) each).`,
        isZh ? `喜用五行${supportCount}次，忌神五行${clashCount}次。` : `${supportCount} favourable element hit(s), ${clashCount} unfavourable.`
    ];
    const pos = supportCount
@@ -51,8 +51,8 @@ function readNumberMetaphysics(digits, p, partnerP, isZh) {
    const pct = (x) => Math.round(x * 100) + '%';
    const pairText = r.pairs.map(s => `${s.pair} ${isZh ? BAZHAI_STAR_INFO[s.star].zh : s.star}`).join(' · ') || (isZh ? '无可读数字对' : 'no readable pair');
    const lines = isZh
-     ? [`数字顺序（八星，占35）：${pairText}，得${pct(r.sequence)}。`, `数字五行对喜用神（占35）：得${pct(r.elements)}。`, `81数理（占15）：尾四位得 ${r.fortune.number}「${r.fortune.theme}」${r.fortune.verdict}。`, `个人（占15）：总和化为生命数字${r.root}，八宅命组数字占${pct(r.kua)}，得${pct(r.person)}。`, r.pairs.length ? '总分＝40＋59×加权得分；比重为本应用自定。' : '总分＝40＋59×加权得分；无可读数字对者顺序项记零，总分不超过60（本应用规则）。']
-     : [`Sequence (Eight Mansions pairs, weight 35): ${pairText} - ${pct(r.sequence)}.`, `Number elements against your useful elements (weight 35): ${pct(r.elements)}.`, `81-number table (weight 15): the last four digits give ${r.fortune.number}, ${r.fortune.theme} ${r.fortune.verdict}.`, `You (weight 15): the digits total ${r.root} (Life Path fit) and ${pct(r.kua)} are in your Ba Zhai group - ${pct(r.person)}.`, r.pairs.length ? 'Score = 40 + 59 x the weighted result; the weights are this app\'s own.' : 'Score = 40 + 59 x the weighted result. With no readable pair the sequence earns nothing and the score stops at 60 (this app\'s rule).'];
+     ? [`数字顺序（八星，占35）：${pairText}，得${pct(r.sequence)}。`, `数字五行对喜用神（占35）：得${pct(r.elements)}。`, `81数理（占15）：尾四位得 ${r.fortune.number}「${r.fortune.theme}」${r.fortune.verdict}。`, `个人（占15）：总和化为生命数字${r.root}，数字与八宅命卦的契合度${pct(r.kua)}，合计${pct(r.person)}。`, r.pairs.length ? '总分＝40＋59×加权得分；比重为本应用自定。' : '总分＝40＋59×加权得分；无可读数字对者顺序项记零，总分不超过60（本应用规则）。']
+     : [`Sequence (Eight Mansions pairs, weight 35): ${pairText} - ${pct(r.sequence)}.`, `Number elements against your useful elements (weight 35): ${pct(r.elements)}.`, `81-number table (weight 15): the last four digits give ${r.fortune.number}, ${r.fortune.theme} ${r.fortune.verdict}.`, `You (weight 15): the digits total ${r.root} (Life Path fit) and the Ba Zhai fit of the digits is ${pct(r.kua)} - ${pct(r.person)} together.`, r.pairs.length ? 'Score = 40 + 59 x the weighted result; the weights are this app\'s own.' : 'Score = 40 + 59 x the weighted result. With no readable pair the sequence earns nothing and the score stops at 60 (this app\'s rule).'];
    return { score: r.score, pairs: r.pairs, lines };
 }
 

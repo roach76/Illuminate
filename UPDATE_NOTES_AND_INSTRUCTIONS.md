@@ -1,5 +1,37 @@
 # Illuminate — Update Notes & Instructions
 
+_Last updated: 2026-12-31._ Third deep-dive fixes: year rating, wording and advice; wider coverage.
+
+**Requested:** fix all findings of the deep dive and audit the areas it had not covered.
+
+**Fixed:**
+1. The annual luck-cycle caution text now says the year runs from Li Chun and the months are solar months.
+2. I Ching wording says the year branch (年支), which is what the casting uses; the stale code comment is rewritten.
+3. Ba Zhai wording for number digits is clearer in both languages.
+4. Tied leading number elements are all named instead of one.
+5. The daily Qi Men reading has its own advice for a neutral day.
+6. The 36-month astrology note says it uses calendar months while the luck forecast uses solar months.
+7. The household explanation lists every factor scored; "Most in need" shows only with more than one pairing.
+8. The unsupported wind chime sentence is removed.
+9. The annual Western rating now uses the balance of supportive against all weighted points (cut-offs 0.25, 0.1,
+   -0.1, -0.25, this app's own). The old fixed totals rated nearly every year at an extreme. Over 630 sample years:
+   Very Auspicious 53, Auspicious 138, Neutral 239, Inauspicious 119, Very Inauspicious 81. Monthly scores are unchanged.
+10. The Zi Wei note states which Four Transformations table is used for 戊, 庚 and 壬 years, and the leap-month rule.
+11. A stray "for a birth time right at the edge" is removed.
+12. Tai Yi and Da Liu Ren readings give advice about a cast, not about palaces and doors.
+13. Season strength and element relationships are worded as sentences.
+
+**Coverage added:** symbolic star tables match the classical rules; Tai Yi recomputed independently for 1900-2099 with
+no differences; face and palm readings show no undefined values; stored 4D (5,416) and TOTO (1,907) history has no
+duplicate or malformed entries (8 TOTO draws since 2025 fall on a Friday with consecutive draw numbers); the Chinese
+report was read through.
+
+**Not verified:** the start points of the Tai Yi Three Foundations (君基, 臣基, 民基).
+
+**Verified:** full regression suite, 7 new checks, browser PDF export in both languages with no page errors.
+
+---
+
 _Last updated: 2026-12-31._ One year, cycle and age rule for BaZi; planet accuracy note.
 
 **Requested:** fix the four deep-dive findings; label the two age counts.
