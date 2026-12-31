@@ -1,5 +1,22 @@
 # Illuminate — Update Notes & Instructions
 
+_Last updated: 2026-12-31._ Day Master strength rule rebuilt (approved after before-and-after review).
+
+**Found:** the old score called 59% of 720 sample charts strong and 8% weak: roots and stem support could only add,
+all roots counted alike, and together they could outweigh the season.
+
+**Done:** strength is now the share of the chart that supports the Day Master, after 《子平真诠》 论十干得时不旺失时不弱
+with 徐乐吾's notes (season, then roots, then stems). Weights: month branch 40, day 20, year and hour 15 each, other
+stems 10 each. Roots: 长生/禄/刃 full, 余气 half, 墓库 0.3. Strong from 50%, weak to 30%, even point 40% (two of five
+elements support). The classics give the order, not the numbers: the numbers are this app's own. 从格 is not detected.
+
+**Effect:** 1,320 sample charts: 49% strong, 29% balanced, 22% weak. The Day Master never changes; where the favourable
+elements change, lucky numbers, colours, scores and period ratings follow.
+
+**Verified:** full regression suite with 5 new checks built from the chapter's descriptions.
+
+---
+
 _Last updated: 2026-12-31._ Tai Yi Three Foundations, root wording, health consistency.
 
 **Fixed:**
