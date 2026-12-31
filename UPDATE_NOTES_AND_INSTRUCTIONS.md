@@ -1,6 +1,18 @@
 # Illuminate — Update Notes & Instructions
 
-_Last updated: 2026-12-30 (second round)._ Name scores, partner score across engines, and nine fixes.
+_Last updated: 2026-12-31._ January month stems, 18 deep-dive findings, and the failed lottery job.
+
+**Requested:** the GitHub lottery job failed; re-check the BaZi stems; fix all deep-dive findings.
+
+**Lottery job:** a queued run started from an old commit, its push was rejected, and because the step runs under `bash -e` it stopped before its own retry. It now checks out `main`, captures the push exit code, and scrapes again on top of the newer file before retrying. Tried against a test repository where another run pushed first.
+
+**BaZi stems:** year stems, the 100 Ten God pairs, hidden stems and NaYin match lunar-javascript. One error: January's month stem in the 36-month forecast and the yearly deep reading used the new year's stem (wrong for every January from 1950 to 2060; January 2027 showed 癸丑, correct is 辛丑). January is now read as the last month of the previous BaZi year, with that year's Liu Nian.
+
+**Also fixed:** natal Sun sign in the 36-month astrology section (was taken from the calendar date); zodiac line and next-year zodiac line now include Six Harm; stroke wording follows the script typed; 36-month best/worst wording; numerology section uses the partner score's rule; luck-cycle and name texts now speak of the Useful God; the Day Master "anchors" line; "what you told us" wording; I Ching pairing no longer promises timing; "West direction" advice; partner astrology score is the average of both directions; Bone Weight and Zi Wei are shown but not scored in the partner score (no rule here for counting them against); no "current" luck cycle for a young child or past the last cycle; highest/lowest month labels and a repeated line; grammar; a stale section name; "solar-return" for points other than the Sun.
+
+**Verified:** new `tests/test_january_stem_and_pairing_text.js`; three tests updated to the new rules; full suite.
+
+_Earlier update, 30 December 2026 (second round)._ Name scores, partner score across engines, and nine fixes.
 
 **Requested:** score the English name; highlight in the score which gods it was rated against; score the partner reading across all engines; count Chinese name strokes from the name as typed (traditional strokes for traditional, simplified for simplified); fix the rest of the second verification report as suggested.
 

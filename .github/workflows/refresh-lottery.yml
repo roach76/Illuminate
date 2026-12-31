@@ -53,7 +53,11 @@ jobs:
   refresh:
     runs-on: ubuntu-latest
     steps:
+      # ref: main - a run that waited in the queue must start from the newest commit, not the one
+      # that was current when it was scheduled, or its push is rejected.
       - uses: actions/checkout@v5
+        with:
+          ref: main
 
       - uses: actions/setup-node@v5
         with:
@@ -124,8 +128,10 @@ jobs:
             echo "--- Attempting push (with retry-on-race, in case another run pushed in the meantime) ---"
             PUSH_OK=false
             for attempt in 1 2 3; do
-              PUSH_OUTPUT=$(git push 2>&1)
-              PUSH_EXIT=$?
+              # The step runs under bash -e: a failing command substitution on its own line would end
+              # the script before the retry below, so the exit code is captured with ||.
+              PUSH_EXIT=0
+              PUSH_OUTPUT=$(git push 2>&1) || PUSH_EXIT=$?
               echo "$PUSH_OUTPUT"
               if [ $PUSH_EXIT -eq 0 ]; then
                 echo "Push succeeded on attempt $attempt."
@@ -149,7 +155,8 @@ jobs:
                 echo "Push rejected (attempt $attempt/3) - another run updated the branch first. Resyncing to the latest remote state and re-applying our data..."
                 git fetch origin
                 git reset --hard origin/main
-                cp /tmp/fresh_history.json lottery-scraper/history.json
+                # Scrape again on top of the newer file, so draws added by the other run are kept.
+                (cd lottery-scraper && node scraper.js) || cp /tmp/fresh_history.json lottery-scraper/history.json
                 git add -f lottery-scraper/history.json
                 if git diff --cached --quiet -- lottery-scraper/history.json; then
                   echo "After resyncing, our data matches what's already on the remote (the other run committed the same content) - nothing left to do."

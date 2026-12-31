@@ -3162,6 +3162,8 @@ function calculateTrueCompatibility(p1, p2, isBusiness = false) {
   const breakdown = [], marks = [];
   const factor = (v, en, zh) => { marks.push(v); breakdown.push(bt(`${v > 0 ? '✔' : v < 0 ? '✘' : '•'} ${en}`, `${v > 0 ? '✔' : v < 0 ? '✘' : '•'} ${zh}`)); };
   const b1 = p1.bazi, b2 = p2.bazi;
+  // Shown for information only: there is no rule here for counting these against a pairing, so they do not count for one either.
+  const note = (en, zh) => breakdown.push(bt(`– Not scored: ${en}`, `– 不计分：${zh}`));
 
   const e1 = Math.floor(b1.dayStemIdx / 2), e2 = Math.floor(b2.dayStemIdx / 2);
   const wx = (i) => TI_ELEM_EN[i], s1 = stemCN[b1.dayStemIdx], s2 = stemCN[b2.dayStemIdx];
@@ -3200,8 +3202,7 @@ function calculateTrueCompatibility(p1, p2, isBusiness = false) {
     const sunAdj = (x, y) => (x.astro.comp.includes(y.astro.en) ? 3 : x.astro.incomp.includes(y.astro.en) ? -3 : 0);
     if (b1.birthMomentUTC && b2.birthMomentUTC) {
       const chartA = computeFullNatalChart(b1.birthMomentUTC), chartB = computeFullNatalChart(b2.birthMomentUTC);
-      const forward = computeSynastryScore(chartA, chartB, sunAdj(p1, p2)), back = computeSynastryScore(chartB, chartA, sunAdj(p2, p1));
-      const score = (forward.score + back.score) / 2, n = forward.aspects.length;
+      const pair = computePairSynastry(p1, p2, chartA, chartB), score = pair.score, n = pair.aspects.length;
       factor(score > 55 ? 1 : score < 45 ? -1 : 0, `Western Astrology (full synastry): ${n} cross-chart aspects, ${score > 55 ? 'mostly harmonious' : score < 45 ? 'mostly tense' : 'mixed'}.`, `西方占星（完整合盘）：跨命盘相位${n}个，${score > 55 ? '以和谐为主' : score < 45 ? '以紧张为主' : '吉凶参半'}。`);
     } else {
       const s = sunAdj(p1, p2) + sunAdj(p2, p1);
@@ -3211,11 +3212,11 @@ function calculateTrueCompatibility(p1, p2, isBusiness = false) {
 
   if (p1.boneWeight && p2.boneWeight) {
     const gap = Math.abs(Math.round((p1.boneWeight.total - p2.boneWeight.total) * 10) / 10);
-    factor(gap <= 0.6 ? 1 : 0, `Bone Weight (称骨): ${p1.boneWeight.total} and ${p2.boneWeight.total} Liang, ${gap <= 0.6 ? 'closely matched' : 'a gap of ' + gap}.`, `称骨：${p1.boneWeight.total}两与${p2.boneWeight.total}两，${gap <= 0.6 ? '相近' : '相差' + gap + '两'}。`);
+    note(`Bone Weight (称骨): ${p1.boneWeight.total} and ${p2.boneWeight.total} Liang, ${gap <= 0.6 ? 'closely matched' : 'a gap of ' + gap}.`, `称骨：${p1.boneWeight.total}两与${p2.boneWeight.total}两，${gap <= 0.6 ? '相近' : '相差' + gap + '两'}。`);
   }
   if (p1.ziwei && p2.ziwei) {
     const d = mod(p1.ziwei.lifePalaceBranchIdx - p2.ziwei.lifePalaceBranchIdx, 12), linked = d === 0 || d === 6;
-    factor(linked ? 1 : 0, `Zi Wei (紫微): Life Palaces ${d === 0 ? 'in the same branch' : d === 6 ? 'opposite each other' : 'independent'}.`, `紫微命宫：${d === 0 ? '同宫' : d === 6 ? '对宫' : '各自独立'}。`);
+    note(`Zi Wei (紫微): Life Palaces ${d === 0 ? 'in the same branch' : d === 6 ? 'opposite each other' : 'independent'}.`, `紫微命宫：${d === 0 ? '同宫' : d === 6 ? '对宫' : '各自独立'}。`);
   }
   if (p1.qmdj && p2.qmdj) {
     const a = LUOSHU_PALACE_ELEM[p1.qmdj.natalPalace], b = LUOSHU_PALACE_ELEM[p2.qmdj.natalPalace], ok = elementsAgree(a, b);
@@ -3270,7 +3271,7 @@ function scoreDaYunMonth(favElems, dmBranchIdx, dyStemIdx, dyBranchIdx, lnStemId
 // What the strongest stage says, in words.
 function describeMonthFactor(d) {
   const rel = d.relation === 'clash' ? [', and its branch clashes your day branch', '，地支冲日支'] : d.relation === 'harmony' ? [', and its branch combines with your day branch', '，地支合日支'] : ['', ''];
-  return { en: `has a ${d.favourable ? 'favourable' : 'unfavourable'} stem element for you${rel[0]}`, zh: `天干五行属${d.favourable ? '有利' : '不利'}${rel[1]}` };
+  return { en: `has ${d.favourable ? 'a favourable' : 'an unfavourable'} stem element for you${rel[0]}`, zh: `天干五行属${d.favourable ? '有利' : '不利'}${rel[1]}` };
 }
 
 // Liu Yue (流月, flowing month) stem/branch for a given Liu Nian stem and calendar month, reusing the
@@ -3308,7 +3309,8 @@ function compute3YearDaYunMonthly(p) {
     const totalIdx = (startMonth - 1) + i;
     const year = startYear + Math.floor(totalIdx / 12);
     const month = (totalIdx % 12) + 1;
-    const liuNian = computeYearPillar(year);
+    // January is the last (丑) month of the previous BaZi year, so it takes that year's Liu Nian and month stem.
+    const liuNian = computeYearPillar(month === 1 ? year - 1 : year);
     const liuYue = computeLiuYuePillar(liuNian.stemIdx, month);
     let cycle = (p.daYunPillars || []).find(dy => year >= dy.calendarYearStart && year < dy.calendarYearStart + 10);
     if (!cycle) cycle = (p.daYunPillars && p.daYunPillars[p.daYunPillars.length - 1]) || { stemIdx: dmStemIdx, branchIdx: dmBranchIdx };
@@ -3375,8 +3377,9 @@ function computeDaYunAnnualDeepReading(p, yearsCount) {
     const cycleInteraction = relate(liuNian.branchIdx, cycle.branchIdx);
     const months = [];
     for (let m = 1; m <= 12; m++) {
-      const liuYue = computeLiuYuePillar(liuNian.stemIdx, m);
-      const scored = scoreDaYunMonth(favourableElems, bazi.dayBranchIdx, cycle.stemIdx, cycle.branchIdx, liuNian.stemIdx, liuNian.branchIdx, liuYue.stemIdx, liuYue.branchIdx);
+      const monthYear = m === 1 ? computeYearPillar(year - 1) : liuNian; // January belongs to the previous BaZi year
+      const liuYue = computeLiuYuePillar(monthYear.stemIdx, m);
+      const scored = scoreDaYunMonth(favourableElems, bazi.dayBranchIdx, cycle.stemIdx, cycle.branchIdx, monthYear.stemIdx, monthYear.branchIdx, liuYue.stemIdx, liuYue.branchIdx);
       months.push({
         year, month: m, liuYueStemIdx: liuYue.stemIdx, liuYueBranchIdx: liuYue.branchIdx,
         liuYueGod: getTenGod(dmStemIdx, liuYue.stemIdx),
@@ -3808,7 +3811,7 @@ function classifyAstroMonthlyTier(score) {
 // Full 36-month (current calendar month + next 35) matching astrology forecast for a profile.
 function compute3YearAstroMonthly(p) {
   const [, bm, bd] = (p.birthdate || '1990-01-01').split('-').map(Number);
-  const natalSign = getAstrologySign(bm, bd);
+  const natalSign = p.astro || getAstrologySign(bm, bd); // p.astro uses the Sun's exact position at birth
   const natalKey = natalSign.en;
   const now = new Date();
   const startYear = now.getFullYear(), startMonth = now.getMonth() + 1;
@@ -4299,7 +4302,7 @@ function describeMonthlyHighlightMeaning(m, h) {
   // relNote.en/relNote.zh below were always undefined, silently inserting the literal text "undefined"
   // into every monthly highlight description. Fixed by building a real {en,zh} pair instead, exactly
   // like houseNote just below, and resolving it with bt() only once, at the final return.
-  const relNote = h.sameSign ? { en: ' (your solar-return month for this point)', zh: '（此本命点的「回归月」）' }
+  const relNote = h.sameSign ? { en: ' (the Sun is in the same sign as this natal point)', zh: '（太阳行至此本命点所在星座）' }
     : { en: ` (a ${h.elemRel} elemental relationship this month)`, zh: `（本月呈${{same:'相同',complementary:'互补',challenging:'挑战性'}[h.elemRel]}元素关系）` };
   // ENHANCEMENT (house activation - see describeTransitAspectMeaning above for the same technique applied
   // to the Annual Deep Reading): names this natal point's house/life-area when the profile has house data.
@@ -4537,6 +4540,13 @@ function computeSynastryScore(chartA, chartB, sunSignAdj = 0) {
   const weight = scored.reduce((s, a) => s + Math.abs(a.weightedScore), 0) + Math.abs(sunSignAdj);
   const score = weight ? Math.round(50 + 50 * total / weight) : 50;
   return { score, aspects: scored };
+}
+
+// The pair score: the average of both directions, so it is the same from either person's report.
+function computePairSynastry(pA, pB, chartA, chartB) {
+  const adj = (x, y) => (x.astro.comp.includes(y.astro.en) ? 3 : x.astro.incomp.includes(y.astro.en) ? -3 : 0);
+  const forward = computeSynastryScore(chartA, chartB, adj(pA, pB)), back = computeSynastryScore(chartB, chartA, adj(pB, pA));
+  return { score: Math.round((forward.score + back.score) / 2), aspects: forward.aspects };
 }
 
 // ENHANCEMENT (requested directly, and previously scoped via AskUserQuestion as the recommended first
