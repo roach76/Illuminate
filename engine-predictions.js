@@ -88,15 +88,8 @@ function auditMobileScore(inputVal, p, partnerP) {
 }
 // Addresses: the same digit reading (letters fold to digits as on a plate); it says nothing about the property itself,
 // which facing direction and Flying Star cover separately.
-function addressDigits(address) {
-   const parts = String(address).split(',').map((s) => s.trim());
-   const block = (parts[0] || '').split(/\s+/).find((t) => /\d/.test(t)) || '';
-   const unit = (parts.slice(1).find((s) => s.startsWith('#')) || (String(address).match(/#[\w-]+/) || [''])[0]).split(/\s+/)[0];
-   const postal = parts.slice(1).filter((s) => !s.startsWith('#')).map((s) => (s.match(/(?<![\w#/-])\d{3,6}(?:-\d{3,4})?(?![\w/-])/) || [''])[0]).join('');
-   return [block, unit, postal].join('').replace(/\D/g, '');
-}
 function auditAddressScore(inputVal, p, partnerP) {
-   return auditNumber(addressDigits(inputVal) || inputVal, p, partnerP, (sum) => (lang === 'zh' ? `地址数字（门牌、单位号与邮区编号；街名与国名不计）总和: ${sum}。` : `Address digit sum (block, unit and postal code; street and country names are not counted): ${sum}.`));
+   return auditNumber(inputVal, p, partnerP, (sum) => (lang === 'zh' ? `地址数字总和（门牌、单位号、街名、城市、国家与邮区编号全部计入；英文字母换算为数字，A=1……）: ${sum}。` : `Address digit sum (block, unit, street, city, country and postal code, all counted; letters read as digits, A=1 ...): ${sum}.`));
 }
 
 // The three highest-rated suggestions. `prefix` is '8', '9' or 'auto' (both are searched) and applies to 8-digit
@@ -954,6 +947,20 @@ function rankForDraw(candidates, p, dayKey) {
   return candidates.map((n, frequencyRank) => ({ n, frequencyRank })) // candidates arrive most frequent first
     .sort((a, b) => tier(b.n) - tier(a.n) || a.frequencyRank - b.frequencyRank).map((x) => x.n);
 }
+// Every choice of one of the six best digits per position, grouped by the sum of their places.
+const RANK_PICKS = Array.from({ length: 21 }, () => []);
+for (let i = 0; i < 1296; i++) {
+  const pick = [216, 36, 6, 1].map((unit) => Math.floor(i / unit) % 6);
+  RANK_PICKS[pick[0] + pick[1] + pick[2] + pick[3]].push(pick);
+}
+const cleanOrders = new Map();
+function cleanOrder(number) {
+  if (!cleanOrders.has(number)) {
+    const pairs = digitPairStars(number);
+    cleanOrders.set(number, pairs.length > 0 && pairs.every((s) => STAR_POINTS[s.star] > 0) && !/(\d)\1\1/.test(number));
+  }
+  return cleanOrders.get(number);
+}
 // Five 4-digit sets: at each position the best six digits for this draw, combined in order of total rank. A set
 // with an unfavourable Eight Mansions pair in its order is not offered, the same rule the number suggestions use.
 function generate4DSetsFromModel(p, dayKey, model) {
@@ -962,14 +969,20 @@ function generate4DSetsFromModel(p, dayKey, model) {
     const all = rankForDraw(list, p, dayKey);
     return all.concat(rankForDraw([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].filter((n) => !all.map(Number).includes(n)), p, dayKey)).slice(0, 6);
   });
-  const combos = [];
-  for (let a = 0; a < top[0].length; a++) for (let b = 0; b < top[1].length; b++) for (let c = 0; c < top[2].length; c++) for (let d = 0; d < top[3].length; d++) {
-    combos.push({ rank: a + b + c + d, number: `${top[0][a]}${top[1][b]}${top[2][c]}${top[3][d]}` });
+  // Taken in order of total rank and stopped at five: the history back-test calls this many times within a time
+  // budget. Sets with three or more different digits come first, then two, then one.
+  const sets = [];
+  for (let variety = 3; variety >= 1 && sets.length < 5; variety--) {
+    for (let rank = 0; rank < RANK_PICKS.length && sets.length < 5; rank++) {
+      const found = [];
+      for (const [a, b, c, d] of RANK_PICKS[rank]) {
+        const number = `${top[0][a]}${top[1][b]}${top[2][c]}${top[3][d]}`;
+        if (Math.min(new Set(number).size, 3) === variety && cleanOrder(number)) found.push(number);
+      }
+      sets.push(...found.sort().slice(0, 5 - sets.length));
+    }
   }
-  // As for the number suggestions: a readable pair, no digit three times running, and varied sets listed first.
-  const clean = combos.filter((x) => { const pairs = digitPairStars(x.number); return pairs.length && pairs.every((s) => STAR_POINTS[s.star] > 0) && !/(\d)\1\1/.test(x.number); });
-  const variety = (x) => Math.min(new Set(x.number).size, 3);
-  return (clean.length >= 5 ? clean : combos).sort((x, y) => variety(y) - variety(x) || x.rank - y.rank || (x.number < y.number ? -1 : 1)).slice(0, 5).map((x) => x.number);
+  return sets;
 }
 // ENHANCEMENT: generates a System 7 entry (7 numbers) per set, rather than a plain 6-number
 // ("Ordinary") entry. Singapore Pools allows buying up to 12 numbers per line (System 7 through

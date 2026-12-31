@@ -2,11 +2,14 @@
    published files; the cache is only used when the network is unavailable. The lottery results URL
    (raw.githubusercontent.com) is deliberately not handled: it is always fetched live. */
 var CACHE = 'illuminate-v1';
+// The PDF export files (about 6 MB) are saved too, so the first export works offline. A failure here does not
+// stop the app itself from installing.
+var PDF_FILES = ['pdf/jspdf.umd.min.js', 'pdf/font-regular.js', 'pdf/font-bold.js', 'pdf/report.js'];
 var APP_FILES = ['./', 'index.html', 'styles.css', 'engine-core.js', 'engine-metaphysics.js',
   'engine-predictions.js', 'auth.js', 'app.js', 'classics-data.js', 'manifest.webmanifest', 'icons/icon-192.png'];
 
 self.addEventListener('install', function (event) {
-  event.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(APP_FILES); }).then(function () { return self.skipWaiting(); }));
+  event.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(APP_FILES).then(function () { return c.addAll(PDF_FILES)['catch'](function () {}); }); }).then(function () { return self.skipWaiting(); }));
 });
 
 self.addEventListener('activate', function (event) {

@@ -1263,7 +1263,7 @@ function buildProfilePdfHTML(prefix) {
     prefix === 'b' ? bt(' (Business Partner)', '（事业伙伴）') :
     (typeof prefix === 'string' && prefix.startsWith('b2_')) ? bt(` (Business Partner #${Number(prefix.slice(3)) + 2})`, `（事业伙伴 #${Number(prefix.slice(3)) + 2}）`) :
     (typeof prefix === 'string' && prefix.startsWith('c')) ? bt(' (Child)', '（子女）') : '';
-  return stripDetailsForPdf(`
+  const pageHTML = stripDetailsForPdf(`
     <div style="font-family:Georgia,serif;padding:20px;color:#182030">
       <div style="text-align:center;margin-bottom:20px;padding-bottom:15px;border-bottom:2px solid #b88635">
         <div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#5c345b;font-weight:800">Illuminate</div>
@@ -1274,6 +1274,7 @@ function buildProfilePdfHTML(prefix) {
       <div style="margin-top:30px;padding-top:15px;border-top:1px solid #ded8cd;font-size:11px;color:#697386;text-align:center">${bt('For reflection and entertainment; not scientific, financial, or medical advice.','仅供反思与娱乐参考，并非科学、财务或医疗建议。')}</div>
     </div>
   `);
+  return isUnder18(p) ? minorText(pageHTML) : pageHTML;
 }
 
 // DIAGNOSTIC (added after a fix attempt corrected the canvas SIZE - now 1438 x 110774, matching real
@@ -5784,6 +5785,46 @@ function deepAdvice(type, p, extraData) {
 function unknownTimeNote() {
   return bt('No birth time is on file, so noon is assumed. Readings that depend on the hour (BaZi Hour pillar, Bone Weight, Zi Wei, Qi Men, Da Liu Ren, I Ching and the Ascendant) may be wrong; add the birth time to the profile.', '资料未填出生时间，暂以正午计算。凡依时辰之推算（八字时柱、称骨、紫微斗数、奇门遁甲、大六壬、易经与上升星座）可能有误，请补填出生时间。');
 }
+// Readings drawn from general tables speak to adults. In an under-18 report these phrases are reworded.
+const MINOR_WORDING = [
+  ['wealth, business deals, investments, growth-oriented activity', 'growth and new activities'],
+  ['财运、商业交易、投资、拓展性事务', '成长与新的尝试'],
+  ['wealth, business deals, and growth-oriented investment', 'growth and new activities'],
+  ['财运、商业交易以及拓展性投资', '成长与新的尝试'],
+  ['rest, recuperation, romance/marriage matters, socialising', 'rest, recovery and time with others'],
+  ['休养、恋爱／婚姻事务、社交聚会', '休养与相处交流'],
+  ['rest, recuperation, and romance/marriage matters', 'rest and recovery'],
+  ['休养以及恋爱／婚姻事务', '休养'],
+  ['family harmony, marriage luck, and personal longevity', 'family harmony and personal longevity'],
+  ['家庭和睦、婚姻运势与个人长寿', '家庭和睦与个人长寿'],
+  ['career achievement, ancestral wealth, and societal status', 'achievement and standing'],
+  ['事业成就、祖荫财富与社会地位', '成就与声望'],
+  ['comfort, vehicles and support from a partner', 'comfort and ready support'],
+  ['安适、车驾与伴侣助力', '安适与助力'],
+  ['romance and the joy of partnership', 'joy and warm friendships'],
+  ['感情与姻缘喜事', '喜事与友情'],
+  ['social appeal and romance - charm that can also complicate', 'social appeal - charm and popularity'],
+  ['communication, contracts, negotiations, and day-to-day decisions', 'communication, learning and day-to-day decisions'],
+  ['沟通、合约、谈判及日常决策事务', '沟通、学习及日常决定'],
+  ['relationships, romance, finances, and personal values', 'friendships, family and personal values'],
+  ['人际关系、恋爱、财务及个人价值观', '人际关系、家庭及个人价值观'],
+  ['career structure, long-term responsibilities, and major commitments', 'study habits and growing responsibilities'],
+  ['事业架构、长期责任及重大承诺', '学习习惯与逐渐增加的责任'],
+  ['old, familiar patterns and past investments you may be asked to release or rebalance', 'old, familiar habits you may be asked to let go of'],
+  ['过往熟悉的模式与既有投入，可能需要您释放或重新调整平衡', '过往熟悉的习惯，可能需要放下'],
+  ['(contracts, launches, confrontations)', '(tests, performances, difficult talks)'],
+  ['（签约、启动、对峙）', '（测验、表演、难开口的谈话）'],
+  ['business/stage names', 'nicknames or stage names'],
+  ['商号／艺名', '昵称／艺名'],
+  ['supports career advancement and clear thinking', 'supports learning and clear thinking'],
+  ['助事业发展与思路清晰', '助学业与思路清晰'],
+  ['but can also indicate romantic complications', 'but can also bring distraction'],
+  ['a white star associated with property and wealth accumulation', 'a white star associated with steady gains'],
+  ['主置业与财富积累', '主稳步增益']
+];
+function minorText(s) {
+  return typeof s === 'string' ? MINOR_WORDING.reduce((out, [from, to]) => out.split(from).join(to), s) : s;
+}
 function trueSolarNote(p) {
   if (p && p.timeUnknown) return unknownTimeNote();
   const t = p && p.bazi && p.bazi.trueSolarMoment;
@@ -7376,7 +7417,8 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
   const hourBased = /^(qmdj|ziwei|boneweight|iching|da_liu_ren|da_yun|dayun|astro|cross_system|compat_|chart|bazi)/.test(type);
   if (hourBased && [p, extraData?.partnerP, extraData?.otherP].some((x) => x && x.timeUnknown)) cau = [unknownTimeNote(), ...[].concat(cau || [])];
   if (rawOnly) return { title: extraData?.title || type.toUpperCase(), chars, exp, traits, hl, pos, neg, cau, opts };
-  return renderStandardDeepAnalysis(extraData?.title || type.toUpperCase(), chars, exp, traits, hl, pos, neg, cau, opts);
+  const card = renderStandardDeepAnalysis(extraData?.title || type.toUpperCase(), chars, exp, traits, hl, pos, neg, cau, opts);
+  return isUnder18(p) ? minorText(card) : card;
 }
 
 // ENHANCEMENT (Phase 0, reported: "There should be short descriptions on every item on what it is,
@@ -10385,6 +10427,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
       const openThis = idx === 0; // Details Summary (always first) starts open in every tab
       return wrapSectionCollapsible(section, openThis);
     }).join('');
+    if (isUnder18(p)) tabContentHTML[tabName] = minorText(tabContentHTML[tabName]);
   }
   chartTabRegistry[prefix] = tabContentHTML;
   const tabLabels = { core: bt('Core','核心'), timing: bt('Timing','运势'), environment: bt('Environment','环境'), more: bt('More','更多') };
@@ -10405,9 +10448,11 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
       : prefix === 'i' ? bt('Compatibility Overview', '契合度总览')
       : bt('Business Partner Alignment', '事业伙伴契合分析');
     const compatHeader = `<h2 class="section-header" ${idAttr(headerId)}>${headerText}</h2>`;
-    return artProfileOverview + artAssetsSummary + wrapSectionCollapsible(compatHeader + compatHTML, true) + tabBarHTML;
+    const page = artProfileOverview + artAssetsSummary + wrapSectionCollapsible(compatHeader + compatHTML, true) + tabBarHTML;
+    return isUnder18(p) ? minorText(page) : page;
   }
-  return artProfileOverview + artAssetsSummary + tabBarHTML;
+  const page = artProfileOverview + artAssetsSummary + tabBarHTML;
+  return isUnder18(p) ? minorText(page) : page;
 }
 
 // BUG 12 & 15 FIX: Summary Cards with dynamic labels, richer structured visuals, and a Daily Highlight deep analysis

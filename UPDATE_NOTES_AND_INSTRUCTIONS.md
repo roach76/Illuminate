@@ -1,5 +1,21 @@
 # Illuminate — Update Notes & Instructions
 
+_Last updated: 2026-12-31._ Missing TOTO draws added; whole address scored; child wording; offline PDF.
+
+**Requested:** find and store the missing results; score street names and country too; fix and check the rest.
+
+**Done:**
+1. TOTO: 63 missing 2026 draws stored (60 between 5 Feb and 31 Aug, 3 others). totolab.sg and lottolyzer.com agree on
+   all 104 draws of 2026, and both match the 41 already stored. Draw numbers now run without a break from 2008.
+2. Address score: the whole address is scored again (street, city and country included; letters read as digits).
+   This reverses item 4 of the entry below. Every Singapore address therefore carries the same country letters.
+3. Under-18 reports: general-table phrases about investments, contracts, romance, marriage and career are reworded.
+4. The PDF export files are saved for offline use (about 6 MB, once).
+
+**Checked, not changed:** 4D draw numbers have breaks in 1986-1991 because draws with fewer than 23 numbers were
+removed on purpose earlier. 45 early draws hold 25 or 27 numbers, as the source file lists them; before April 1991 the
+digits came from horse race results. No second source for them was found, so they are unverified.
+
 _Last updated: 2026-12-31._ Second deep dive: eight fixes to Chinese text, advice, number scoring and unknown birth time.
 
 **Requested:** fix the eight findings of the second deep dive.
