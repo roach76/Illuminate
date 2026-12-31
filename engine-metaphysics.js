@@ -1526,7 +1526,7 @@ function computeDetailedReadingAnalysis(p) {
   const cycleGod = (cy) => cy ? getTenGod(bazi.dayStemIdx, cy.stemIdx) : null;
   const cycleBranchHiddenGods = (cy) => cy ? HIDDEN_STEMS_BY_BRANCH[cy.branchIdx].map(si => getTenGod(bazi.dayStemIdx, si)) : [];
   // Is this cycle the very first one covering "now" a transition (i.e. currentAge is within its first year)?
-  const isCycleTransitionNow = curCycle ? (nowYear === curCycle.calendarYearStart || nowYear === curCycle.calendarYearStart + 1) : false;
+  const isCycleTransitionNow = curCycle ? nowYear === curCycle.calendarYearStart : false;
 
   const usefulGod = computeUsefulGod(dmElemIdx, dmStrength, strengthScore);
   // Whether the CURRENT and NEXT year/cycle each fall on the favourable or unfavourable side, per the
@@ -4244,30 +4244,30 @@ const PLANET_IMPACT_AREAS = {
   southnode: EZ('old, familiar patterns and past investments you may be asked to release or rebalance', '过往熟悉的模式与既有投入，可能需要您释放或重新调整平衡')
 };
 const TRANSIT_VERB_PHRASES = {
-  sun: { harmonious: EZ('brings a welcome boost of confidence, visibility, and energy to', '为...带来一股受欢迎的信心、能见度与活力提升'),
-    challenging: EZ('creates friction around self-assertion and ego - a good moment to check whether you are being heard, or overreaching, in', '在自我表达与自尊层面产生摩擦——适合检视自己在此方面是被听见，还是用力过猛'),
-    conjunction: EZ('puts a spotlight directly on', '将聚光灯直接照向') },
-  jupiter: { harmonious: EZ('opens up a genuine window for growth, lucky breaks, and expansion in', '为...打开真正的成长、幸运机会与扩展窗口'),
-    challenging: EZ('tempts you toward overconfidence or overcommitting in', '在此方面容易诱使您过度自信或承担过多'),
+  sun: { harmonious: EZ('brings a welcome boost of confidence, visibility, and energy to', '带来一股受欢迎的信心、能见度与活力'),
+    challenging: EZ('creates friction around self-assertion and ego - a good moment to check whether you are being heard, or overreaching, in', '在自我表达与自尊层面产生摩擦，宜检视自己是被听见，还是用力过猛'),
+    conjunction: EZ('puts a spotlight directly on', '带来直接的聚焦') },
+  jupiter: { harmonious: EZ('opens up a genuine window for growth, lucky breaks, and expansion in', '打开成长、机遇与扩展的窗口'),
+    challenging: EZ('tempts you toward overconfidence or overcommitting in', '容易使您过度自信或承担过多'),
     conjunction: EZ('markedly expands and amplifies (for better AND for excess, if unchecked)', '显著扩大并放大（若不加节制，可能好事与过度并存）') },
-  saturn: { harmonious: EZ('rewards patient, disciplined effort with real, lasting structure in', '以真实且持久的架构，回报耐心与自律的付出'),
-    challenging: EZ('applies real pressure and tests your staying power in', '带来实质压力，考验您在此方面的持久力'),
-    conjunction: EZ('adds weight, responsibility, and a hard-but-fair reality check to', '为...增添分量、责任，以及严峻却公允的现实检验') },
-  uranus: { harmonious: EZ('brings a liberating, positive surprise or upgrade to', '为...带来解放性的正向惊喜或提升'),
-    challenging: EZ('can trigger sudden, destabilizing disruption in', '可能在此方面引发突发且具破坏性的变动'),
+  saturn: { harmonious: EZ('rewards patient, disciplined effort with real, lasting structure in', '以扎实而持久的成果回报耐心与自律'),
+    challenging: EZ('applies real pressure and tests your staying power in', '带来实质压力，考验您的持久力'),
+    conjunction: EZ('adds weight, responsibility, and a hard-but-fair reality check to', '增添分量与责任，带来严峻而公允的现实检验') },
+  uranus: { harmonious: EZ('brings a liberating, positive surprise or upgrade to', '带来突破性的惊喜或提升'),
+    challenging: EZ('can trigger sudden, destabilizing disruption in', '可能引发突然而动荡的变化'),
     conjunction: EZ('electrifies and destabilizes (in a way that ultimately modernizes)', '带来激荡与不稳（但最终有助于革新）') },
-  neptune: { harmonious: EZ('adds inspiration, compassion, and a sense of flow to', '为...增添灵感、同理心与顺流感'),
-    challenging: EZ('risks confusion, over-idealization, or blurred boundaries in', '在此方面存在困惑、过度理想化或界限模糊的风险'),
+  neptune: { harmonious: EZ('adds inspiration, compassion, and a sense of flow to', '增添灵感、同理心与顺势之感'),
+    challenging: EZ('risks confusion, over-idealization, or blurred boundaries in', '有困惑、过度理想化或界限模糊的风险'),
     conjunction: EZ('dissolves hard edges - inspiring, but easy to lose clarity around', '软化了原有的界线——富启发性，但容易因此失去清晰的判断') },
-  pluto: { harmonious: EZ('unlocks a deep, empowering transformation in', '在此方面开启一场深刻且赋能的转化'),
-    challenging: EZ('can force an intense, all-or-nothing confrontation in', '可能在此方面引发强烈且不容妥协的对峙'),
-    conjunction: EZ('intensifies and compels genuine, no-going-back change in', '强化并促使此方面发生真实、不可逆的改变') },
-  northnode: { harmonious: EZ('aligns smoothly with your growth path, making it easier to lean into', '与您的成长方向顺畅对齐，让您更容易把握'),
-    challenging: EZ('nudges you (not always comfortably) to grow past your habitual pattern in', '促使您（未必舒适地）跨越在此方面的惯性模式而成长'),
-    conjunction: EZ('spotlights as a genuine, karmically-significant growth opportunity in', '标示出一个真实且具业力意义的成长机会，落在') },
-  southnode: { harmonious: EZ('lets you comfortably draw on past strengths in', '让您能自在地运用过往在此方面累积的优势'),
-    challenging: EZ('tempts you to retreat into an over-familiar, less productive pattern in', '容易诱使您退回过度熟悉却成效较低的旧模式'),
-    conjunction: EZ('surfaces a familiar, past-oriented theme worth consciously releasing in', '浮现一个值得您有意识释怀的、偏向过去取向的熟悉主题，落在') }
+  pluto: { harmonious: EZ('unlocks a deep, empowering transformation in', '开启一场深刻且赋能的转化'),
+    challenging: EZ('can force an intense, all-or-nothing confrontation in', '可能引发强烈且不容妥协的对峙'),
+    conjunction: EZ('intensifies and compels genuine, no-going-back change in', '强化并促成真实、不可逆的改变') },
+  northnode: { harmonious: EZ('aligns smoothly with your growth path, making it easier to lean into', '与您的成长方向一致，让机会更容易把握'),
+    challenging: EZ('nudges you (not always comfortably) to grow past your habitual pattern in', '促使您（未必舒适地）跨越惯性而成长'),
+    conjunction: EZ('spotlights as a genuine, karmically-significant growth opportunity in', '标示出一个具业力意义的成长机会') },
+  southnode: { harmonious: EZ('lets you comfortably draw on past strengths in', '让您能自在地运用过往累积的优势'),
+    challenging: EZ('tempts you to retreat into an over-familiar, less productive pattern in', '容易使您退回熟悉却成效较低的旧模式'),
+    conjunction: EZ('surfaces a familiar, past-oriented theme worth consciously releasing in', '浮现一个熟悉的旧主题，值得有意识地放下') }
 };
 function transitAspectBucket(aspectName) {
   if (aspectName === 'Conjunction') return 'conjunction';
@@ -4286,7 +4286,7 @@ function describeTransitAspectMeaning(a) {
     ? { en: ` This also activates your House ${a.natalHouse} - ${HOUSE_LIFE_AREAS[a.natalHouse].en}.`, zh: `此相位同时触动您的第${a.natalHouse}宫——${HOUSE_LIFE_AREAS[a.natalHouse].zh}。` }
     : { en: '', zh: '' };
   return bt(`Transiting ${transitInfo.en} ${a.name} your natal ${natalInfo.en}: this ${verb.en} ${areas.en}.${houseNote.en}`,
-    `行运${transitInfo.zh}${a.nameZh}本命${natalInfo.zh}：此相位${verb.zh}${areas.zh}。${houseNote.zh}`);
+    `行运${transitInfo.zh}${a.nameZh}本命${natalInfo.zh}：此相位${verb.zh}。涉及范畴：${areas.zh}。${houseNote.zh}`);
 }
 // Same idea as describeTransitAspectMeaning above, but for the Monthly Deep Reading's own transiting-Sun-
 // sign-vs-natal-point layer (see computeMonthlyDeepReading/scoreAstroMonth) rather than a full aspect -
@@ -4310,7 +4310,7 @@ function describeMonthlyHighlightMeaning(m, h) {
     ? { en: ` This also activates your House ${h.natalHouse} - ${HOUSE_LIFE_AREAS[h.natalHouse].en}.`, zh: `此相位同时触动您的第${h.natalHouse}宫——${HOUSE_LIFE_AREAS[h.natalHouse].zh}。` }
     : { en: '', zh: '' };
   return bt(`The transiting Sun in ${m.transitSign.en} against your natal ${natalInfo.en}${relNote.en}: this ${verb.en} ${areas.en}.${houseNote.en}`,
-    `行运太阳位于${m.transitSign.zh}，对照本命${natalInfo.zh}${relNote.zh}：此${verb.zh}${areas.zh}。${houseNote.zh}`);
+    `行运太阳位于${m.transitSign.zh}，对照本命${natalInfo.zh}${relNote.zh}：此相位${verb.zh}。涉及范畴：${areas.zh}。${houseNote.zh}`);
 }
 
 // Per-sign reference table for the natal deep reading's career/industry/health/relationship/parenting
@@ -4445,11 +4445,11 @@ function describeIndirectLuck(saturnSign) {
 // the only one in use among astrologers).
 // ============================================================
 const WESTERN_5TIER_LABELS = [
-  { min: 4,          en: 'Very Auspicious',   zh: '非常吉利', abbr: 'VA', abbrZh: '非吉', color: '#1b5e20' },
+  { min: 4,          en: 'Very Auspicious',   zh: '非常吉利', abbr: 'VA', abbrZh: '大吉', color: '#1b5e20' },
   { min: 1.25,       en: 'Auspicious',        zh: '吉利',     abbr: 'A',  abbrZh: '吉',   color: '#66bb6a' },
   { min: -1.25,      en: 'Neutral',           zh: '中性',     abbr: 'N',  abbrZh: '中',   color: '#9e9e9e' },
   { min: -4,         en: 'Inauspicious',      zh: '不吉',     abbr: 'I',  abbrZh: '不吉', color: '#ef6c00' },
-  { min: -Infinity,  en: 'Very Inauspicious', zh: '非常不吉', abbr: 'VI', abbrZh: '非不', color: '#b71c1c' }
+  { min: -Infinity,  en: 'Very Inauspicious', zh: '非常不吉', abbr: 'VI', abbrZh: '大凶', color: '#b71c1c' }
 ];
 function classifyWestern5Tier(score) { return WESTERN_5TIER_LABELS.find(t => score >= t.min); }
 

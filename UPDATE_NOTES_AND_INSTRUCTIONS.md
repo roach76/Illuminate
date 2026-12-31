@@ -1,6 +1,38 @@
 # Illuminate — Update Notes & Instructions
 
-_Last updated: 2026-12-31._ January month stems, 18 deep-dive findings, and the failed lottery job.
+_Last updated: 2026-12-31._ Suggested remedies and enhancements on every deep analysis, a true solar time note, and nine fixes.
+
+**Requested:** fix all nine findings of the last deep dive; no clock-time option, but state that birth details are
+converted to true solar time; give every deep analysis a suggested remedies and a suggested enhancements section.
+
+**Built:**
+- Every deep analysis now has "Suggested Remedies" and "Suggested Enhancements" (`deepAdvice` in app.js), by topic,
+  from the person's Useful God elements, Ba Zhai directions, He Tu digits and Five Grid digit elements. The practical
+  steps are ordinary good practice, not presented as ancient rules. A face or palm card with nothing entered has none.
+- True solar time note with the converted date and time on the chart overview and Detailed Reading. It says which
+  calculations use it (hour-based) and which do not (year and month pillars, solar terms and planets use the birth
+  instant; numerology and names do not depend on time), so it does not claim "all".
+
+- Summary cards (the home card for the profile and partner, and the chart overview that opens the summary report) now
+  show the life favourable and unfavourable colours, not only the daily ones. So do all other profiles: business partners
+  (chart overview) and each child (their card on the Children tab).
+
+**Fixed:** Da Liu Ren general names cut to one word ("Tai" for Tai Chang); Chinese short tiers 非吉/非不; Chinese transit
+sentences with a literal "..."; name suggestion claiming to support the Day Master; one Chinese name sentence still
+saying Day Master; synastry and household cut-offs not matching the 0-100 scale; second year of a luck pillar called
+its threshold; "10 classical planets".
+
+**Correction to the last report:** it said the Chinese report still had a lot of English. Most of that was translated
+by the page pass the app and PDF already run, which my text dump skipped. What really remained (English dates, solar
+term names, "Neutral", "Kua", one card title) is fixed, as is a bug found while checking: the star Tian Ying showed
+as 天医ng.
+
+**Verified:** both reports generated in English and Chinese (58 deep analyses, each with both sections, no
+undefined/NaN); new tests/test_deep_advice_and_solar_note.js; full regression suite.
+
+---
+
+_Earlier update, 2026-12-31._ January month stems, 18 deep-dive findings, and the failed lottery job.
 
 **Requested:** the GitHub lottery job failed; re-check the BaZi stems; fix all deep-dive findings.
 
