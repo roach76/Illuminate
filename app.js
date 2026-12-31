@@ -1967,7 +1967,10 @@ function zhOnly(s) {
   let out = s;
   if (new RegExp(`[${C}]`).test(out)) {
     // 太乙局 / Bureau (太乙局):  ·  健康分析 (Health Diagnosis)  ·  大运 - Major Luck Cycles (Da Yun)
-    out = out.replace(new RegExp(`([${C}）)])\\s+(?:/|-)\\s+[A-Z0-9]${tail}${end}`), '$1');
+    // The English half goes only when any Chinese in it repeats the heading: "午 (马) - Bai Hu (白虎)" names a general.
+    const plain = (x) => x.replace(/[宮將計擊參離]/g, (ch) => ({ 宮: '宫', 將: '将', 計: '计', 擊: '击', 參: '参', 離: '离' })[ch]);
+    out = out.replace(new RegExp(`^([\\s\\S]*?[${C}）)])(\\s+(?:/|-)\\s+[A-Z0-9]${tail})${end}`), (m, head, rest) =>
+      (rest.match(new RegExp(`[（(][^（()）]*[${C}][^（()）]*[）)]`, 'g')) || []).every((g) => plain(head).includes(plain(g.slice(1, -1)))) ? head : m);
     out = out.replace(new RegExp(`([${C}])\\s*[（(][A-Z][A-Za-z0-9’' &,+./-]*(?:\\s-\\s[^（()）]*)?[）)]${end}`), '$1');
     // Tian Chong (天冲) -> 天冲; Yang Dun (阳遁) -> 阳遁
     out = out.replace(new RegExp(`(?<![A-Za-z])[A-Z][a-z]{0,6}(?: [A-Z][a-z]{0,5}){0,2}\\s*[（(]([${C}]+)[）)]`, 'g'), '$1');
@@ -5314,7 +5317,7 @@ const ROW_LABEL_ZH = {
   'Life Palace (命宫)':'命宫','Body Palace (身宫)':'身宫',
   'Lunar Year Weight':'农历年重量','Lunar Month Weight':'农历月重量','Lunar Day Weight':'农历日重量','Birth Hour Weight':'出生时辰重量','Total Bone Weight':'总骨重','Fate Tier':'命格等级',
   'Ba Zhai Kua':'八宅命卦',
-  'Life Path Number':'生命数字','Lucky Numbers (4-digit)':'幸运号码（四位）','Favorable Numbers':'有利数字','Avoid Numbers':'避免数字',
+  'Life Path Number':'生命数字','Lucky Numbers (4-digit)':'幸运号码（四位）','Favorable Numbers (Life Path)':'有利数字（生命数字相合）','Avoid Numbers':'避免数字',
   'Sun Sign':'太阳星座','Compatible Signs':'相合星座','Incompatible Signs':'不合星座',
   'Da Yun Start Year':'大运起运年','Exact Start Calculation':'精确起运计算','Current Age':'现龄',
   'Overall Compatibility Score':'总体契合度评分','Total Bone Weight Gap':'骨重差距',
@@ -5700,7 +5703,10 @@ function deepAdvice(type, p, extraData) {
     case 'partner':
       R('Name the points marked against the pairing early, and agree how each one will be handled before it comes up again.', '及早点明配对中的不利项目，并在问题重现前约定各自的处理方式。');
       if (kid) R('Parents: set a regular, unhurried time with the child, and keep rules clear and consistent.', '家长：固定安排从容的亲子时间，规矩清楚一致。');
-      else R('Set a regular time to review plans and money together; for a business pairing, put roles, money and exit terms in writing.', '定期一起检视计划与财务；事业合伙则把分工、款项与退出条件写明。');
+      else if (/biz/.test(type) || extraData?.isBusiness || /Business/.test(extraData?.title || '')) R('Set a regular time to review plans and results together, and put roles, money and exit terms in writing.', '定期一起检视计划与成果，并把分工、款项与退出条件写明。');
+      else if (isUnder18(extraData?.otherP || extraData?.partnerP)) R('Parents: set a regular, unhurried time with the child, and keep rules clear and consistent.', '家长：固定安排从容的亲子时间，规矩清楚一致。');
+      else if (/^(family_|household)/.test(type)) R('Set a regular, unhurried time together, and agree how household tasks and spending are shared.', '固定安排从容的相处时间，并约定家务与开支如何分担。');
+      else R('Set a regular time to review plans and money together.', '定期一起检视计划与财务。');
       E('Build on the factors marked in favour: give each person the part their strength suits.', '善用有利项目：让各人负责自己擅长的部分。');
       E('For shared milestones, choose a date the Ze Ri tab rates well for both of you.', '共同的重要日子，宜取择日分页对双方皆有利者。');
       break;
@@ -5775,7 +5781,11 @@ function deepAdvice(type, p, extraData) {
 }
 
 // What "true solar time" covers, stated on every report (requested).
+function unknownTimeNote() {
+  return bt('No birth time is on file, so noon is assumed. Readings that depend on the hour (BaZi Hour pillar, Bone Weight, Zi Wei, Qi Men, Da Liu Ren, I Ching and the Ascendant) may be wrong; add the birth time to the profile.', '资料未填出生时间，暂以正午计算。凡依时辰之推算（八字时柱、称骨、紫微斗数、奇门遁甲、大六壬、易经与上升星座）可能有误，请补填出生时间。');
+}
 function trueSolarNote(p) {
+  if (p && p.timeUnknown) return unknownTimeNote();
   const t = p && p.bazi && p.bazi.trueSolarMoment;
   if (!t) return '';
   const two = (n) => String(n).padStart(2, '0');
@@ -5855,8 +5865,8 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
              `您的生命数字由出生日期简化推算而来，代表核心数字命理身份；有利数字则为同一组毕达哥拉斯数（1-5-7、2-4-8、3-6-9）的数字。`);
       traits = bt(`Number ${p.life} natives tend to express its qualities most clearly when favourable numbers (${p.numCompat.join(', ')}) are present in significant dates, addresses, or identifiers.${p.isMasterNumber ? ' Many people with a Master Number Life Path spend years primarily expressing its base-digit form before growing into the fuller Master Number expression.' : ''}`,
         `生命数字为${p.life}者，当有利数字（${p.numCompat.join('、')}）出现在重要日期、地址或标识中时，其特质表现得最为明显。${p.isMasterNumber ? '许多大师数命主会先经历多年基础数字的表现，之后才逐渐成长至完整的大师数境界。' : ''}`);
-      hl = bt([`Life Path ${p.life}${p.isMasterNumber ? ' (Master Number)' : ''} is your core numerological signature.`, `Favorable numbers: ${p.numCompat.join(', ')}.`, `Three 4-digit lucky numbers: ${p.lifeLuckyNumber}.`],
-        [`生命数字${p.life}${p.isMasterNumber ? '（大师数）' : ''}是您核心的数字命理印记。`, `有利数字：${p.numCompat.join('、')}。`, `三个四位数幸运号码：${p.lifeLuckyNumber}。`]);
+      hl = bt([`Life Path ${p.life}${p.isMasterNumber ? ' (Master Number)' : ''} is your core numerological signature.`, `Favorable numbers by Life Path concord: ${p.numCompat.join(', ')}. Number checks instead read each digit's element against your Useful God, so the two lists can differ.`, `Three 4-digit lucky numbers: ${p.lifeLuckyNumber}.`],
+        [`生命数字${p.life}${p.isMasterNumber ? '（大师数）' : ''}是您核心的数字命理印记。`, `生命数字相合的有利数字（号码检测则按数字五行对喜用神，两者可能不同）：${p.numCompat.join('、')}。`, `三个四位数幸运号码：${p.lifeLuckyNumber}。`]);
       pos = bt(['Favorable numbers can be woven into passwords, dates, or minor identifiers for subtle reinforcement.', 'Provides an easy, memorable personal reference point.', 'Complements the Bone Weight and BaZi readings with a third, independent framework.'],
         ['有利数字可融入密码、日期或次要标识中，起到潜移默化的强化作用。', '提供一个简单易记的个人参考点。', '作为独立的第三套体系，补充称骨与八字分析。']);
       neg = bt(['The concord system names compatible numbers only; a number outside your group is neutral, not harmful.', 'Numerology is a broad-strokes system - do not over-index on it for major decisions.', p.isMasterNumber ? 'A Master Number is not a claim of greater spiritual advancement or luck - it represents higher potential paired with correspondingly higher pressure and challenge.' : 'Effects are subtle and cumulative rather than dramatic.'],
@@ -7363,6 +7373,8 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
   // (rawOnly left false/undefined) is completely unaffected.
   const noFeatures = (type === 'face' && !computeXiangShuReading((extraData && extraData.face) || {})) || (/^palm_/.test(type) && !computePalmReading(extraData && extraData.palm));
   if (!noFeatures) opts = { ...(opts || {}), advice: deepAdvice(type, p, extraData) };
+  const hourBased = /^(qmdj|ziwei|boneweight|iching|da_liu_ren|da_yun|dayun|astro|cross_system|compat_|chart|bazi)/.test(type);
+  if (hourBased && [p, extraData?.partnerP, extraData?.otherP].some((x) => x && x.timeUnknown)) cau = [unknownTimeNote(), ...[].concat(cau || [])];
   if (rawOnly) return { title: extraData?.title || type.toUpperCase(), chars, exp, traits, hl, pos, neg, cau, opts };
   return renderStandardDeepAnalysis(extraData?.title || type.toUpperCase(), chars, exp, traits, hl, pos, neg, cau, opts);
 }
@@ -8627,7 +8639,7 @@ function getOccupantProfileData(occupant, indexForFallbackName) {
   const fallbackName = bt(`Occupant ${indexForFallbackName + 1}`, `住户${indexForFallbackName + 1}`);
   const synthetic = {
     englishFirstName: occupant.name ? occupant.name : fallbackName, englishLastName: '',
-    birthdate: occupant.birthdate, birthtime: occupant.birthtime || '12:00', gender: occupant.gender || 'male',
+    birthdate: occupant.birthdate, birthtime: occupant.birthtime || '', gender: occupant.gender || 'male',
     // No address/longitude/timezone is ever collected for an occupant - getProfileData() already
     // falls back to Singapore's own default longitude/timezone (103.8E / GMT+8) when these are
     // missing, which is the correct default for this app's primary user base.
@@ -8654,7 +8666,7 @@ function buildHouseholdCompatibilityRoster(p, u, occupants) {
     const op = getOccupantProfileData(o, i);
     if (op) {
       const who = o.name ? escapeHtml(o.name) : bt(`Occupant ${i + 1}`, `住户${i + 1}`);
-      roster.push({ label: `${who} (${bt('Occupant', '住户')}${op.isOccupantApproximate ? bt(', approx. birth', '，出生日期为约数') : ''})`, profile: op });
+      roster.push({ label: `${who} (${bt('Occupant', '住户')}${op.isOccupantApproximate ? bt(', approx. birth', '，出生日期为约数') : ''}${op.timeUnknown ? bt(', birth time unknown', '，出生时间不详') : ''})`, profile: op });
     }
   });
   return roster;
@@ -10205,7 +10217,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
       ${renderInfoRows([
         { label: 'Life Path Number', value: p.life, color: 'var(--plum)', bg: 'var(--goldsoft)' },
         { label: 'Lucky Numbers (4-digit)', value: p.lifeLuckyNumber, color: '#1565c0', bg: '#e3f2fd' },
-        { label: 'Favorable Numbers', value: p.numCompat.join(', '), color: 'var(--success)', bg: '#e8f5e9' },
+        { label: 'Favorable Numbers (Life Path)', value: p.numCompat.join(', '), color: 'var(--success)', bg: '#e8f5e9' },
       ])}
       ${generateDeepAnalysisData('numerology', p, {title: 'Numerology Life Path Profile'})}
     </article>
@@ -10893,12 +10905,12 @@ function renderAdditionalBizPartners() {
         for (let j = i + 1; j < allBizProfiles.length; j++) {
           const cr = calculateTrueCompatibility(allBizProfiles[i], allBizProfiles[j], true);
           pairScores.push(cr.score);
-          html += `<article class="reading"><span class="pill">${trPill(bt(`${allBizProfiles[i].displayName} & ${allBizProfiles[j].displayName}`, `${allBizProfiles[i].displayName} 与 ${allBizProfiles[j].displayName}`))}</span>${renderInfoRows([{ label: bt('Compatibility Score','契合度评分'), value: `${cr.score}%`, color: scoreColor(cr.score), bg:'#fff' }])}${generateDeepAnalysisData('family_compat', allBizProfiles[i], { title: bt(`${allBizProfiles[i].displayName} & ${allBizProfiles[j].displayName} - Deep Analysis`, `${allBizProfiles[i].displayName} 与 ${allBizProfiles[j].displayName} - 深度分析`), otherP: allBizProfiles[j], otherLabel: allBizProfiles[j].displayName, compatResult: cr })}</article>`;
+          html += `<article class="reading"><span class="pill">${trPill(bt(`${allBizProfiles[i].displayName} & ${allBizProfiles[j].displayName}`, `${allBizProfiles[i].displayName} 与 ${allBizProfiles[j].displayName}`))}</span>${renderInfoRows([{ label: bt('Compatibility Score','契合度评分'), value: `${cr.score}%`, color: scoreColor(cr.score), bg:'#fff' }])}${generateDeepAnalysisData('family_compat', allBizProfiles[i], { isBusiness: true, title: bt(`${allBizProfiles[i].displayName} & ${allBizProfiles[j].displayName} - Deep Analysis`, `${allBizProfiles[i].displayName} 与 ${allBizProfiles[j].displayName} - 深度分析`), otherP: allBizProfiles[j], otherLabel: allBizProfiles[j].displayName, compatResult: cr })}</article>`;
         }
       }
       const indivScores = allBizProfiles.map(bpP => calculateTrueCompatibility(p, bpP, true).score);
       const overallScore = Math.round([...pairScores, ...indivScores].reduce((a,b)=>a+b,0) / (pairScores.length + indivScores.length));
-      html += `<article class="reading"><span class="pill">${trPill(bt('Overall Business Partners Compatibility','事业伙伴整体契合度'))}</span>${renderInfoRows([{ label: bt('Overall Score (All Partners & You)','整体契合度评分（您与所有伙伴）'), value: `${overallScore}%`, color: scoreColor(overallScore), bg:'#fff' }])}${generateDeepAnalysisData('family_overall', p, { title: bt('Overall Business Partnership Deep Analysis','事业伙伴整体契合度深度分析'), overallFamilyScore: overallScore, overallSiblingScore: Math.round(pairScores.reduce((a,b)=>a+b,0)/(pairScores.length||1)), childCount: allBizProfiles.length })}</article>`;
+      html += `<article class="reading"><span class="pill">${trPill(bt('Overall Business Partners Compatibility','事业伙伴整体契合度'))}</span>${renderInfoRows([{ label: bt('Overall Score (All Partners & You)','整体契合度评分（您与所有伙伴）'), value: `${overallScore}%`, color: scoreColor(overallScore), bg:'#fff' }])}${generateDeepAnalysisData('family_overall', p, { isBusiness: true, title: bt('Overall Business Partnership Deep Analysis','事业伙伴整体契合度深度分析'), overallFamilyScore: overallScore, overallSiblingScore: Math.round(pairScores.reduce((a,b)=>a+b,0)/(pairScores.length||1)), childCount: allBizProfiles.length })}</article>`;
       html += `</div>`;
       overallContainer.innerHTML = html;
     } else { overallContainer.innerHTML = ''; }

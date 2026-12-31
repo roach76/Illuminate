@@ -1,5 +1,29 @@
 # Illuminate — Update Notes & Instructions
 
+_Last updated: 2026-12-31._ Second deep dive: eight fixes to Chinese text, advice, number scoring and unknown birth time.
+
+**Requested:** fix the eight findings of the second deep dive.
+
+**Fixed:**
+1. The Chinese clean-up removed the second name after a dash or slash (e.g. 白虎, 九天). It is now removed only when it
+   repeats the heading.
+2. Family and life-partner advice mentioned business matters. The wording now follows the relationship.
+3. The 4D generator could offer an order with an unfavourable Eight Mansions pair. It now takes the best six digits per
+   position and offers only clean orders, with a readable pair, no digit three times running, varied sets first. Sets already saved are unchanged. This is the app's own rule, not a forecast.
+4. Address checks scored street and country letters. Only block, unit and postal code digits are scored.
+5. Plate letters changed the score. Only the plate's digits are scored; the reading with letters is shown apart.
+6. Numbers with no readable pair (5555, 8, 0000) scored up to 86. They now earn nothing for sequence and stop at 60
+   (the app's rule). This also affects single-digit favourite numbers.
+7. Two "favourable numbers" lists disagreed. The numerology one is now labelled as Life Path concord.
+8. A missing birth time was silently read as noon. The chart, the hour-based readings and household occupants now say so.
+
+**Verified:** new tests/test_advice_number_time_fixes.js (21 checks); Chinese before/after comparison loses no
+characters; 280 generated 4D sets hold no unfavourable pair; browser PDF export in English and Chinese with no page
+errors. Full regression suite: 3100 passed, 0 failed.
+
+**Not changed (workbook differences):** luck-cycle start, bone weight (case 7) and Qi Men palaces stay as the app has
+them. Daily flying star keeps the 甲子-nearest-solstice rule already stated on screen.
+
 _Last updated: 2026-12-31._ Eight deep-dive fixes and a second source for Tai Yi.
 
 **Requested:** fix all eight findings of the deep dive; look for a second source (the request was cut off; taken to mean Tai Yi).
@@ -869,7 +893,7 @@ Given the size of this (it touches compatibility scoring, asset scoring, every p
 2. **The Vehicle Plate/Mobile Number "Check and Generator" tool moved off the landing page into each profile's own Personal Assets section (reported: "Move the mobile number and vehicle plate checker into the personal assets section. They should not reside in the landing page").** This was previously a single, profile-agnostic tool on the Home dashboard - always scored against the main individual profile's Day Master, no matter which profile's chart you actually had open. It's now rendered per-profile, directly inside that profile's own Personal Assets section (right after the persistent saved Mobile Number/Vehicle Plate fields), so exploring a number is always scored against whichever profile you're actually looking at - e.g. checking a plate on your Life Partner's own chart now correctly scores it against the Life Partner's own Day Master, not silently the main profile's. Vehicle Plate Check & Generator stays scoped to the individual and Life Partner only (matching the app's existing vehicle-ownership scope); Mobile Number Check & Generator is available on every profile type. Nothing about the underlying scoring or number-generation logic changed - only where the tool lives, and which profile it's scored against.
 3. **Hourly tab lag - reported a third time as unresolved (reported again: "no change to hourly tab lagging issue"), after two genuine, tested fixes in the previous round.** This app's own testing has been unable to reproduce a multi-second delay at any point across three rounds of investigation - real compute time for a day-switch measures well under a second in every test run, including a full simulation of real click events against real DOM content. Rather than guess at a fourth unverifiable theory, this round adds a visible, on-screen timing readout: a small line directly under the day-toggle buttons now shows the exact real elapsed time for your last click on your own actual device (e.g. "Last day switch: 340ms (computed fresh)"), no DevTools needed, plus the same number logged to the browser console for anyone who does have DevTools open. **This is what I need from you to actually pin this down:** please replace the files (ideally test from a brand-new Incognito/Private window, to rule out any stale cached copy of `app.js` still running), open the Hourly tab, click between the 4 day buttons, and tell me exactly what number that line shows you - along with which browser and device you're using. If it shows a small number (under ~1 second) but the page still visibly feels frozen for much longer than that, the real bottleneck is somewhere this app's own instrumentation isn't looking, and that mismatch itself would be the key clue.
 
-**Verified by:** A new test file was added, `test_personal_assets_checker_relocation.js` (20 checks), covering: the old fixed-id checker/generator markup is fully gone from `index.html`; the Metaphysical Suggestions header and 4D/TOTO sections remain untouched; the Checker & Generator tool now renders with prefix-scoped element ids inside a profile's own Personal Assets section (verified for both the main profile and the Life Partner, confirmed independent of each other); checking a plate/number and clicking Regenerate both work correctly per-profile; and `buildPersonalAssetsSummaryRows` now includes the actual saved mobile number, vehicle plate, and address text alongside each score. `test_hourly_click_feedback.js` was extended with one more check confirming the new on-screen timing diagnostic appears and reports a real elapsed time after an uncached day-switch completes. The full accumulated regression suite (**73 test files, 1355 checks**) passes clean.
+**Verified by:** A new test file was added, `test_personal_assets_checker_relocation.js` (21 checks), covering: the old fixed-id checker/generator markup is fully gone from `index.html`; the Metaphysical Suggestions header and 4D/TOTO sections remain untouched; the Checker & Generator tool now renders with prefix-scoped element ids inside a profile's own Personal Assets section (verified for both the main profile and the Life Partner, confirmed independent of each other); checking a plate/number and clicking Regenerate both work correctly per-profile; and `buildPersonalAssetsSummaryRows` now includes the actual saved mobile number, vehicle plate, and address text alongside each score. `test_hourly_click_feedback.js` was extended with one more check confirming the new on-screen timing diagnostic appears and reports a real elapsed time after an uncached day-switch completes. The full accumulated regression suite (**73 test files, 1355 checks**) passes clean.
 
 ---
 

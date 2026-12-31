@@ -51,8 +51,8 @@ function readNumberMetaphysics(digits, p, partnerP, isZh) {
    const pct = (x) => Math.round(x * 100) + '%';
    const pairText = r.pairs.map(s => `${s.pair} ${isZh ? BAZHAI_STAR_INFO[s.star].zh : s.star}`).join(' · ') || (isZh ? '无可读数字对' : 'no readable pair');
    const lines = isZh
-     ? [`数字顺序（八星，占35）：${pairText}，得${pct(r.sequence)}。`, `数字五行对喜用神（占35）：得${pct(r.elements)}。`, `81数理（占15）：尾四位得 ${r.fortune.number}「${r.fortune.theme}」${r.fortune.verdict}。`, `个人（占15）：总和化为生命数字${r.root}，八宅命组数字占${pct(r.kua)}，得${pct(r.person)}。`, '总分＝40＋59×加权得分；比重为本应用自定。']
-     : [`Sequence (Eight Mansions pairs, weight 35): ${pairText} - ${pct(r.sequence)}.`, `Number elements against your useful elements (weight 35): ${pct(r.elements)}.`, `81-number table (weight 15): the last four digits give ${r.fortune.number}, ${r.fortune.theme} ${r.fortune.verdict}.`, `You (weight 15): the digits total ${r.root} (Life Path fit) and ${pct(r.kua)} are in your Ba Zhai group - ${pct(r.person)}.`, 'Score = 40 + 59 x the weighted result; the weights are this app\'s own.'];
+     ? [`数字顺序（八星，占35）：${pairText}，得${pct(r.sequence)}。`, `数字五行对喜用神（占35）：得${pct(r.elements)}。`, `81数理（占15）：尾四位得 ${r.fortune.number}「${r.fortune.theme}」${r.fortune.verdict}。`, `个人（占15）：总和化为生命数字${r.root}，八宅命组数字占${pct(r.kua)}，得${pct(r.person)}。`, r.pairs.length ? '总分＝40＋59×加权得分；比重为本应用自定。' : '总分＝40＋59×加权得分；无可读数字对者顺序项记零，总分不超过60（本应用规则）。']
+     : [`Sequence (Eight Mansions pairs, weight 35): ${pairText} - ${pct(r.sequence)}.`, `Number elements against your useful elements (weight 35): ${pct(r.elements)}.`, `81-number table (weight 15): the last four digits give ${r.fortune.number}, ${r.fortune.theme} ${r.fortune.verdict}.`, `You (weight 15): the digits total ${r.root} (Life Path fit) and ${pct(r.kua)} are in your Ba Zhai group - ${pct(r.person)}.`, r.pairs.length ? 'Score = 40 + 59 x the weighted result; the weights are this app\'s own.' : 'Score = 40 + 59 x the weighted result. With no readable pair the sequence earns nothing and the score stops at 60 (this app\'s rule).'];
    return { score: r.score, pairs: r.pairs, lines };
 }
 
@@ -71,16 +71,32 @@ function auditNumber(inputVal, p, partnerP, label) {
    const sum = [...digits].map(Number).reduce((a, b) => a + b, 0); const elemCheck = analyzeNumbersDynamic(digits, p, partnerP, lang === 'zh');
    return finishNumberAudit(digits, p, partnerP, `${label(sum)}<br>${elemCheck.text}`, elemCheck);
 }
+// A plate is scored on its digits: the letters are the series, not a chosen number. Their effect is shown apart.
 function auditVehicleScore(inputVal, p, partnerP) {
-   return auditNumber(inputVal, p, partnerP, (sum) => (lang === 'zh' ? `字符转化总和: ${sum}。` : `Parsed Sum: ${sum}.`));
+   const plate = String(inputVal).toUpperCase(), digits = (plate.match(/\d+/g) || []).join('');
+   const res = auditNumber(digits || plate, p, partnerP, (sum) => (lang === 'zh' ? `车牌数字总和: ${sum}。` : `Plate digit sum: ${sum}.`));
+   if (digits && /[A-Z]/.test(plate)) {
+     const all = readNumberMetaphysics(parseToDigits(plate), p, partnerP, lang === 'zh').score;
+     const line = lang === 'zh' ? `评分只计车牌数字；若把字母也换算为数字（A=1……），此车牌为${all}%。` : `Only the plate's digits are scored; with the letters converted too (A=1 ...) this plate would read ${all}%.`;
+     res.explanation += `<br>${line}`;
+     res.hl.push(line);
+   }
+   return res;
 }
 function auditMobileScore(inputVal, p, partnerP) {
    return auditNumber(inputVal, p, partnerP, (sum) => (lang === 'zh' ? `总和: ${sum}。` : `Sum: ${sum}.`));
 }
 // Addresses: the same digit reading (letters fold to digits as on a plate); it says nothing about the property itself,
 // which facing direction and Flying Star cover separately.
+function addressDigits(address) {
+   const parts = String(address).split(',').map((s) => s.trim());
+   const block = (parts[0] || '').split(/\s+/).find((t) => /\d/.test(t)) || '';
+   const unit = (parts.slice(1).find((s) => s.startsWith('#')) || (String(address).match(/#[\w-]+/) || [''])[0]).split(/\s+/)[0];
+   const postal = parts.slice(1).filter((s) => !s.startsWith('#')).map((s) => (s.match(/(?<![\w#/-])\d{3,6}(?:-\d{3,4})?(?![\w/-])/) || [''])[0]).join('');
+   return [block, unit, postal].join('').replace(/\D/g, '');
+}
 function auditAddressScore(inputVal, p, partnerP) {
-   return auditNumber(inputVal, p, partnerP, (sum) => (lang === 'zh' ? `地址转化数字总和: ${sum}。` : `Address-derived digit sum: ${sum}.`));
+   return auditNumber(addressDigits(inputVal) || inputVal, p, partnerP, (sum) => (lang === 'zh' ? `地址数字（门牌、单位号与邮区编号；街名与国名不计）总和: ${sum}。` : `Address digit sum (block, unit and postal code; street and country names are not counted): ${sum}.`));
 }
 
 // The three highest-rated suggestions. `prefix` is '8', '9' or 'auto' (both are searched) and applies to 8-digit
@@ -938,17 +954,22 @@ function rankForDraw(candidates, p, dayKey) {
   return candidates.map((n, frequencyRank) => ({ n, frequencyRank })) // candidates arrive most frequent first
     .sort((a, b) => tier(b.n) - tier(a.n) || a.frequencyRank - b.frequencyRank).map((x) => x.n);
 }
-// Five 4-digit sets: at each position the best three digits for this draw, combined in order of total rank.
+// Five 4-digit sets: at each position the best six digits for this draw, combined in order of total rank. A set
+// with an unfavourable Eight Mansions pair in its order is not offered, the same rule the number suggestions use.
 function generate4DSetsFromModel(p, dayKey, model) {
   const top = [0, 1, 2, 3].map((i) => {
     const list = (model.HIST_HOT_4D_BY_POS[i] && model.HIST_HOT_4D_BY_POS[i].length) ? model.HIST_HOT_4D_BY_POS[i] : model.HIST_HOT_4D_DIGITS;
-    return rankForDraw(list, p, dayKey).slice(0, 3);
+    const all = rankForDraw(list, p, dayKey);
+    return all.concat(rankForDraw([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].filter((n) => !all.map(Number).includes(n)), p, dayKey)).slice(0, 6);
   });
   const combos = [];
-  for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) for (let c = 0; c < 3; c++) for (let d = 0; d < 3; d++) {
+  for (let a = 0; a < top[0].length; a++) for (let b = 0; b < top[1].length; b++) for (let c = 0; c < top[2].length; c++) for (let d = 0; d < top[3].length; d++) {
     combos.push({ rank: a + b + c + d, number: `${top[0][a]}${top[1][b]}${top[2][c]}${top[3][d]}` });
   }
-  return combos.sort((x, y) => x.rank - y.rank || (x.number < y.number ? -1 : 1)).slice(0, 5).map((x) => x.number);
+  // As for the number suggestions: a readable pair, no digit three times running, and varied sets listed first.
+  const clean = combos.filter((x) => { const pairs = digitPairStars(x.number); return pairs.length && pairs.every((s) => STAR_POINTS[s.star] > 0) && !/(\d)\1\1/.test(x.number); });
+  const variety = (x) => Math.min(new Set(x.number).size, 3);
+  return (clean.length >= 5 ? clean : combos).sort((x, y) => variety(y) - variety(x) || x.rank - y.rank || (x.number < y.number ? -1 : 1)).slice(0, 5).map((x) => x.number);
 }
 // ENHANCEMENT: generates a System 7 entry (7 numbers) per set, rather than a plain 6-number
 // ("Ordinary") entry. Singapore Pools allows buying up to 12 numbers per line (System 7 through

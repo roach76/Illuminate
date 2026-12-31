@@ -1989,7 +1989,7 @@ function scoreNumber(digits, people) {
   const pairs = digitPairStars(digits);
   const weighted = pairs.map((s) => STAR_POINTS[s.star]);
   if (weighted.length) weighted.push(weighted[weighted.length - 1]);
-  const sequence = weighted.length ? (weighted.reduce((a, b) => a + b, 0) / weighted.length + 4) / 8 : 0.5;
+  const sequence = weighted.length ? (weighted.reduce((a, b) => a + b, 0) / weighted.length + 4) / 8 : 0;
   const average = (fn) => people.reduce((t, x) => t + fn(x), 0) / people.length;
   const elements = average((x) => list.filter((d) => x.favourable.includes(HETU_DIGIT_ELEMENT[d])).length / list.length);
   const last4 = Number(String(digits).slice(-4));
@@ -2006,7 +2006,10 @@ function scoreNumber(digits, people) {
   const person = (life + kua) / 2;
   const W = NUMBER_WEIGHTS;
   const total = W.sequence * sequence + W.elements * elements + W.grid * grid + W.person * person;
-  return { score: Math.round(40 + 59 * total), total, sequence, elements, grid, person, life, kua, root, fortune, pairs };
+  // This app's rule: a number with no readable pair (one digit, or only 0 and 5 between them) earns nothing for
+  // sequence and cannot score above 60.
+  const score = Math.round(40 + 59 * total);
+  return { score: pairs.length ? score : Math.min(score, 60), total, sequence, elements, grid, person, life, kua, root, fortune, pairs };
 }
 
 // Digits whose element is favourable to everyone named; if they share none, those favourable to any of them.
@@ -2356,7 +2359,7 @@ const qmdj = castQmdjChart(bazi);
     // birth moment) and the raw profile's own `birthLatitude`/`birthLongitude` in scope together. Returns
     // null (handled honestly downstream) when this profile has no birth latitude on file yet.
     houses: computeNatalHouses({ bazi, birthLatitude: p.birthLatitude, birthLongitude: lon }),
-    bazi, clockOffset: tzOff, daYunPillars, exactDaYunCalcStr: daYunCalc.exactStr, daYunStartYear, nominalStartAge, lunar: convertGregorianToLunar(bazi.trueSolarMoment.getUTCFullYear(), bazi.trueSolarMoment.getUTCMonth() + 1, bazi.trueSolarMoment.getUTCDate(), bazi.yearForPillar), astro: ASTRO_SIGNS_DETAILS[zodiacSignForLongitude(computeFullNatalChart(bazi.birthMomentUTC).sun.lon).en],
+    timeUnknown: !p.birthtime, bazi, clockOffset: tzOff, daYunPillars, exactDaYunCalcStr: daYunCalc.exactStr, daYunStartYear, nominalStartAge, lunar: convertGregorianToLunar(bazi.trueSolarMoment.getUTCFullYear(), bazi.trueSolarMoment.getUTCMonth() + 1, bazi.trueSolarMoment.getUTCDate(), bazi.yearForPillar), astro: ASTRO_SIGNS_DETAILS[zodiacSignForLongitude(computeFullNatalChart(bazi.birthMomentUTC).sun.lon).en],
     luckyColor, avoidColor,
     tianGe: primaryNameGrids.tianGe, renGe: primaryNameGrids.renGe, diGe: primaryNameGrids.diGe, waiGe: primaryNameGrids.waiGe, zongGe: primaryNameGrids.zongGe,
     chineseNameCompat, englishNameCompat, westernNameNumerology,
