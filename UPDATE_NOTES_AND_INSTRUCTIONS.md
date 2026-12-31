@@ -1,5 +1,18 @@
 # Illuminate — Update Notes & Instructions
 
+_Last updated: 2026-12-31._ Tai Yi Three Foundations, root wording, health consistency.
+
+**Fixed:**
+1. The Three Foundations use the year count of 太乙金鏡式經 卷五 (上元甲寅: 285,011 at 724), the chapter their rules come
+   from; 2026 reads 丑, 亥, 寅. The section says which count is used.
+2. Roots are described as hidden-stem roots (藏干中有根) instead of main-qi roots (本气之根).
+3. The Detailed Reading's health text and summary follow the Health Diagnosis section's tally instead of naming the Day
+   Master's own system for every chart.
+
+**Pending:** the Day Master strength rule is being rebuilt on a local branch for review with before-and-after results.
+
+---
+
 _Last updated: 2026-12-31._ Chinese wording and grammar; Tai Yi Three Foundations checked against the source.
 
 **Requested:** fix the three wording findings and find a source for the Tai Yi Three Foundations.

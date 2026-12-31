@@ -392,7 +392,8 @@ function computeTaiYiYearlyCast(gregorianYear) {
   return {
     gregorianYear, accumulatedYears, bureauNumber, remainder72: r72,
     palace, palaceOffset, yearInPalace, phase, remainder24: r24,
-    jiShen, threeFoundations: computeTaiYiThreeFoundations(accumulatedYears),
+    jiShen, // 卷五 counts from its own epoch, stated just above its three rules: 上元甲寅 to 开元十二年甲子 (724) = 285011.
+    threeFoundations: computeTaiYiThreeFoundations(gregorianYear - 724 + 285011),
     wenChang, shiJi, hostCount, guestCount,
     hostHarmony: classifyTaiYiHarmony(hostCount), guestHarmony: classifyTaiYiHarmony(guestCount),
     hostGeneral, guestGeneral, conditions, verdict: taiYiVerdict(conditions)

@@ -9699,7 +9699,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
           row('Jun Ji (君基)', br(yc.threeFoundations.junJi)),
           row('Chen Ji (臣基)', br(yc.threeFoundations.chenJi)),
           row('Min Ji (民基)', br(yc.threeFoundations.minJi))
-        ]) + head('Conditions Formed (格局)', '格局') + (yc.conditions.length
+        ]) + `<div style="font-size:11px;color:var(--muted);margin-top:4px">${bt('Counted from 30, 3 and 1 years per branch starting at 戌, on the year count of 太乙金鏡式經 chapter 5 (上元甲寅: 285,011 at the year 724). Later schools use other counts and can give other branches.', '依《太乙金鏡式經》卷五：以该卷积年（上元甲寅至开元十二年285,011算）起算，自戌起，分别三十年、三年、一年行一辰。后世流派积年不同，结果可能有别。')}</div>` + head('Conditions Formed (格局)', '格局') + (yc.conditions.length
           ? renderInfoRows(yc.conditions.map(x => row(bt(x.en.split(':')[0], x.cn), bt(x.en.slice(x.en.indexOf(': ') + 2), x.zh.slice(x.zh.indexOf('：') + 1)), '#fff')))
           : `<div style="font-size:12px;padding:6px 0">${bt('None of 掩, 擊, 囚, 格, 對, 迫 or 關 is formed.', '掩、擊、囚、格、對、迫、關皆不成。')}</div>`);
       })()}
@@ -12171,8 +12171,8 @@ function generateDetailedReading(p, prefix) {
   // 1) Life
   const seasonLabel = bt(a.seasonalState.en, a.seasonalState.zh);
   const rootNote = bt(
-    a.rootCount === 0 ? 'with no roots for your own element among the four branches - a genuinely unanchored Day Master' : `with ${a.rootCount} of the 4 branches rooting your own element - a meaningfully grounded Day Master`,
-    a.rootCount === 0 ? '四柱地支中未见本气之根——日主确实缺乏根基' : `四柱中有${a.rootCount}柱藏有本气之根——日主根基扎实`
+    a.rootCount === 0 ? 'with no roots for your own element among the four branches - a genuinely unanchored Day Master' : `with ${a.rootCount} of the 4 branches rooting your own element - a grounded Day Master`,
+    a.rootCount === 0 ? '四柱地支藏干中无根——日主确实缺乏根基' : `四柱中有${a.rootCount}柱藏干中有根——日主得地支扶持`
   );
   const lifeHTML = bt(
     `Born in a month commanding ${ELEM_NAMES_EN[MONTH_COMMANDING_ELEMENT[bazi.monthBranchIdx]]}, the seasonal state of your ${dmElemEN} Day Master is ${seasonLabel}; ${rootNote}. Weighed together (seasonal command, roots, and stem support - seasonal command carrying the most weight, per standard practice), the Day Master runs ${strengthLabel}, with ${g.en} the most prominent influence across your chart. ${
@@ -12236,10 +12236,18 @@ function generateDetailedReading(p, prefix) {
     `您的日支（配偶宫）藏干含「${a.spousePalaceGods.map(g2=>g2.cn).join('、')}」。${spouseHasKillingsOrOfficer ? '这显示感情关系带有一定强度——往往反映伴侣个性坚强、能力出众，而非毫无摩擦的相处模式。' : '此宫位并无特别强烈的信号——感情关系较倾向稳定而非戏剧化。'} ${spouseHasWealth ? '同一宫位中的财星显示您具备维持稳定、认真投入关系的真实能力。' : ''} ${a.hasHurtingOfficer ? '您本身的伤官赋予您透过沟通化解摩擦、而非诉诸冲突的真实能力。' : ''}`
   );
 
-  // 6) Health
+  // 6) Health. Follows the Health Diagnosis section's own tally, so the two cannot disagree.
+  const hd = computeHealthDiagnosis(p);
+  const hdFlags = [...hd.deficient.map(i => [i, 'thin', '偏弱']), ...hd.excessive.map(i => [i, 'heavy', '偏旺'])];
+  const hdEN = hdFlags.length
+    ? `the Health Diagnosis section flags ${hdFlags.map(([i, en]) => `${hd.systems[i].elemEN} as ${en}`).join(' and ')} in your chart - give ${hdFlags.length > 1 ? 'those systems' : 'that system'} preventive care first`
+    : 'the five elements are broadly balanced in your chart, so no single organ system is singled out';
+  const hdZH = hdFlags.length
+    ? `健康分析指出您命盘中${hdFlags.map(([i, , zh]) => `${hd.systems[i].elemZH}${zh}`).join('、')}——相应系统宜优先预防保健`
+    : '命盘五行大致均衡，未有单一脏腑系统需特别标注';
   const healthHTML = bt(
-    `Following the standard Five-Element to organ-system mapping: your own ${dmElemEN} system is the one under the most direct pressure given a ${a.dmStrength} Day Master - worth prioritizing preventive care there specifically. ${a.hasSevenKillings ? 'The recurring Seven Killings pressure theme commonly shows up as chronic, low-grade stress affecting digestion or sleep rather than any single acute issue.' : ''} Build in active recovery rather than just pushing through, given the chart's general tendency to absorb and carry pressure.`,
-    `依五行与脏腑对应的一般原则：鉴于日主${a.dmStrength === 'weak' ? '偏弱' : a.dmStrength === 'strong' ? '较强' : '中等'}，您自身${dmElemZH}对应的系统承受压力最直接——值得特别注重此处的预防保健。${a.hasSevenKillings ? '七杀带来的持续压力主题，常以慢性、低强度的压力形式影响消化或睡眠，而非单一急性病症。' : ''} 鉴于命盘整体偏向默默承受压力，建议主动安排恢复时间，而非一味硬撑。`
+    `Following the standard Five-Element to organ-system mapping, ${hdEN}. ${a.hasSevenKillings ? 'The recurring Seven Killings pressure theme commonly shows up as chronic, low-grade stress affecting digestion or sleep rather than any single acute issue.' : ''} Build in active recovery rather than just pushing through, given the chart's general tendency to absorb and carry pressure.`,
+    `依五行与脏腑对应的一般原则，${hdZH}。${a.hasSevenKillings ? '七杀带来的持续压力主题，常以慢性、低强度的压力形式影响消化或睡眠，而非单一急性病症。' : ''} 鉴于命盘整体偏向默默承受压力，建议主动安排恢复时间，而非一味硬撑。`
   ) + `<div style="margin-top:6px;font-size:11px;color:var(--muted)">${bt('This traditional symbolic framework is for reflection only, never a substitute for medical advice.','此传统象征性框架仅供参考反思，绝不可取代专业医疗建议。')}</div>`;
 
   // 7) Current Year Summary
@@ -12306,7 +12314,7 @@ function generateDetailedReading(p, prefix) {
        <li><strong>Life:</strong> ${a.hasSevenKillings ? 'persistent, quiet pressure' : 'a comparatively steadier baseline'} met with ${a.hasHurtingOfficer || a.hasEatingGod ? 'genuine creative/problem-solving capacity' : 'consistency over time'}.</li>
        ${minor ? '' : `<li><strong>Career & Wealth:</strong> ${wealthDominant === 'indirect' ? 'entrepreneurial, opportunistic income suits better than a fixed salary path' : wealthDominant === 'direct' ? 'stable, structured income is the more natural lane' : 'both structured and opportunistic paths are viable'}.</li>
        <li><strong>Love:</strong> ${spouseHasKillingsOrOfficer ? 'requires effort and mutual respect for strength on both sides' : 'tends toward steadiness rather than high drama'}.</li>`}
-       <li><strong>Health:</strong> the ${dmElemEN} system deserves the most consistent preventive attention.</li>
+       <li><strong>Health:</strong> ${hdEN}.</li>
        <li><strong>Trajectory:</strong> ${a.isCycleTransitionNow ? `${a.nowYear} sits right at a genuine Luck Pillar turning point` : !a.curCycle ? (a.nextCycle ? `your first cycle, ${stemCN[a.nextCycle.stemIdx]}${branchCN[a.nextCycle.branchIdx]}, has not started yet (it begins at age ${a.nextCycle.age})` : 'the chart lists no luck cycle beyond age 100') : `you are in the ${stemCN[a.curCycle.stemIdx]}${branchCN[a.curCycle.branchIdx]} cycle`}${a.curCycle ? ` - the ${a.curCycle.rating.tierEN} rating on that cycle gives a general sense of its tenor, though real outcomes depend on choices made within it, not the rating alone` : ''}.</li>
        ${addedSummaryEN ? `<li><strong>Added information:</strong> ${addedSummaryEN}</li>` : ''}
      </ul>`,
@@ -12315,7 +12323,7 @@ function generateDetailedReading(p, prefix) {
        <li><strong>人生：</strong>${a.hasSevenKillings ? '持续而低调的压力' : '相对稳定的基调'}，配合${a.hasHurtingOfficer || a.hasEatingGod ? '真实的创意与解难能力' : '长期的稳定性'}。</li>
        ${minor ? '' : `<li><strong>事业与财富：</strong>${wealthDominant === 'indirect' ? '创业型、机会型收入比固定薪资更适合您' : wealthDominant === 'direct' ? '稳定结构化的收入是您更自然的路径' : '结构化与机会型路径皆可行'}。</li>
        <li><strong>感情：</strong>${spouseHasKillingsOrOfficer ? '需要双方共同努力，并尊重彼此的强势个性' : '较倾向稳定而非强烈的戏剧性'}。</li>`}
-       <li><strong>健康：</strong>${dmElemZH}对应的系统最值得持续的预防性关注。</li>
+       <li><strong>健康：</strong>${hdZH}。</li>
        <li><strong>大势：</strong>${a.isCycleTransitionNow ? `${a.nowYear}年正值大运真正的转折点` : !a.curCycle ? (a.nextCycle ? `您的首步大运${stemCN[a.nextCycle.stemIdx]}${branchCN[a.nextCycle.branchIdx]}尚未开始（${a.nextCycle.age}岁起运）` : '命盘未列一百岁以后的大运') : `您目前正处于${stemCN[a.curCycle.stemIdx]}${branchCN[a.curCycle.branchIdx]}大运`}${a.curCycle ? `——此运程「${bt(a.curCycle.rating.tierEN, a.curCycle.rating.tierZH)}」的评级仅提供整体基调的大致参考，实际结果仍取决于运程中的具体选择，而非评级本身` : ''}。</li>
        ${addedSummaryZH ? `<li><strong>补充资料：</strong>${addedSummaryZH}</li>` : ''}
      </ul>`
