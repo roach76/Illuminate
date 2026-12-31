@@ -271,6 +271,10 @@ function castDaLiuRen(bazi, zhongqiName) {
 // book's own 72-bureau 陽局 table: palace, Host Eye, Guest Eye and Guest Count agree in all 71 machine-readable
 // bureaus and bureau 1 by hand; the Host Count agrees in all but two (39 and 50), where the printed figure does not
 // follow the book's own counting rule.
+// Second source (2026-12-31): the 陽局 72 charts of 《太乙秘書》 (attributed to 王佐), zh.wikisource.org; 71 are present
+// (60 is missing). Palace and Host Eye agree in all 71, as do all Ji Shen given. The eight counts and one Guest Eye name
+// that differ (局17 19 38 40 49 50 51 58 72) contradict that text's own counting rule or generals. Its count for 39
+// agrees with this app where 金鏡式經 does not.
 //   積年: the book counts 1,937,281 at 甲子 724 AD. year + 10,153,917 (the later, more widely quoted epoch) differs
 //         from it by an exact multiple of 360, so every remainder is identical.
 //   The yearly cast always uses the 陽局 table; 陰局 belongs to the hour cast.
@@ -1521,8 +1525,9 @@ function computeDetailedReadingAnalysis(p) {
   // --- Current / next Da Yun (10-year Luck Pillar) cycle ---
   const currentAge = computeCurrentAge(p.birthdate);
   const cyclesFromCurrent = (p.daYunPillars || []).filter(dy => (dy.age + 9) >= currentAge);
-  const curCycle = cyclesFromCurrent[0] || null;
-  const nextCycle = cyclesFromCurrent[1] || null;
+  // Before the first Jiao Yun age there is no current cycle: the first one is the next cycle, never the current one.
+  const curCycle = cyclesFromCurrent[0] && cyclesFromCurrent[0].age <= currentAge ? cyclesFromCurrent[0] : null;
+  const nextCycle = cyclesFromCurrent[curCycle ? 1 : 0] || null;
   const cycleGod = (cy) => cy ? getTenGod(bazi.dayStemIdx, cy.stemIdx) : null;
   const cycleBranchHiddenGods = (cy) => cy ? HIDDEN_STEMS_BY_BRANCH[cy.branchIdx].map(si => getTenGod(bazi.dayStemIdx, si)) : [];
   // Is this cycle the very first one covering "now" a transition (i.e. currentAge is within its first year)?
@@ -3255,15 +3260,18 @@ function classifyMonthlyTier(score) { return MONTHLY_TIER_LABELS.find(t => score
 
 // Score for one calendar month: the Da Yun pillar (weight 0.5), the year's pillar (1.0) and the month's pillar (1.0),
 // each judged by usefulPillarScore, so the same Useful God verdict runs through the cycle, the year and the month.
+// dyStemIdx is null when no 10-year cycle covers the month (before the first Jiao Yun): the month is then rated on the
+// year and month pillars alone.
 function scoreDaYunMonth(favElems, dmBranchIdx, dyStemIdx, dyBranchIdx, lnStemIdx, lnBranchIdx, lyStemIdx, lyBranchIdx) {
-  const dayun = usefulPillarScore(favElems, dyStemIdx, dyBranchIdx, dmBranchIdx);
-  const liunian = usefulPillarScore(favElems, lnStemIdx, lnBranchIdx, dmBranchIdx, dyBranchIdx);
+  const noCycle = dyStemIdx === null || dyStemIdx === undefined;
+  const dayun = noCycle ? { score: 0 } : usefulPillarScore(favElems, dyStemIdx, dyBranchIdx, dmBranchIdx);
+  const liunian = usefulPillarScore(favElems, lnStemIdx, lnBranchIdx, dmBranchIdx, noCycle ? undefined : dyBranchIdx);
   const liuyue = usefulPillarScore(favElems, lyStemIdx, lyBranchIdx, dmBranchIdx, lnBranchIdx);
   const stages = [
-    Object.assign({ key: 'dayun', weighted: dayun.score * 0.5 }, dayun),
     Object.assign({ key: 'liunian', weighted: liunian.score * 1.0 }, liunian),
     Object.assign({ key: 'liuyue', weighted: liuyue.score * 1.0 }, liuyue)
   ];
+  if (!noCycle) stages.unshift(Object.assign({ key: 'dayun', weighted: dayun.score * 0.5 }, dayun));
   const total = stages.reduce((t, x) => t + x.weighted, 0);
   const dominant = stages.reduce((a, b) => Math.abs(b.weighted) > Math.abs(a.weighted) ? b : a);
   return { total, s1: dayun.score, s2: liunian.score, s3: liuyue.score, dominant };
@@ -3312,13 +3320,12 @@ function compute3YearDaYunMonthly(p) {
     // January is the last (丑) month of the previous BaZi year, so it takes that year's Liu Nian and month stem.
     const liuNian = computeYearPillar(month === 1 ? year - 1 : year);
     const liuYue = computeLiuYuePillar(liuNian.stemIdx, month);
-    let cycle = (p.daYunPillars || []).find(dy => year >= dy.calendarYearStart && year < dy.calendarYearStart + 10);
-    if (!cycle) cycle = (p.daYunPillars && p.daYunPillars[p.daYunPillars.length - 1]) || { stemIdx: dmStemIdx, branchIdx: dmBranchIdx };
-    const scored = scoreDaYunMonth(fav, dmBranchIdx, cycle.stemIdx, cycle.branchIdx, liuNian.stemIdx, liuNian.branchIdx, liuYue.stemIdx, liuYue.branchIdx);
+    const cycle = (p.daYunPillars || []).find(dy => year >= dy.calendarYearStart && year < dy.calendarYearStart + 10) || null;
+    const scored = scoreDaYunMonth(fav, dmBranchIdx, cycle && cycle.stemIdx, cycle && cycle.branchIdx, liuNian.stemIdx, liuNian.branchIdx, liuYue.stemIdx, liuYue.branchIdx);
     const tier = classifyMonthlyTier(scored.total);
     months.push({
       year, month,
-      dayunStemIdx: cycle.stemIdx, dayunBranchIdx: cycle.branchIdx,
+      dayunStemIdx: cycle ? cycle.stemIdx : null, dayunBranchIdx: cycle ? cycle.branchIdx : null,
       liuNianStemIdx: liuNian.stemIdx, liuNianBranchIdx: liuNian.branchIdx,
       liuYueStemIdx: liuYue.stemIdx, liuYueBranchIdx: liuYue.branchIdx,
       score: scored.total, tier, dominant: scored.dominant
@@ -3358,8 +3365,7 @@ function computeDaYunAnnualDeepReading(p, yearsCount) {
     { key: 'day', idx: bazi.dayBranchIdx }, { key: 'hour', idx: bazi.hourBranchIdx }
   ];
   const cycles = p.daYunPillars || [];
-  const cycleFor = (year) => cycles.find(dy => year >= dy.calendarYearStart && year < dy.calendarYearStart + 10)
-    || cycles[cycles.length - 1] || { stemIdx: dmStemIdx, branchIdx: bazi.dayBranchIdx, age: 0, calendarYearStart: year };
+  const cycleFor = (year) => cycles.find(dy => year >= dy.calendarYearStart && year < dy.calendarYearStart + 10) || null;
   const relate = (a, b) => (SIX_CLASH[a] === b ? 'clash' : (SIX_HARMONY[a] === b ? 'harmony' : (a === b ? 'same' : null)));
   const nowY = new Date().getFullYear();
   const years = [];
@@ -3374,12 +3380,12 @@ function computeDaYunAnnualDeepReading(p, yearsCount) {
       const type = relate(liuNian.branchIdx, nb.idx);
       if (type) interactions.push({ palace: nb.key, natalBranchIdx: nb.idx, type });
     });
-    const cycleInteraction = relate(liuNian.branchIdx, cycle.branchIdx);
+    const cycleInteraction = cycle ? relate(liuNian.branchIdx, cycle.branchIdx) : null;
     const months = [];
     for (let m = 1; m <= 12; m++) {
       const monthYear = m === 1 ? computeYearPillar(year - 1) : liuNian; // January belongs to the previous BaZi year
       const liuYue = computeLiuYuePillar(monthYear.stemIdx, m);
-      const scored = scoreDaYunMonth(favourableElems, bazi.dayBranchIdx, cycle.stemIdx, cycle.branchIdx, monthYear.stemIdx, monthYear.branchIdx, liuYue.stemIdx, liuYue.branchIdx);
+      const scored = scoreDaYunMonth(favourableElems, bazi.dayBranchIdx, cycle && cycle.stemIdx, cycle && cycle.branchIdx, monthYear.stemIdx, monthYear.branchIdx, liuYue.stemIdx, liuYue.branchIdx);
       months.push({
         year, month: m, liuYueStemIdx: liuYue.stemIdx, liuYueBranchIdx: liuYue.branchIdx,
         liuYueGod: getTenGod(dmStemIdx, liuYue.stemIdx),
@@ -3398,9 +3404,10 @@ function computeDaYunAnnualDeepReading(p, yearsCount) {
       year, liuNian, god, hiddenGods,
       elemIdx: computeElementIdxFromStemIdx(liuNian.stemIdx),
       favourable: favourableElems.includes(computeElementIdxFromStemIdx(liuNian.stemIdx)),
-      cycle, cycleGod: getTenGod(dmStemIdx, cycle.stemIdx), cycleInteraction,
-      isCycleStartYear: year === cycle.calendarYearStart,
-      isCycleFinalYear: year === cycle.calendarYearStart + 9 && cycles.some(dy => dy.calendarYearStart === cycle.calendarYearStart + 10),
+      cycle, cycleGod: cycle ? getTenGod(dmStemIdx, cycle.stemIdx) : null, cycleInteraction,
+      firstCycle: cycle ? null : (cycles.find(dy => dy.calendarYearStart > year) || null),
+      isCycleStartYear: !!cycle && year === cycle.calendarYearStart,
+      isCycleFinalYear: !!cycle && year === cycle.calendarYearStart + 9 && cycles.some(dy => dy.calendarYearStart === cycle.calendarYearStart + 10),
       interactions, months, avgScore: avg, tier: classifyMonthlyTier(avg),
       bestMonths: sorted.slice(0, 2), worstMonths: sorted.slice(-2).reverse(), tierCounts
     });

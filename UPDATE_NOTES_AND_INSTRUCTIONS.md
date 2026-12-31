@@ -1,5 +1,34 @@
 # Illuminate — Update Notes & Instructions
 
+_Last updated: 2026-12-31._ Eight deep-dive fixes and a second source for Tai Yi.
+
+**Requested:** fix all eight findings of the deep dive; look for a second source (the request was cut off; taken to mean Tai Yi).
+
+**Fixed:**
+1. Before the first Jiao Yun age the yearly reading, 36-month forecast and current-cycle summary borrowed the last
+   cycle (ages 98-107). They now say no cycle is current; months are rated on the year and month pillars only.
+2. The advice sections took directions from the favourable elements, contradicting Ba Zhai. Directions now come from
+   the person's Kua.
+3, 4. Under-18 reports: child wording in the advice; marriage ages, career, wealth, luck and love sections, the
+   cross-system career/wealth/relationship synthesis, the astrology career list, Qi Men door deep dives and mobile
+   numbers are left out. Chart structure that names these areas (Zi Wei palaces, star meanings, Qi Men palaces,
+   transit sentences, vehicle tools) stays.
+5. Births from 11pm to midnight (true solar time): a line states that the BaZi Day Pillar stays on the same day while
+   Zi Wei and Bone Weight count the next lunar day. Calculations unchanged.
+6. "Life Door" (the door in the Life Palace) is renamed, so it no longer reads "Life Door: Death Door".
+7. Chinese reports drop the English half of bilingual headings and the pinyin before Chinese terms.
+8. January note: the English already said January uses the previous year's Liu Nian (the finding overstated this);
+   the Chinese now says it too.
+
+**Second source for Tai Yi:** 《太乙秘書》 (attributed to 王佐), zh.wikisource.org, 陽局 72 charts, 71 present (60
+missing). Tai Yi palace and Host Eye agree in all 71. The differing figures (局17 19 38 49 50 51 58 72, and the Guest
+Eye name at 40) contradict that text's own counting rule. No change to any calculation.
+
+**Verified:** full suite (135 files; two older tests updated for the under-18 change and the new age helper), PDF export in a browser, reports for an adult, partner,
+business partner and two children generated in both languages with no blank or broken values.
+
+---
+
 _Last updated: 2026-12-31._ Suggested remedies and enhancements on every deep analysis, a true solar time note, and nine fixes.
 
 **Requested:** fix all nine findings of the last deep dive; no clock-time option, but state that birth details are
