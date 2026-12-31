@@ -422,6 +422,10 @@ function reconcilePredictions(gameKey) {
 // ignores the return value entirely) needs no change beyond passing a callback; nothing else in this
 // codebase or its tests calls this function directly and depends on a synchronous return.
 function backfillHistoricalAccuracy(gameKey, p, count = 50, onDone) {
+  if (typeof isUnder18 === 'function' && isUnder18(p)) {
+    if (onDone) onDone({ attempted: 0, backfilledCount: 0, skippedCount: 0 });
+    return;
+  }
   const finish = (result) => { if (onDone) onDone(result); return result; };
   if (!liveLotteryHistory || !Array.isArray(liveLotteryHistory[gameKey])) {
     return finish({ attempted: 0, backfilledCount: 0, skippedCount: 0, message: 'No live historical repository available yet.' });
@@ -1005,8 +1009,29 @@ function generateTotoSetsFromModel(p, dayKey, model) {
 // generated, so there is nothing left to "refresh" or reshuffle. Kept as an accepted (ignored) second
 // parameter rather than removed outright, so any lingering call site passing one doesn't error.
 function localIsoDate(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+// Missing TOTO draws, seen as a jump in the draw numbers (newest first), e.g. ['4154-4213'].
+function findTotoGaps(draws) {
+  const numbers = (draws || []).map((d) => Number(d.drawNo)).filter(Number.isFinite).sort((a, b) => a - b);
+  return numbers.slice(1).map((n, i) => [numbers[i] + 1, n - 1]).filter(([from, to]) => to >= from)
+    .map(([from, to]) => (from === to ? String(from) : `${from}-${to}`));
+}
+// Lottery results and predictions are not shown for an under-18 profile; lucky numbers are elsewhere and stay.
+function hideLotteryForMinor(p) {
+  const hide = typeof isUnder18 === 'function' && isUnder18(p);
+  if (typeof document === 'undefined') return hide;
+  ['fourDContainer', 'totoContainer'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (hide) el.innerHTML = '';
+    if (el.closest('article')) el.closest('article').classList.toggle('hidden', hide);
+  });
+  const heading = document.getElementById('txtMetaSuggestions');
+  if (heading) heading.parentElement.classList.toggle('hidden', hide);
+  return hide;
+}
 function renderLotteryPredictions(p, _unusedRefreshSeed) {
    if (!p) return;
+   if (hideLotteryForMinor(p)) return null;
    const isZh = lang === 'zh';
 
    // Static fallback snapshot - used whenever a live fetch hasn't been configured or hasn't
@@ -1151,6 +1176,7 @@ function renderLotteryPredictions(p, _unusedRefreshSeed) {
    html4D += renderPastDrawsBrowser('fourD', isZh);
    const c4 = document.getElementById('fourDContainer'); if (c4) c4.innerHTML = html4D;
 
+   const totoGaps = liveLotteryHistory ? findTotoGaps(liveLotteryHistory.toto) : [];
    const statusLineToto = liveDataUsed
      ? (isZh ? `✅ 实时数据，取得于 ${liveDataUpdatedStr}（历史库共 ${historyDrawCountToto} 期）。` : `✅ Live data, fetched ${liveDataUpdatedStr} (repository holds ${historyDrawCountToto} draws).`)
      : (lastLotteryFetchStatus === 'error'
@@ -1203,6 +1229,7 @@ function renderLotteryPredictions(p, _unusedRefreshSeed) {
    });
    
    htmlToto += renderPastDrawsBrowser('toto', isZh);
+   if (totoGaps.length) htmlToto = `<div class="calc-box" style="font-size:12px;margin-bottom:8px">${isZh ? `开奖记录缺少第 ${totoGaps.join('、')} 期。` : `The stored results are missing draw(s) ${totoGaps.join(', ')}.`}</div>` + htmlToto;
    const cT = document.getElementById('totoContainer'); if (cT) cT.innerHTML = htmlToto;
 
    // BUG FIX (reported directly: "statistic missing for predicted numbers for toto and 4d" - meaning

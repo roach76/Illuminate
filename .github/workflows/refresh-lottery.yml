@@ -174,3 +174,8 @@ jobs:
               exit 1
             fi
           fi
+
+      - name: Check for missing TOTO draws
+        if: always()
+        working-directory: lottery-scraper
+        run: node check-gaps.js

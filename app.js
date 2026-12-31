@@ -8776,7 +8776,7 @@ function renderLuckyNumberSummaryHTML(u) {
   const data = buildLuckyNumberSummary(u);
   if (!data) return '';
   const roles = { individual: bt('You', '本人'), partner: bt('Life Partner', '生活伴侣'), child: bt('Child', '子女'), business: bt('Business Partner', '事业伙伴'), occupant: bt('Household Occupant', '家庭住户') };
-  const nameOf = m => m.name || `${bt('Occupant', '住户')} ${m.index + 1}`;
+  const nameOf = m => m.name || (m.index >= 0 ? `${bt('Occupant', '住户')} ${m.index + 1}` : roles[m.role]);
   const kinds = {
     couple: () => bt('You + Life Partner', '本人＋生活伴侣'),
     business: r => `${bt('You + Business Partner', '本人＋事业伙伴')} (${nameOf(r.members[1])})`,

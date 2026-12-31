@@ -1,5 +1,19 @@
 # Illuminate — Update Notes & Instructions
 
+_Last updated: 2026-12-31._ TOTO gap check, no lottery for under-18s, "Occupant NaN".
+
+**Requested:** fix the TOTO gap warning and "Occupant NaN", leave the early 4D draws as they are, and remove TOTO and
+4D for under-18s while keeping lucky numbers.
+
+**Done:**
+1. A missing TOTO draw number is now reported: the TOTO section says which, and the scheduled updater job fails after
+   saving (lottery-scraper/check-gaps.js). The updater still cannot fetch a missed draw by itself.
+2. Under-18 profiles show no 4D or TOTO results or predictions, on screen or in the PDF, and none are generated.
+   Lucky numbers stay. Only the account owner's own profile ever had these sections; child profiles never did (the
+   earlier finding that they did was wrong).
+3. A profile with no name in the lucky numbers list shows its role instead of "Occupant NaN".
+4. The 45 early 4D draws with 25 or 27 numbers are left as they are.
+
 _Last updated: 2026-12-31._ Missing TOTO draws added; whole address scored; child wording; offline PDF.
 
 **Requested:** find and store the missing results; score street names and country too; fix and check the rest.

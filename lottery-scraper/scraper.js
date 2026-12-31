@@ -360,8 +360,15 @@ async function main() {
   if (history.toto.length < MIN_TARGET_DRAWS) console.log(`TOTO repository is at ${history.toto.length}/${MIN_TARGET_DRAWS} draws toward the target - will keep growing on every future run, nothing is ever dropped.`);
 }
 
+// Missing TOTO draws, seen as a jump in the draw numbers (newest first), e.g. ['4154-4213'].
+function findTotoGaps(draws) {
+  const numbers = (draws || []).map((d) => Number(d.drawNo)).filter(Number.isFinite).sort((a, b) => a - b);
+  return numbers.slice(1).map((n, i) => [numbers[i] + 1, n - 1]).filter(([from, to]) => to >= from)
+    .map(([from, to]) => (from === to ? String(from) : `${from}-${to}`));
+}
+
 // Exported for tests/test_lottery_scraper_parse.js; the scrape itself only runs when this file is executed directly.
-module.exports = { parseFourDLive, parsePast4DTable, htmlToText, mergeEntry };
+module.exports = { parseFourDLive, parsePast4DTable, htmlToText, mergeEntry, findTotoGaps };
 if (require.main === module) {
   main().catch(err => {
     console.error('Scrape failed:', err.message);
