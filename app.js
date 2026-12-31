@@ -1535,7 +1535,7 @@ function buildNativeProfileSections(prefix) {
         { label: bt('Lunar Birth','农历出生'), value: bt(p.lunar.fullLunarEN, p.lunar.fullLunarCN) },
         { label: bt('Day Master','日主'), value: `${stems[p.bazi.dayStemIdx]} (${stemCN[p.bazi.dayStemIdx]})` },
         { label: bt('Bone Weight','骨重'), value: `${p.boneWeight.displayStr} (${p.boneWeight.total} ${bt('Liang','两')})` },
-        { label: bt('Da Yun (Current Cycle)','大运（当前）'), value: `${bt('Start Age','起运年龄')} ${p.nominalStartAge} (${p.daYunStartYear})` },
+        { label: bt('Da Yun (Current Cycle)','大运（当前）'), value: `${bt('Start Age','起运年龄')} ${p.nominalStartAge} (${daYunDate(p.daYunPillars[0])})` },
         { label: bt('Predicted Life Expectancy','预测寿命'), value: `${predictedLifeText(p)}` },
         { label: bt('Numerology Life Path','生命数字'), value: `${p.life} (${bt('Lucky Nos.','幸运号码')}: ${p.lifeLuckyNumber})` },
         { label: bt('Sun Sign','太阳星座'), value: p.astro.en },
@@ -1550,7 +1550,7 @@ function buildNativeProfileSections(prefix) {
       const rows = [
         [bt('Zodiac','生肖'), `${p.animal} (${p.animalCN}) — ${bt('Allies','三合')}: ${p.zodiacData.allies}, ${bt('Conflict','相冲')}: ${p.zodiacData.avoid}`],
         [bt('BaZi Day Master','八字日主'), `${stems[p.bazi.dayStemIdx]} (${stemCN[p.bazi.dayStemIdx]})`],
-        [bt('Da Yun','大运'), `${bt('Start Year','起运年')} ${p.daYunStartYear} (${bt('Age','年龄')} ${p.nominalStartAge})`],
+        [bt('Da Yun','大运'), `${bt('Starts','起运')} ${daYunDate(p.daYunPillars[0])} (${bt('Age','年龄')} ${p.nominalStartAge})`],
         [bt('Predicted Life Expectancy','预测寿命'), `${predictedLifeText(p)}`],
         [bt('Zi Wei Life Palace','紫微命宫'), p.ziwei.lifePalaceName],
         [bt('QMDJ Life Palace','奇门命宫'), `${bt('Palace','宫位')} ${p.qmdj.natalPalace} (${p.palaceName})`],
@@ -1632,7 +1632,7 @@ function buildNativeProfileSections(prefix) {
         `${bt('Life Unfavorable Colors','人生忌用颜色')}: ${p.avoidColor}\n` +
         `${bt('Predicted Life Expectancy','预测寿命')}: ${predictedLifeText(p)}\n` +
         `${bt('Children Affinity','子女缘')}: ${childrenAffinityValue(p)}\n` +
-        `${bt('Marriage Activation Ages','婚姻催动年龄')}: ~${p.mAge1}, ~${p.mAge2}`
+        `${bt('Marriage Activation Ages','婚姻催动年龄')}: ~${p.mAge1}, ~${p.mAge2} ${bt('(age reached in that year)', '（按当年所满之岁）')}`
       );
       w.addTable(
         [bt('Pillar','柱位'), bt('Hour','时'), bt('Day','日'), bt('Month','月'), bt('Year','年')],
@@ -1698,11 +1698,11 @@ function buildNativeProfileSections(prefix) {
     title: bt('Da Yun', '大运'),
     render(w) {
       const currentAge = computeCurrentAge(p.birthdate);
-      const cyclesFromNow = (p.daYunPillars || []).filter(dy => (dy.age + 9) >= currentAge);
+      const cyclesFromNow = (p.daYunPillars || []).filter(dy => daYunEndMs(dy) > Date.now());
       w.addTable(
         [bt('Age Range','年龄段'), bt('Years','年份'), bt('Pillar','干支'), bt('Rating','评级')],
         cyclesFromNow.map(dy => [
-          `${dy.age}-${dy.age + 9}${(currentAge >= dy.age && currentAge <= dy.age + 9) ? bt(' (Now)',' (现在)') : ''}`,
+          `${dy.age}-${dy.age + 9}${dy === daYunCycleAt(p) ? bt(' (Now)',' (现在)') : ''}`,
           `${dy.calendarYearStart}-${dy.calendarYearStart + 9}`,
           `${stemCN[dy.stemIdx]}${branchCN[dy.branchIdx]}`,
           bt(dy.rating.tierAbbr, dy.rating.tierAbbrZh),
@@ -6095,7 +6095,7 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
         neg = [
           ...(p?.houses ? [] : [bt('No Ascendant or house system for this profile yet - career/health/relationship/children notes use sign-level associations only, not a full chart synthesis a professional astrologer would perform (add a birth latitude via the country/city selector to unlock houses).', '此档案尚未纳入上升星座或宫位系统——事业／健康／人际关系／子女的解读仅采用星座层级的关联，而非专业占星师会做的完整命盘综合分析（请透过国家／城市选单补充出生纬度以启用宫位功能）。')]),
           ...(p?.houses ? [bt('The Equal House system (used here) is one of several professional conventions - Placidus, the most common alternative, would place the same planets in somewhat different houses, especially far from the equator.', '此处采用的「等宫制」是多种专业惯例之一——最常见的替代方案「普拉西德制」在纬度较高地区，可能将相同行星分配至有所不同的宫位。'), bt('The Ascendant is exquisitely sensitive to birth TIME (it moves a full degree every 4 minutes) - an inaccurate birth time will shift house placements even when the sign-level readings above remain correct.', '上升点对出生「时间」极为敏感（每4分钟移动整整1度）——出生时间若不准确，即使上方星座层级的解读仍然正确，宫位归属仍可能因此偏移。')] : []),
-          bt('Mercury/Venus/Mars natal positions use an unperturbed 2-body orbit model - accurate to a degree or so, occasionally close to a sign boundary for a birth time right at the edge.', '水星／金星／火星的本命位置采用未经摄动修正的二体轨道模型——精度约在一度左右，若出生时刻恰好接近星座交界，结果可能受影响。'),
+          bt('Mercury/Venus/Mars natal positions use an unperturbed 2-body orbit model - within about 0.1° of an independent ephemeris in checks over 1920-2039, so only a birth time very close to a sign boundary is in doubt for a birth time right at the edge.', '水星／金星／火星的本命位置采用未经摄动修正的二体轨道模型——经与独立星历核对（1920至2039年）误差在约0.1度以内，仅当出生时刻极接近星座交界时结果可能受影响。'),
           bt('Career/health/relationship associations are classical, general sign-level conventions - individual variation is significant.', '事业／健康／人际关系的关联为古典、概略的星座层级惯例——个体差异可能显著。'),
           bt('The North/South Node uses the MEAN node (a smooth, steadily-regressing point) rather than the astronomically "true" node, which oscillates around the mean by up to about 1.5°, occasionally close to a sign boundary.', '北交点／南交点采用「平均交点」（平稳、稳定后退的推算点），而非天文学上会围绕平均值来回摆动最多约1.5度的「真实交点」——若恰好接近星座交界，结果可能受影响。')
         ];
@@ -6724,7 +6724,7 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
         ];
         neg = [
           bt('The Conjunction "focus" weighting (which specific planet pairs are treated as classically significant) is a documented, disclosed convention, not the only one professional astrologers use.', '合相「重点」加权（哪些行星组合被视为传统上具重要意义）为公开、有据可查的惯例，并非专业占星师采用的唯一标准。'),
-          bt('Mercury/Venus/Mars natal positions use an unperturbed 2-body orbit model - accurate to roughly a degree, occasionally close to an aspect boundary.', '水星／金星／火星的本命位置采用未经摄动修正的二体轨道模型——精度约在一度左右，若恰好接近相位边界，结果可能受影响。'),
+          bt('Mercury/Venus/Mars natal positions use an unperturbed 2-body orbit model - within about 0.1° of an independent ephemeris in checks over 1920-2039.', '水星／金星／火星的本命位置采用未经摄动修正的二体轨道模型——经与独立星历核对（1920至2039年）误差在约0.1度以内。'),
           ...(hasHouseOverlay ? [] : [bt('House overlay is not included for this pairing yet - that needs a birth latitude on file for both of you (add one via the country/city selector).', '此配对尚未纳入宫位叠加——需双方均记录出生纬度（请透过国家／城市选单补充）。')])
         ];
         cau = [
@@ -6855,11 +6855,11 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       // their next few cycles' overall "direction" (favourable/neutral/unfavourable) stay in sync.
       const isBiz = extraData?.isBusiness; const partnerLabel = bt(isBiz ? 'Business Partner' : 'Life Partner', isBiz ? '事业伙伴' : '人生伴侣');
       const partnerP = extraData?.partnerP;
-      const findCurrentCycle = (prof) => { const age = computeCurrentAge(prof.birthdate); return prof.daYunPillars.find(dy => dy.age <= age && age < dy.age + 10) || null; };
+      const findCurrentCycle = (prof) => daYunCycleAt(prof);
       const myCycle = findCurrentCycle(p), theirCycle = findCurrentCycle(partnerP);
       if (!myCycle || !theirCycle) {
         const who = !myCycle ? p : partnerP, first = who.daYunPillars[0];
-        const early = first && computeCurrentAge(who.birthdate) < first.age;
+        const early = first && Date.parse(first.startISO) > Date.now();
         chars = early
           ? bt(`${who.displayName}'s first luck cycle has not started yet (it begins at age ${first.age}), so there is no current cycle to compare.`, `${who.displayName}尚未起运（${first.age}岁起运），暂无当前大运可比。`)
           : bt(`No current luck cycle is charted for ${who.displayName}, so there is nothing to compare.`, `${who.displayName}无可排列的当前大运，故无从比较。`);
@@ -7645,7 +7645,8 @@ const DAYUN_ELEM_ZH = ['木', '火', '土', '金', '水'];
 // getTenGod, the Useful God verdict from computeDetailedReadingAnalysis, and SIX_CLASH against the four
 // natal branches. Returns { head: 'title\ninfo\nlegend', lines: [one string per year] }.
 function buildDaYunCycleDetail(p, dy, usefulGod) {
-  const dm = p.bazi.dayStemIdx, nowY = new Date().getFullYear();
+  const dm = p.bazi.dayStemIdx, nowY = currentBaZiYear();
+  const birthYear = Number(String(p.birthdate).slice(0, 4));
   const natal = [[p.bazi.yearBranchIdx, 'Year', '年'], [p.bazi.monthBranchIdx, 'Month', '月'], [p.bazi.dayBranchIdx, 'Day', '日'], [p.bazi.hourBranchIdx, 'Hour', '时']];
   const pillar = `${stemCN[dy.stemIdx]}${branchCN[dy.branchIdx]}`;
   const cyGod = getTenGod(dm, dy.stemIdx);
@@ -7653,7 +7654,8 @@ function buildDaYunCycleDetail(p, dy, usefulGod) {
   const head = [
     bt(`Da Yun ${pillar} · ages ${dy.age}-${dy.age + 9} · ${dy.calendarYearStart}-${dy.calendarYearStart + 9}`, `大运${pillar} · ${dy.age}至${dy.age + 9}岁 · ${dy.calendarYearStart}至${dy.calendarYearStart + 9}年`),
     bt(`Cycle stem is ${cyGod.en} (${cyGod.cn}); rated ${dy.rating.tierEN}; its element is ${cyFav ? 'favourable' : 'unfavourable'} per your Useful God (用神).`, `大运天干为「${cyGod.cn}」；评级「${dy.rating.tierZH}」；其五行依您的用神属${cyFav ? '有利' : '不利'}。`),
-    bt('Each year: Liu Nian pillar · Ten God to your Day Master · ✓ favourable / ✗ unfavourable element', '逐年：流年干支 · 相对日主的十神 · ✓ 五行有利 / ✗ 五行不利')
+    bt('Each year: Liu Nian pillar · Ten God to your Day Master · ✓ favourable / ✗ unfavourable element', '逐年：流年干支 · 相对日主的十神 · ✓ 五行有利 / ✗ 五行不利'),
+    `${bt('Takes over on', '交运日')} ${daYunDate(dy)}. ${daYunCountNote()}`
   ].join('\n');
   const lines = [];
   for (let i = 0; i < 10; i++) {
@@ -7661,7 +7663,7 @@ function buildDaYunCycleDetail(p, dy, usefulGod) {
     const fav = usefulGod.favourable.includes(computeElementIdxFromStemIdx(ln.stemIdx));
     const clashes = natal.filter(n => SIX_CLASH[ln.branchIdx] === n[0]);
     const clashTxt = clashes.length ? bt(` · clashes ${clashes.map(n => n[1]).join('/')}`, ` · 冲${clashes.map(n => n[2]).join('/')}支`) : '';
-    lines.push(`${y}${y === nowY ? ' ◀' : ''} (${bt('age', '岁')} ${dy.age + i}) ${stemCN[ln.stemIdx]}${branchCN[ln.branchIdx]} · ${bt(g.en, g.cn)} · ${fav ? '✓' : '✗'}${clashTxt}`);
+    lines.push(`${y}${y === nowY ? ' ◀' : ''} (${bt(`turns ${y - birthYear}`, `满${y - birthYear}岁`)}) ${stemCN[ln.stemIdx]}${branchCN[ln.branchIdx]} · ${bt(g.en, g.cn)} · ${fav ? '✓' : '✗'}${clashTxt}`);
   }
   return { head, lines };
 }
@@ -7682,6 +7684,7 @@ function describeDaYunAnnualYear(p, yd) {
   let cycleLine = !cy ? (first
     ? bt(`No 10-year cycle yet: the first one, ${stemCN[first.stemIdx]}${branchCN[first.branchIdx]}, begins at age ${first.age} (${first.calendarYearStart}). This year is read from the natal chart and the year's own pillar.`, `尚未起运：首步大运${stemCN[first.stemIdx]}${branchCN[first.branchIdx]}于${first.age}岁（${first.calendarYearStart}年）开始。本年以命盘与流年推断。`)
     : bt('The chart lists no 10-year cycle for this year. It is read from the natal chart and the year\'s own pillar.', '命盘未列本年的大运，以命盘与流年推断。')) : bt(`Governing Da Yun: ${cyPillar} (${yd.cycleGod.en}), ages ${cy.age}-${cy.age + 9}, ${cy.calendarYearStart}-${cy.calendarYearStart + 9}.`, `当令大运：${cyPillar}（${yd.cycleGod.cn}），${cy.age}至${cy.age + 9}岁，${cy.calendarYearStart}至${cy.calendarYearStart + 9}年。`);
+  if (yd.cycleChange) cycleLine += bt(` The hand-over to ${stemCN[yd.cycleChange.stemIdx]}${branchCN[yd.cycleChange.branchIdx]} is on ${daYunDate(yd.cycleChange)}; months before it are rated on the earlier cycle.`, ` ${daYunDate(yd.cycleChange)}交入${stemCN[yd.cycleChange.stemIdx]}${branchCN[yd.cycleChange.branchIdx]}运；此前月份按前一步大运评定。`);
   if (yd.isCycleStartYear) cycleLine += bt(' This is the first year of this Luck Pillar - a genuine threshold year rather than more of the same.', ' 此为该大运的第一年——是真正的转折年，而非上一运程的延续。');
   if (yd.isCycleFinalYear) cycleLine += bt(' This is the final year of this Luck Pillar; the next cycle begins next year, so expect themes to start shifting.', ' 此为该大运的最后一年；下一运程明年开始，主题将逐渐转换。');
   const lnB = branchCN[yd.liuNian.branchIdx];
@@ -7861,8 +7864,15 @@ function yiPhaseHTML(phase) {
   return `<strong>${yiBil(phase.en, phase.zh)}</strong> - ${bt(YI_PHASE_MEAN[phase.index].en, YI_PHASE_MEAN[phase.index].zh)}`;
 }
 function yiLiChunYearNow() {
-  const now = new Date(), y = now.getUTCFullYear();
-  return now.getTime() < jieMoment(y, 2).getTime() ? y - 1 : y;
+  return currentBaZiYear();
+}
+// The day a luck cycle takes over (Singapore date).
+function daYunDate(cycle) {
+  const d = new Date(Date.parse(cycle.startISO) + 8 * 3600000);
+  return bt(`${d.getUTCDate()} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getUTCMonth()]} ${d.getUTCFullYear()}`, `${d.getUTCFullYear()}年${d.getUTCMonth() + 1}月${d.getUTCDate()}日`);
+}
+function daYunCountNote() {
+  return bt('Each cycle takes over on an exact date (交运). The years shown are the Li Chun years (about 4 February to the next) it mostly covers, and ages are the age reached in that year.', '每步大运于交运之日起接管。所列年份为该运主要覆盖的立春年（约2月4日至翌年），年龄为该年所满周岁。');
 }
 function yiPracticeHTML(m) {
   if (m.favourable) {
@@ -8967,7 +8977,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
            is visible at a glance from the very top, without requiring anyone to already know a more
            detailed recap exists lower on the page. -->
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
-        ${overviewTile(bt('Da Yun (Current Cycle)','大运（当前）'), `${bt('Start Age','起运年龄')} ${p.nominalStartAge} (${p.daYunStartYear})`)}
+        ${overviewTile(bt('Da Yun (Current Cycle)','大运（当前）'), `${bt('Start Age','起运年龄')} ${p.nominalStartAge} (${daYunDate(p.daYunPillars[0])})`)}
         ${overviewTile(bt('Predicted Life Expectancy','预测寿命'), `${predictedLifeText(p)}`)}
         ${overviewTile(bt('Numerology Life Path','生命数字'), `${p.life} (${bt('Lucky Nos.','幸运号码')}: ${p.lifeLuckyNumber})`)}
         ${overviewTile(bt('Sun Sign','太阳星座'), p.astro.en)}
@@ -9016,7 +9026,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
   const artDetailsSummaryTiming = `
     <h2 class="section-header" ${idAttr('detailssummary-timing')}>${bt('Details Summary','详情摘要')}</h2>
     <article class="reading" style="padding-top:0">
-      ${summaryRow(bt('Da Yun','大运'), `${bt('Start Year','起运年')} ${p.daYunStartYear} (${bt('Age','年龄')} ${p.nominalStartAge})`)}
+      ${summaryRow(bt('Da Yun','大运'), `${bt('Starts','起运')} ${daYunDate(p.daYunPillars[0])} (${bt('Age','年龄')} ${p.nominalStartAge})`)}
       ${summaryRow(bt('QMDJ Life Palace','奇门命宫'), `${bt('Palace','宫位')} ${p.qmdj.natalPalace} (${p.palaceName})`)}
     </article>
   `;
@@ -9224,7 +9234,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
          • <strong>${bt('Life Unfavorable Colors','人生忌用颜色')}:</strong> <span style="color:red; font-weight:bold">${p.avoidColor}</span><br>
          • <strong>${bt('Predicted Life Expectancy','预测寿命')}:</strong> ${predictedLifeText(p)}<br>
          • <strong>${bt('Children Affinity','子女缘')}:</strong> ${childrenAffinityValue(p)}<br>
-         • <strong>${bt('Marriage Activation Ages','婚姻催动年龄')}:</strong> ${isUnder18(p) ? bt('Not shown for under-18s', '未满18岁不显示') : `~${p.mAge1}, ~${p.mAge2}`}<br>
+         • <strong>${bt('Marriage Activation Ages','婚姻催动年龄')}:</strong> ${isUnder18(p) ? bt('Not shown for under-18s', '未满18岁不显示') : `~${p.mAge1}, ~${p.mAge2} ${bt('(age reached in that year)', '（按当年所满之岁）')}`}<br>
          <span style="font-size:10px;color:var(--muted)">${predictedLifeBasis(p)}<br>${isUnder18(p) ? '' : bt('Marriage ages: years whose annual pillar activates your spouse star, spouse palace (day branch), 红鸾 or 天喜; the ranking is this app\'s own.', '婚姻催动年龄：流年引动配偶星、夫妻宫（日支）、红鸾或天喜的年份；排序权重为本应用自定。')}</span><br>
       </div>
       ${daYunHTML}
@@ -9275,7 +9285,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
   // ENHANCEMENT 4 FIX: Da Yun Summary Table - the current cycle through age 100, each tagged with its
   // 7-tier rating (Extremely Good..Extremely Bad), placed before the detailed cycle-by-cycle breakdown.
   const daYunUsefulGod = computeDetailedReadingAnalysis(p).usefulGod;
-  const daYunSummaryRows = p.daYunPillars.filter(dy => (dy.age + 9) >= currentAge).map(dy => {
+  const daYunSummaryRows = p.daYunPillars.filter(dy => daYunEndMs(dy) > Date.now()).map(dy => {
     const ageStart = dy.age, ageEnd = dy.age + 9;
     const isCurrent = currentAge >= ageStart && currentAge <= ageEnd;
     const tierLabel = bt(dy.rating.tierEN, dy.rating.tierZH);
@@ -9288,7 +9298,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
     const cycleDetail = buildDaYunCycleDetail(p, dy, daYunUsefulGod);
     return `<tr${tipAttr(cycleDetail.head + '\n' + cycleDetail.lines.join('\n'))} style="${isCurrent ? 'background:var(--goldsoft);font-weight:700' : ''}">
       <td style="padding:6px 8px;border:1px solid #eee;text-align:center"><span class="tip-u">${ageStart}-${ageEnd}</span>${isCurrent ? bt(' (Now)',' (现在)') : ''}</td>
-      <td style="padding:6px 8px;border:1px solid #eee;text-align:center"><span class="tip-u">${dy.calendarYearStart}-${dy.calendarYearStart+9}</span></td>
+      <td style="padding:6px 8px;border:1px solid #eee;text-align:center"><span class="tip-u">${dy.calendarYearStart}-${dy.calendarYearStart+9}</span><br><span style="font-size:9px;color:var(--muted)">${bt('from', '交运')} ${daYunDate(dy)}</span></td>
       <td style="padding:6px 8px;border:1px solid #eee;text-align:center">${stemCN[dy.stemIdx]}${branchCN[dy.branchIdx]}</td>
       <td style="padding:6px 8px;border:1px solid #eee;text-align:center"><span style="display:inline-block;min-width:22px;color:#fff;background:${dy.rating.tierColor};padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700"${tipAttr(tierLabel)}>${tierAbbrLabel}</span></td>
     </tr>${pdfExportMode ? `<tr><td colspan="4" style="padding:3px 8px 6px;border:1px solid #eee;font-size:9px;line-height:1.5;color:var(--muted)">${cycleDetail.head.split('\n').slice(1).join(' ')}<br>${cycleDetail.lines.join(' &nbsp;|&nbsp; ')}</td></tr>` : ''}`;
@@ -9426,12 +9436,12 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
     <h2 class="section-header" ${idAttr('dayun')}>${flipTitle(`Da Yun (大运 - Major Luck Cycles)`)}</h2>
     <article class="reading">
       ${renderInfoRows([
-        { label: 'Da Yun Start Year', value: `${p.daYunStartYear} (${bt('Age','年龄')} ${p.nominalStartAge})`, color: 'var(--plum)', bg: 'var(--goldsoft)' },
+        { label: 'Da Yun Start Year', value: `${daYunDate(p.daYunPillars[0])} (${bt('Age','年龄')} ${p.nominalStartAge})`, color: 'var(--plum)', bg: 'var(--goldsoft)' },
         { label: 'Exact Start Calculation', value: p.exactDaYunCalcStr, color: '#1565c0', bg: '#e3f2fd' },
         { label: 'Exact Jiao Yun Moment (first cycle)', value: yiFmtY(Date.parse(p.daYunPillars[0].startISO)), color: '#1565c0', bg: '#e3f2fd' },
         { label: 'Current Age', value: `${currentAge}`, color: 'var(--success)', bg: '#e8f5e9' }
       ])}
-      <div class="calc-box" style="font-size:11px">${bt('Showing Da Yun cycles from the present cycle through age 100. Calculated from your true-solar-time birth moment (longitude + timezone corrected) and the nearest governing solar term - fully dynamic per profile.', '显示由当前大运起至100岁的各步大运。依据您的真太阳时出生时刻（已作经度与时区校正）及最近的节气推算，每个档案独立计算。')}</div>
+      <div class="calc-box" style="font-size:11px">${bt('Showing Da Yun cycles from the present cycle through age 100. Calculated from your true-solar-time birth moment (longitude + timezone corrected) and the nearest governing solar term - fully dynamic per profile.', '显示由当前大运起至100岁的各步大运。依据您的真太阳时出生时刻（已作经度与时区校正）及最近的节气推算，每个档案独立计算。')} ${daYunCountNote()}</div>
       ${daYunSummaryTable}
       ${daYunBreakdown}
     </article>
@@ -10508,7 +10518,7 @@ function generateSummaryCardHTML(focusP, compareP, isBusiness, isZh, prefix = 'i
       ${keyFactsTile(keyFactsLabels[1], bt(focusP.lunar.fullLunarEN, focusP.lunar.fullLunarCN))}
       ${keyFactsTile(keyFactsLabels[2], `${stems[focusP.bazi.dayStemIdx]} (${stemCN[focusP.bazi.dayStemIdx]})`)}
       ${keyFactsTile(keyFactsLabels[3], focusP.boneWeight.displayStr)}
-      ${keyFactsTile(keyFactsLabels[4], `${bt('Start Age','起运年龄')} ${focusP.nominalStartAge} (${focusP.daYunStartYear})`)}
+      ${keyFactsTile(keyFactsLabels[4], `${bt('Start Age','起运年龄')} ${focusP.nominalStartAge} (${daYunDate(focusP.daYunPillars[0])})`)}
       ${keyFactsTile(keyFactsLabels[5], `${predictedLifeText(focusP)}`)}
       ${keyFactsTile(keyFactsLabels[6], `${bt('Path','命数')} ${focusP.life} · ${bt('Lucky','幸运')} ${focusP.lifeLuckyNumber}`)}
       ${keyFactsTile(keyFactsLabels[7], focusP.astro.en)}
@@ -11633,7 +11643,7 @@ function buildIntegratedSignals(p, prefix) {
   const el = (i) => bt(ELEM_NAMES_EN[i], ELEM_NAMES_ZH[i]);
   const u = activeUser();
   const rawProf = prefix ? getProfileByPrefix(prefix) : null;
-  const nowY = new Date().getFullYear();
+  const nowY = currentBaZiYear();
   const yearList = [{ dom: 'thisYear', year: nowY, label: bt('this year', '今年') }, { dom: 'nextYear', year: nowY + 1, label: bt('next year', '明年') }];
   const polOfFav = (fav) => (fav === true ? 1 : (fav === false ? -1 : 0));
 
@@ -11895,13 +11905,15 @@ function buildIntegratedSignals(p, prefix) {
       add('ziwei', INTEG_ZW_PALACE_DOMAIN[step] || 'life', polarity, bt('Natal ', '本命') + siHuaText(type, enName, zhName, polarity, key, step));
     });
     yearList.forEach(y => {
-      const ln = computeYearPillar(y.year), step = mod(lifeB - ln.branchIdx, 12);
-      add('ziwei', y.dom, 0, bt(`Annual overlay: the ${y.year} year branch ${branchCN[ln.branchIdx]} falls in your ${ZWDS_PALACE_NAMES_BY_STEP_BACK[step].en} palace - the life area this year puts in focus.`, `流年叠宫：${y.year}年地支${branchCN[ln.branchIdx]}落在您的${ZWDS_PALACE_NAMES_BY_STEP_BACK[step].zh}——今年被聚焦的生活领域。`));
+      // Zi Wei years follow the lunar calendar.
+      const zwYear = currentLunarYear() + y.year - nowY;
+      const ln = computeYearPillar(zwYear), step = mod(lifeB - ln.branchIdx, 12);
+      add('ziwei', y.dom, 0, bt(`Annual overlay: the ${zwYear} lunar year branch ${branchCN[ln.branchIdx]} falls in your ${ZWDS_PALACE_NAMES_BY_STEP_BACK[step].en} palace - the life area this year puts in focus.`, `流年叠宫：农历${zwYear}年地支${branchCN[ln.branchIdx]}落在您的${ZWDS_PALACE_NAMES_BY_STEP_BACK[step].zh}——今年被聚焦的生活领域。`));
       const yh = SI_HUA_TABLE[ln.stemIdx];
       [['lu', '化禄', 'Hua Lu', 1], ['ji', '化忌', 'Hua Ji', -1]].forEach(([type, zhName, enName, polarity]) => {
         const key = yh[type], branch = zw.placements[key];
         if (branch === undefined) return;
-        add('ziwei', y.dom, polarity, bt(`${y.year} `, `${y.year}年`) + siHuaText(type, enName, zhName, polarity, key, mod(lifeB - branch, 12)));
+        add('ziwei', y.dom, polarity, bt(`${zwYear} `, `${zwYear}年`) + siHuaText(type, enName, zhName, polarity, key, mod(lifeB - branch, 12)));
       });
     });
   });
@@ -12249,7 +12261,7 @@ function generateDetailedReading(p, prefix) {
   const curCycleHTML = a.curCycle ? bt(
     `${stemCN[a.curCycle.stemIdx]}${branchCN[a.curCycle.branchIdx]}, ages ${a.curCycle.age}-${a.curCycle.age+9} (${a.curCycle.calendarYearStart}-${a.curCycle.calendarYearStart+9}): this cycle's stem is ${a.curCycleGod.en} relative to your Day Master, rated ${bt(a.curCycle.rating.tierEN, a.curCycle.rating.tierZH)} by your Useful God (用神). Hidden branch influences: ${a.curCycleBranchHiddenGods.map(g2=>g2.en).join(', ')}. ${cycleFamilyText(a.curCycleGod.abbr, a.curCycleFavourable).en}${cycleFavVerdict(a.curCycleFavourable)}`,
     `${stemCN[a.curCycle.stemIdx]}${branchCN[a.curCycle.branchIdx]}，${a.curCycle.age}至${a.curCycle.age+9}岁（${a.curCycle.calendarYearStart}至${a.curCycle.calendarYearStart+9}年）：此运程天干相对您的日主为「${a.curCycleGod.cn}」，依您的用神评级为「${bt(a.curCycle.rating.tierEN, a.curCycle.rating.tierZH)}」。地支藏干影响：「${a.curCycleBranchHiddenGods.map(g2=>g2.cn).join('、')}」。${cycleFamilyText(a.curCycleGod.abbr, a.curCycleFavourable).zh}${cycleFavVerdict(a.curCycleFavourable)}`
-  ) : a.nextCycle && a.nextCycle.age > a.currentAge
+  ) : a.nextCycle
     ? bt(`No 10-year cycle is current yet. The first one, ${stemCN[a.nextCycle.stemIdx]}${branchCN[a.nextCycle.branchIdx]}, begins at age ${a.nextCycle.age} (${a.nextCycle.calendarYearStart}); until then the natal chart and each year's pillar are read directly. It is described under Next Cycle Summary.`,
       `目前尚未起运。首步大运${stemCN[a.nextCycle.stemIdx]}${branchCN[a.nextCycle.branchIdx]}于${a.nextCycle.age}岁（${a.nextCycle.calendarYearStart}年）开始；在此之前直接以命盘与流年推断。详见「下一运程总览」。`)
     : `<em>${bt('No further Luck Pillar data available (chart extends to age 100).','暂无更多大运资料（命盘运程已推算至100岁）。')}</em>`;
@@ -12285,7 +12297,7 @@ function generateDetailedReading(p, prefix) {
        ${minor ? '' : `<li><strong>Career & Wealth:</strong> ${wealthDominant === 'indirect' ? 'entrepreneurial, opportunistic income suits better than a fixed salary path' : wealthDominant === 'direct' ? 'stable, structured income is the more natural lane' : 'both structured and opportunistic paths are viable'}.</li>
        <li><strong>Love:</strong> ${spouseHasKillingsOrOfficer ? 'requires effort and mutual respect for strength on both sides' : 'tends toward steadiness rather than high drama'}.</li>`}
        <li><strong>Health:</strong> the ${dmElemEN} system deserves the most consistent preventive attention.</li>
-       <li><strong>Trajectory:</strong> ${a.isCycleTransitionNow ? `${a.nowYear} sits right at a genuine Luck Pillar turning point` : !a.curCycle ? (a.nextCycle && a.nextCycle.age > a.currentAge ? `your first cycle, ${stemCN[a.nextCycle.stemIdx]}${branchCN[a.nextCycle.branchIdx]}, has not started yet (it begins at age ${a.nextCycle.age})` : 'the chart lists no luck cycle beyond age 100') : `you are in the ${stemCN[a.curCycle.stemIdx]}${branchCN[a.curCycle.branchIdx]} cycle`}${a.curCycle ? ` - the ${a.curCycle.rating.tierEN} rating on that cycle gives a general sense of its tenor, though real outcomes depend on choices made within it, not the rating alone` : ''}.</li>
+       <li><strong>Trajectory:</strong> ${a.isCycleTransitionNow ? `${a.nowYear} sits right at a genuine Luck Pillar turning point` : !a.curCycle ? (a.nextCycle ? `your first cycle, ${stemCN[a.nextCycle.stemIdx]}${branchCN[a.nextCycle.branchIdx]}, has not started yet (it begins at age ${a.nextCycle.age})` : 'the chart lists no luck cycle beyond age 100') : `you are in the ${stemCN[a.curCycle.stemIdx]}${branchCN[a.curCycle.branchIdx]} cycle`}${a.curCycle ? ` - the ${a.curCycle.rating.tierEN} rating on that cycle gives a general sense of its tenor, though real outcomes depend on choices made within it, not the rating alone` : ''}.</li>
        ${addedSummaryEN ? `<li><strong>Added information:</strong> ${addedSummaryEN}</li>` : ''}
      </ul>`,
     `${dmElemZH}日主，${strengthLabel}，命盘以「${g.cn}」为主导影响力。
@@ -12294,7 +12306,7 @@ function generateDetailedReading(p, prefix) {
        ${minor ? '' : `<li><strong>事业与财富：</strong>${wealthDominant === 'indirect' ? '创业型、机会型收入比固定薪资更适合您' : wealthDominant === 'direct' ? '稳定结构化的收入是您更自然的路径' : '结构化与机会型路径皆可行'}。</li>
        <li><strong>感情：</strong>${spouseHasKillingsOrOfficer ? '需要双方共同努力，并尊重彼此的强势个性' : '较倾向稳定而非强烈的戏剧性'}。</li>`}
        <li><strong>健康：</strong>${dmElemZH}对应的系统最值得持续的预防性关注。</li>
-       <li><strong>大势：</strong>${a.isCycleTransitionNow ? `${a.nowYear}年正值大运真正的转折点` : !a.curCycle ? (a.nextCycle && a.nextCycle.age > a.currentAge ? `您的首步大运${stemCN[a.nextCycle.stemIdx]}${branchCN[a.nextCycle.branchIdx]}尚未开始（${a.nextCycle.age}岁起运）` : '命盘未列一百岁以后的大运') : `您目前正处于${stemCN[a.curCycle.stemIdx]}${branchCN[a.curCycle.branchIdx]}大运`}${a.curCycle ? `——此运程「${bt(a.curCycle.rating.tierEN, a.curCycle.rating.tierZH)}」的评级仅提供整体基调的大致参考，实际结果仍取决于运程中的具体选择，而非评级本身` : ''}。</li>
+       <li><strong>大势：</strong>${a.isCycleTransitionNow ? `${a.nowYear}年正值大运真正的转折点` : !a.curCycle ? (a.nextCycle ? `您的首步大运${stemCN[a.nextCycle.stemIdx]}${branchCN[a.nextCycle.branchIdx]}尚未开始（${a.nextCycle.age}岁起运）` : '命盘未列一百岁以后的大运') : `您目前正处于${stemCN[a.curCycle.stemIdx]}${branchCN[a.curCycle.branchIdx]}大运`}${a.curCycle ? `——此运程「${bt(a.curCycle.rating.tierEN, a.curCycle.rating.tierZH)}」的评级仅提供整体基调的大致参考，实际结果仍取决于运程中的具体选择，而非评级本身` : ''}。</li>
        ${addedSummaryZH ? `<li><strong>补充资料：</strong>${addedSummaryZH}</li>` : ''}
      </ul>`
   );
@@ -12309,7 +12321,7 @@ function generateDetailedReading(p, prefix) {
     ${sectionHTML(4, 'Luck - Direct vs Indirect Wealth vs Windfall', '财运 - 正财、偏财与横财', minor ? notForMinors : luckHTML + blk('luck', 'Luck', '财运'))}
     ${sectionHTML(5, 'Love', '感情', minor ? notForMinors : loveHTML + blk('love', 'Love', '感情') + blk('children', 'Children', '子女'))}
     ${sectionHTML(6, 'Health - What to Watch', '健康 - 需留意事项', healthHTML + blk('health', 'Health', '健康'))}
-    ${sectionHTML(7, `Current Year Summary - ${a.nowYear}`, `今年运势 - ${a.nowYear}年`, curYearHTML + blk('thisYear', 'This year', '今年') + blk('now', 'Right now & the near term', '当下与近期'))}
+    ${sectionHTML(7, `Current Year Summary - ${a.nowYear} (Li Chun year)`, `今年运势 - ${a.nowYear}年（立春年）`, curYearHTML + blk('thisYear', 'This year', '今年') + blk('now', 'Right now & the near term', '当下与近期'))}
     ${sectionHTML(8, 'Current Cycle Summary', '现行大运总览', curCycleHTML + blk('thisCycle', 'This cycle', '现行运'))}
     ${sectionHTML(9, `Next Year Summary - ${nextYearNum}`, `明年运势 - ${nextYearNum}年`, nextYearHTML + blk('nextYear', 'Next year', '明年'))}
     ${sectionHTML(10, 'Next Cycle Summary', '下一运程总览', nextCycleHTML + blk('nextCycle', 'Next cycle', '下一运'))}

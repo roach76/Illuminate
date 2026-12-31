@@ -1,5 +1,26 @@
 # Illuminate — Update Notes & Instructions
 
+_Last updated: 2026-12-31._ One year, cycle and age rule for BaZi; planet accuracy note.
+
+**Requested:** fix the four deep-dive findings; label the two age counts.
+
+**Found:** in January and early February some sections used the new calendar year and others the Li Chun year; luck
+cycles switched on 1 January in tables but on the exact 交运 date elsewhere; cycle-table ages differed from "Current Age"
+with no label; the planet accuracy note still said about one degree.
+
+**Done:**
+1. BaZi and Flying Star sections take the year from Li Chun. Zi Wei follows the lunar year and says "lunar year". Western
+   astrology stays on the calendar year. Monthly tables run by solar month from the month now running.
+2. A luck cycle takes over on its exact date everywhere. A year is listed under the cycle covering most of it, the date of
+   a hand-over is stated, and "Starts" shows the date.
+3. Ages are labelled: cycle ages are the age reached in the first Li Chun year shown; year rows say "turns N"; marriage
+   activation ages say "age reached in that year".
+4. Accuracy note: within about 0.1° of an independent ephemeris in checks over 1920-2039 (English and Chinese).
+
+**Verified:** simulated dates either side of the new year and Li Chun; 3,240 months give the same cycle and score in the
+three monthly views; 7 new checks in tests/test_advice_number_time_fixes.js; three older tests updated to the new month order,
+exact hand-over date and date-based cycle list. Full suite: 3115 checks passed.
+
 _Last updated: 2026-12-31._ TOTO gap check, no lottery for under-18s, "Occupant NaN".
 
 **Requested:** fix the TOTO gap warning and "Occupant NaN", leave the early 4D draws as they are, and remove TOTO and

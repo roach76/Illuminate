@@ -1116,6 +1116,29 @@ function computeKarmicDebtAnalysis(p) {
 // presented as a definitive strength verdict.
 function computeElementIdxFromStemIdx(stemIdx) { return Math.floor(stemIdx / 2); } // 0 Wood,1 Fire,2 Earth,3 Metal,4 Water
 function computeYearPillar(year) { return { stemIdx: mod(year - 4, 10), branchIdx: mod(year - 4, 12) }; }
+// One rule for "which year is it" and "which luck cycle is it", used by every section. The BaZi and Flying Star
+// year turns at Li Chun (立春), the Zi Wei year at Chinese New Year, and a luck cycle at its exact 交运 instant.
+function currentBaZiYear(now = new Date()) {
+  const y = now.getUTCFullYear();
+  return now.getTime() < jieMoment(y, 2).getTime() ? y - 1 : y;
+}
+function currentLunarYear(now = new Date()) {
+  const lunar = convertGregorianToLunar(now.getFullYear(), now.getMonth() + 1, now.getDate());
+  return lunar.outOfRange ? now.getFullYear() : lunar.year;
+}
+function daYunEndMs(cycle) {
+  const d = new Date(cycle.startISO);
+  d.setUTCFullYear(d.getUTCFullYear() + 10);
+  return d.getTime();
+}
+function daYunCycleAt(p, ms = Date.now()) {
+  return (p.daYunPillars || []).find((c) => Date.parse(c.startISO) <= ms && ms < daYunEndMs(c)) || null;
+}
+// The Li Chun year a cycle starting at this instant mostly covers: year 1 of 10.
+function daYunFirstYear(start) {
+  const y = currentBaZiYear(start), from = jieMoment(y, 2).getTime(), to = jieMoment(y + 1, 2).getTime();
+  return start.getTime() - from < (to - from) / 2 ? y : y + 1;
+}
 
 // ENHANCEMENT (this round): replaces the previous "natal hexagram" (a checksum of the person's name
 // characters, with no connection to any real I Ching method) with an actual Mei Hua Yi Shu (梅花易数)
@@ -1514,7 +1537,7 @@ function computeDetailedReadingAnalysis(p) {
   const spousePalaceGods = tg.dayHidden.map(h => h.tenGod);
 
   // --- Current / next calendar year pillars, with their Ten God relationship to the Day Master ---
-  const nowYear = new Date().getFullYear();
+  const nowYear = currentBaZiYear();
   const curYearPillar = computeYearPillar(nowYear);
   const nextYearPillar = computeYearPillar(nowYear + 1);
   const curYearGod = getTenGod(bazi.dayStemIdx, curYearPillar.stemIdx);
@@ -1524,10 +1547,9 @@ function computeDetailedReadingAnalysis(p) {
 
   // --- Current / next Da Yun (10-year Luck Pillar) cycle ---
   const currentAge = computeCurrentAge(p.birthdate);
-  const cyclesFromCurrent = (p.daYunPillars || []).filter(dy => (dy.age + 9) >= currentAge);
-  // Before the first Jiao Yun age there is no current cycle: the first one is the next cycle, never the current one.
-  const curCycle = cyclesFromCurrent[0] && cyclesFromCurrent[0].age <= currentAge ? cyclesFromCurrent[0] : null;
-  const nextCycle = cyclesFromCurrent[curCycle ? 1 : 0] || null;
+  // Before the first Jiao Yun instant there is no current cycle: the first one is the next cycle, never the current one.
+  const curCycle = daYunCycleAt(p);
+  const nextCycle = (p.daYunPillars || []).find(dy => Date.parse(dy.startISO) > Date.now()) || null;
   const cycleGod = (cy) => cy ? getTenGod(bazi.dayStemIdx, cy.stemIdx) : null;
   const cycleBranchHiddenGods = (cy) => cy ? HIDDEN_STEMS_BY_BRANCH[cy.branchIdx].map(si => getTenGod(bazi.dayStemIdx, si)) : [];
   // Is this cycle the very first one covering "now" a transition (i.e. currentAge is within its first year)?
@@ -2264,13 +2286,15 @@ function getProfileData(customProfile = null) {
   const cycleFav = computeUsefulGod(computeElementIdxFromStemIdx(bazi.dayStemIdx), strength.dmStrength, strength.strengthScore).favourable;
   const forward = daYunCalc.forward;
   const realJiaoYunStart = computeRealJiaoYunStart(bazi.realBirthMomentUTC, forward);
-  const startAgeClamped = Math.max(0, nominalStartAge);
+  // A cycle's years are the Li Chun years it mostly covers, and its age is the age reached in the first of them.
+  const firstCycleYear = daYunFirstYear(realJiaoYunStart);
+  const startAgeClamped = Math.max(0, firstCycleYear - yy);
   const cycleCount = Math.max(1, Math.ceil((100 - startAgeClamped) / 10) + 1);
   for (let i = 0; i < cycleCount; i++) {
       let offset = forward ? (i + 1) : -(i + 1);
       const age = startAgeClamped + (i * 10);
       if (age > 100) break;
-      daYunPillars.push({ age, stemIdx: mod(bazi.monthStemIdx + offset, 10), branchIdx: mod(bazi.monthBranchIdx + offset, 12), calendarYearStart: daYunStartYear + (i * 10),
+      daYunPillars.push({ age, stemIdx: mod(bazi.monthStemIdx + offset, 10), branchIdx: mod(bazi.monthBranchIdx + offset, 12), calendarYearStart: firstCycleYear + (i * 10),
         // exact Jiao Yun (交运) instant of this cycle (see computeRealJiaoYunStart): the first cycle's start plus 10 years per cycle
         startISO: (() => { const d = new Date(realJiaoYunStart.getTime()); d.setUTCFullYear(d.getUTCFullYear() + i * 10); return d.toISOString(); })(),
         rating: rateDaYunCycle(mod(bazi.monthStemIdx + offset, 10), mod(bazi.monthBranchIdx + offset, 12), bazi.dayBranchIdx, cycleFav) });
@@ -2359,7 +2383,7 @@ const qmdj = castQmdjChart(bazi);
     // birth moment) and the raw profile's own `birthLatitude`/`birthLongitude` in scope together. Returns
     // null (handled honestly downstream) when this profile has no birth latitude on file yet.
     houses: computeNatalHouses({ bazi, birthLatitude: p.birthLatitude, birthLongitude: lon }),
-    timeUnknown: !p.birthtime, bazi, clockOffset: tzOff, daYunPillars, exactDaYunCalcStr: daYunCalc.exactStr, daYunStartYear, nominalStartAge, lunar: convertGregorianToLunar(bazi.trueSolarMoment.getUTCFullYear(), bazi.trueSolarMoment.getUTCMonth() + 1, bazi.trueSolarMoment.getUTCDate(), bazi.yearForPillar), astro: ASTRO_SIGNS_DETAILS[zodiacSignForLongitude(computeFullNatalChart(bazi.birthMomentUTC).sun.lon).en],
+    timeUnknown: !p.birthtime, bazi, clockOffset: tzOff, daYunPillars, exactDaYunCalcStr: daYunCalc.exactStr, daYunStartYear, nominalStartAge: startAgeClamped, lunar: convertGregorianToLunar(bazi.trueSolarMoment.getUTCFullYear(), bazi.trueSolarMoment.getUTCMonth() + 1, bazi.trueSolarMoment.getUTCDate(), bazi.yearForPillar), astro: ASTRO_SIGNS_DETAILS[zodiacSignForLongitude(computeFullNatalChart(bazi.birthMomentUTC).sun.lon).en],
     luckyColor, avoidColor,
     tianGe: primaryNameGrids.tianGe, renGe: primaryNameGrids.renGe, diGe: primaryNameGrids.diGe, waiGe: primaryNameGrids.waiGe, zongGe: primaryNameGrids.zongGe,
     chineseNameCompat, englishNameCompat, westernNameNumerology,
@@ -3156,10 +3180,7 @@ function branchPairMark(a, b) {
 const LUOSHU_PALACE_ELEM = [null, 4, 2, 0, 0, 2, 3, 3, 2, 1];
 // The luck cycle running today, or null before the first one and after the last.
 function currentLuckCycle(p, now = new Date()) {
-  const born = new Date(`${p.birthdate}T00:00:00`);
-  let age = now.getFullYear() - born.getFullYear();
-  if (now.getMonth() < born.getMonth() || (now.getMonth() === born.getMonth() && now.getDate() < born.getDate())) age--;
-  return (p.daYunPillars || []).find((c) => c.age <= age && age < c.age + 10) || null;
+  return daYunCycleAt(p, now.getTime());
 }
 
 // Compatibility from traditional pairing factors only. Each factor is favourable (+1), unfavourable (-1) or neutral,
@@ -3310,20 +3331,26 @@ function computeLiuYuePillar(liuNianStemIdx, calendarMonth) {
 // `calendarYearStart` (already computed on p.daYunPillars) - the same age/year-window pattern already
 // used by calculateTrueCompatibility's own Da Yun logic above, just keyed by calendar year directly
 // (more robust across a Dec/Jan boundary than re-deriving age from a birthdate string here).
+// The solar month that begins in this calendar month is judged by the cycle in force at its middle.
+function solarMonthMiddleMs(year, month) {
+  const next = month === 12 ? jieMoment(year + 1, 1) : jieMoment(year, month + 1);
+  return (jieMoment(year, month).getTime() + next.getTime()) / 2;
+}
 function compute3YearDaYunMonthly(p) {
   const dmStemIdx = p.bazi.dayStemIdx, dmBranchIdx = p.bazi.dayBranchIdx;
   const fav = p.favElems;
   const now = new Date();
-  const startYear = now.getFullYear(), startMonth = now.getMonth() + 1;
+  // The first month is the solar month now running: before this month's 节 it is still the previous one.
+  const startYear = now.getFullYear(), startMonth = now.getMonth() + 1 - (now.getTime() < jieMoment(now.getFullYear(), now.getMonth() + 1).getTime() ? 1 : 0);
   const months = [];
   for (let i = 0; i < 36; i++) {
     const totalIdx = (startMonth - 1) + i;
     const year = startYear + Math.floor(totalIdx / 12);
-    const month = (totalIdx % 12) + 1;
+    const month = ((totalIdx % 12) + 12) % 12 + 1;
     // January is the last (丑) month of the previous BaZi year, so it takes that year's Liu Nian and month stem.
     const liuNian = computeYearPillar(month === 1 ? year - 1 : year);
     const liuYue = computeLiuYuePillar(liuNian.stemIdx, month);
-    const cycle = (p.daYunPillars || []).find(dy => year >= dy.calendarYearStart && year < dy.calendarYearStart + 10) || null;
+    const cycle = daYunCycleAt(p, solarMonthMiddleMs(year, month));
     const scored = scoreDaYunMonth(fav, dmBranchIdx, cycle && cycle.stemIdx, cycle && cycle.branchIdx, liuNian.stemIdx, liuNian.branchIdx, liuYue.stemIdx, liuYue.branchIdx);
     const tier = classifyMonthlyTier(scored.total);
     months.push({
@@ -3370,7 +3397,7 @@ function computeDaYunAnnualDeepReading(p, yearsCount) {
   const cycles = p.daYunPillars || [];
   const cycleFor = (year) => cycles.find(dy => year >= dy.calendarYearStart && year < dy.calendarYearStart + 10) || null;
   const relate = (a, b) => (SIX_CLASH[a] === b ? 'clash' : (SIX_HARMONY[a] === b ? 'harmony' : (a === b ? 'same' : null)));
-  const nowY = new Date().getFullYear();
+  const nowY = currentBaZiYear();
   const years = [];
   for (let i = 0; i < yearsCount; i++) {
     const year = nowY + i;
@@ -3385,12 +3412,14 @@ function computeDaYunAnnualDeepReading(p, yearsCount) {
     });
     const cycleInteraction = cycle ? relate(liuNian.branchIdx, cycle.branchIdx) : null;
     const months = [];
-    for (let m = 1; m <= 12; m++) {
-      const monthYear = m === 1 ? computeYearPillar(year - 1) : liuNian; // January belongs to the previous BaZi year
-      const liuYue = computeLiuYuePillar(monthYear.stemIdx, m);
-      const scored = scoreDaYunMonth(favourableElems, bazi.dayBranchIdx, cycle && cycle.stemIdx, cycle && cycle.branchIdx, monthYear.stemIdx, monthYear.branchIdx, liuYue.stemIdx, liuYue.branchIdx);
+    // The twelve solar months of the Li Chun year: February to the following January.
+    for (const m of [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 1]) {
+      const calendarYear = m === 1 ? year + 1 : year;
+      const liuYue = computeLiuYuePillar(liuNian.stemIdx, m);
+      const inForce = daYunCycleAt(p, solarMonthMiddleMs(calendarYear, m));
+      const scored = scoreDaYunMonth(favourableElems, bazi.dayBranchIdx, inForce && inForce.stemIdx, inForce && inForce.branchIdx, liuNian.stemIdx, liuNian.branchIdx, liuYue.stemIdx, liuYue.branchIdx);
       months.push({
-        year, month: m, liuYueStemIdx: liuYue.stemIdx, liuYueBranchIdx: liuYue.branchIdx,
+        year: calendarYear, month: m, liuYueStemIdx: liuYue.stemIdx, liuYueBranchIdx: liuYue.branchIdx,
         liuYueGod: getTenGod(dmStemIdx, liuYue.stemIdx),
         dayBranchRelation: relate(liuYue.branchIdx, bazi.dayBranchIdx),
         score: scored.total, tier: classifyMonthlyTier(scored.total), dominant: scored.dominant
@@ -3410,6 +3439,7 @@ function computeDaYunAnnualDeepReading(p, yearsCount) {
       cycle, cycleGod: cycle ? getTenGod(dmStemIdx, cycle.stemIdx) : null, cycleInteraction,
       firstCycle: cycle ? null : (cycles.find(dy => dy.calendarYearStart > year) || null),
       isCycleStartYear: !!cycle && year === cycle.calendarYearStart,
+      cycleChange: cycles.find(dy => Date.parse(dy.startISO) >= jieMoment(year, 2).getTime() && Date.parse(dy.startISO) < jieMoment(year + 1, 2).getTime()) || null,
       isCycleFinalYear: !!cycle && year === cycle.calendarYearStart + 9 && cycles.some(dy => dy.calendarYearStart === cycle.calendarYearStart + 10),
       interactions, months, avgScore: avg, tier: classifyMonthlyTier(avg),
       bestMonths: sorted.slice(0, 2), worstMonths: sorted.slice(-2).reverse(), tierCounts
