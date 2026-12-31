@@ -1464,6 +1464,28 @@ const ELEMENT_COLOURS = [
   { en: 'Green', zh: '绿色、青色' }, { en: 'Red & Purple', zh: '红色、紫色' }, { en: 'Yellow & Brown', zh: '黄色、棕色' },
   { en: 'White & Gold', zh: '白色、金色' }, { en: 'Black & Blue', zh: '黑色、蓝色' }
 ]; // Wood, Fire, Earth, Metal, Water
+// Day Master strength, after 《子平真诠》 论十干得时不旺失时不弱 with 徐乐吾's notes: the season (月令) counts most,
+// then roots in the branches (通根), then the other stems (党众); a chart can be in season yet not strong, or out of
+// season yet not weak. Root grades follow the text: 长生/禄/刃 are heavy, 余气 lighter, 墓库 lightest. The classics
+// give this order but no numbers: the percentages below are this app's own. Special 从格 charts are not detected.
+const ROOT_HEAVY = [[11, 2, 3], [2, 5, 6], [2, 5, 6, 4, 10, 1, 7], [5, 8, 9], [8, 11, 0]]; // Wood, Fire, Earth (火土同宫), Metal, Water
+const ROOT_LEFTOVER = [4, 7, null, 10, 1];
+const ROOT_STORE = [7, 10, null, 1, 4];
+function branchSupport(branchIdx, dmElemIdx) {
+  const root = ROOT_HEAVY[dmElemIdx].includes(branchIdx) ? 1 : ROOT_LEFTOVER[dmElemIdx] === branchIdx ? 0.5 : ROOT_STORE[dmElemIdx] === branchIdx ? 0.3 : 0;
+  const resource = mod(dmElemIdx - 1, 5), hidden = HIDDEN_STEMS_BY_BRANCH[branchIdx].map(computeElementIdxFromStemIdx);
+  const fed = hidden[0] === resource ? 1 : hidden.includes(resource) ? 0.2 : 0;
+  return Math.min(1, root + fed);
+}
+function computeSupportShare(bazi, dmElemIdx) {
+  const supports = e => e === dmElemIdx || e === mod(dmElemIdx - 1, 5);
+  let got = 0, all = 0;
+  const add = (part, weight) => { got += part * weight; all += weight; };
+  [bazi.yearStemIdx, bazi.monthStemIdx, bazi.hourStemIdx].forEach(x => add(supports(computeElementIdxFromStemIdx(x)) ? 1 : 0, 10));
+  [[bazi.yearBranchIdx, 15], [bazi.monthBranchIdx, 40], [bazi.dayBranchIdx, 20], [bazi.hourBranchIdx, 15]].forEach(([br, w]) => add(branchSupport(br, dmElemIdx), w));
+  return got / all;
+}
+
 function assessDayMaster(bazi, tg = computeAllTenGods(bazi)) {
   const dmElemIdx = computeElementIdxFromStemIdx(bazi.dayStemIdx);
   // --- Day Master strength: weighted composite (see honesty note above and the one further below) ---
@@ -1481,16 +1503,10 @@ function assessDayMaster(bazi, tg = computeAllTenGods(bazi)) {
   const rootCount = computeRootCount(bazi, dmElemIdx);
   const heavenlyStemSupportCount = [tg.yearStem, tg.monthStem, tg.hourStem].filter(g => supportAbbrs.includes(g.abbr)).length;
 
-  // HONESTY NOTE: this weighted composite is still a heuristic, not a full professional treatment -
-  // it does not account for branch combinations/clashes that can validate or invalidate a root, nor
-  // for special chart structures (从格, "Follow" patterns) where an apparently weak Day Master is
-  // deliberately read as if strong. The relative weights (seasonal command heaviest, then roots, then
-  // heavenly stem support, then the general support/drain balance) follow the standard ordering
-  // researched above, but the specific numeric weights are this app's own reasonable calibration of
-  // that ordering, not a classical numeric standard (the classical system gives qualitative states,
-  // not point values).
-  const strengthScore = seasonalState.weight + (rootCount * 2) + (heavenlyStemSupportCount * 1.5) + (supportCount - drainCount) * 0.5;
-  const dmStrength = strengthScore >= 3 ? 'strong' : (strengthScore <= -3 ? 'weak' : 'balanced');
+  const strengthShare = computeSupportShare(bazi, dmElemIdx);
+  // Two of the five elements support a Day Master, so 40% is the even point. Strong from 50%, weak to 30%.
+  const strengthScore = Math.round((strengthShare - 0.4) * 200) / 10;
+  const dmStrength = strengthShare >= 0.5 - 1e-9 ? 'strong' : (strengthShare <= 0.3 + 1e-9 ? 'weak' : 'balanced');
 
   return { allNonDMGods, supportCount, drainCount, seasonalState, rootCount, heavenlyStemSupportCount, strengthScore, dmStrength };
 }

@@ -12175,14 +12175,14 @@ function generateDetailedReading(p, prefix) {
     a.rootCount === 0 ? '四柱地支藏干中无根——日主确实缺乏根基' : `四柱中有${a.rootCount}柱藏干中有根——日主得地支扶持`
   );
   const lifeHTML = bt(
-    `Born in a month commanding ${ELEM_NAMES_EN[MONTH_COMMANDING_ELEMENT[bazi.monthBranchIdx]]}, the seasonal state of your ${dmElemEN} Day Master is ${seasonLabel}; ${rootNote}. Weighed together (seasonal command, roots, and stem support - seasonal command carrying the most weight, per standard practice), the Day Master runs ${strengthLabel}, with ${g.en} the most prominent influence across your chart. ${
+    `Born in a month commanding ${ELEM_NAMES_EN[MONTH_COMMANDING_ELEMENT[bazi.monthBranchIdx]]}, the seasonal state of your ${dmElemEN} Day Master is ${seasonLabel}; ${rootNote}. Weighed together (seasonal command, roots, and stem support - the season counting most; the weights are this app's own), the Day Master runs ${strengthLabel}, with ${g.en} the most prominent influence across your chart. ${
       a.dmStrength === 'weak'
         ? `This tends to produce someone who absorbs pressure quietly rather than resisting it outright, converting demands placed on them into ${a.hasHurtingOfficer || a.hasEatingGod ? 'output and results' : 'endurance and consistency'} over time.`
         : a.dmStrength === 'strong'
           ? `This tends to produce someone with a clear, confident sense of self, generally more able to set terms on their own environment than to be shaped by it.`
           : `This tends to produce someone who moves between asserting themselves and adapting to circumstances, without a strong lean toward either.`
     } ${a.hasSevenKillings ? 'A recurring undertone of pressure or responsibility (Seven Killings) runs through the chart - rarely explosive, but persistent.' : ''} ${a.hasHurtingOfficer ? 'The Hurting Officer present gives a genuine outlet for turning obligation into cleverness or achievement.' : ''}`,
-    `您生于${ELEM_NAMES_ZH[MONTH_COMMANDING_ELEMENT[bazi.monthBranchIdx]]}当令之月，您的${dmElemZH}日主本季处于「${seasonLabel}」之态——${rootNote}。综合月令、根基与天干助力（依一般准则，月令权重最高）判断，日主${strengthLabel}，命盘中以「${g.cn}」影响最为突出。${
+    `您生于${ELEM_NAMES_ZH[MONTH_COMMANDING_ELEMENT[bazi.monthBranchIdx]]}当令之月，您的${dmElemZH}日主本季处于「${seasonLabel}」之态——${rootNote}。综合月令、根基与天干助力（月令权重最高，比重为本应用自定）判断，日主${strengthLabel}，命盘中以「${g.cn}」影响最为突出。${
       a.dmStrength === 'weak'
         ? `这类命局通常表现为默默承受压力而非正面抗衡，随时间将外在要求转化为${a.hasHurtingOfficer || a.hasEatingGod ? '产出与成果' : '耐力与稳定性'}。`
         : a.dmStrength === 'strong'
