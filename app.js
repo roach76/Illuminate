@@ -5181,7 +5181,7 @@ function trTitle(title) {
   if (TITLE_ZH[title]) return TITLE_ZH[title];
   let m;
   if ((m = title.match(/^(.+?) Compatibility with (.+?) \((Life Partner|Business Partner)\)$/))) {
-    const moduleZh = { 'Astrology':'占星','Bone Weight':'称骨','I Ching':'易经','Numerology':'数字命理','Qi Men Dun Jia':'奇门遁甲','Zi Wei Dou Shu':'紫微斗数' }[m[1]] || m[1];
+    const moduleZh = { 'Astrology':'占星','Bone Weight':'称骨','Da Yun':'大运','I Ching':'易经','Numerology':'数字命理','Qi Men Dun Jia':'奇门遁甲','Zi Wei Dou Shu':'紫微斗数' }[m[1]] || m[1];
     const partnerZh = m[3] === 'Life Partner' ? '伴侣' : '事业伙伴';
     return `${moduleZh}契合度分析 - ${m[2]}（${partnerZh}）`;
   }
@@ -9589,7 +9589,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
   const dailyGridHTML = `<div class="qimen-grid">
     ${[4,9,2,3,5,7,8,1,6].map(pal => {
       const isPersonal = pal === daily.personPalaceToday;
-      const dirLabel = {1:'N 坎',2:'SW 坤',3:'E 震',4:'SE 巽',5:'Center 中',6:'NW 乾',7:'W 兑',8:'NE 艮',9:'S 离'}[pal];
+      const dirLabel = bt({1:'N 坎',2:'SW 坤',3:'E 震',4:'SE 巽',5:'Center 中',6:'NW 乾',7:'W 兑',8:'NE 艮',9:'S 离'}[pal], {1:'北 坎',2:'西南 坤',3:'东 震',4:'东南 巽',5:'中宫',6:'西北 乾',7:'西 兑',8:'东北 艮',9:'南 离'}[pal]);
       return `<div class="qimen-cell ${isPersonal?'active-palace':''}">
         <div>${dirLabel}</div>
         <div style="font-size:9px;opacity:0.8">Palace ${pal}</div>
@@ -11623,10 +11623,10 @@ function integAddedVerdictText(v) {
   const nm = v.names.map(n => bt(n.en, n.zh)).join(' / ');
   const tl = (l) => `${l.up}▲ ${l.down}▼`;
   const word = (l) => (l.lean > 0 ? bt('supportive', '偏有利') : bt('cautionary', '偏需留意'));
-  if (v.kind === 'agree') return bt(`${nm} lean ${word(v.added)} (${tl(v.added)}) and so do the calculated charts (${tl(v.base)}) - the details you added and your birth data point the same way.`, `${nm}${word(v.added)}（${tl(v.added)}），推算命盘亦${word(v.base)}（${tl(v.base)}）——您补充的资料与出生资料所示方向一致。`);
-  if (v.kind === 'differ') return bt(`${nm} lean ${word(v.added)} (${tl(v.added)}) while the calculated charts lean ${word(v.base)} (${tl(v.base)}) - they differ, so read it as a nuance to weigh rather than a contradiction: neither source is more "right".`, `${nm}${word(v.added)}（${tl(v.added)}），而推算命盘${word(v.base)}（${tl(v.base)}）——两者有出入，宜视为需权衡的细节而非矛盾：任何一方都不比另一方更「正确」。`);
-  if (v.kind === 'added-only') return bt(`${nm} lean ${word(v.added)} (${tl(v.added)}); the calculated charts are evenly split or informational here (${tl(v.base)}), so this adds the clearest tilt for this area.`, `${nm}${word(v.added)}（${tl(v.added)}）；推算命盘在此领域互有抵消或仅供参考（${tl(v.base)}），因此这为本领域提供了最明确的倾向。`);
-  return bt(`${nm} add description for this area without a rating of their own - they colour the reading rather than tilting it.`, `${nm}为本领域补充描述，但本身不作评级——为解读增添细节而不改变其倾向。`);
+  if (v.kind === 'agree') return bt(`What you added (${nm}) leans ${word(v.added)} (${tl(v.added)}) and so do the calculated charts (${tl(v.base)}) - the details you added and your birth data point the same way.`, `${nm}${word(v.added)}（${tl(v.added)}），推算命盘亦${word(v.base)}（${tl(v.base)}）——您补充的资料与出生资料所示方向一致。`);
+  if (v.kind === 'differ') return bt(`What you added (${nm}) leans ${word(v.added)} (${tl(v.added)}) while the calculated charts lean ${word(v.base)} (${tl(v.base)}) - they differ, so read it as a nuance to weigh rather than a contradiction: neither source is more "right".`, `${nm}${word(v.added)}（${tl(v.added)}），而推算命盘${word(v.base)}（${tl(v.base)}）——两者有出入，宜视为需权衡的细节而非矛盾：任何一方都不比另一方更「正确」。`);
+  if (v.kind === 'added-only') return bt(`What you added (${nm}) leans ${word(v.added)} (${tl(v.added)}); the calculated charts are evenly split or informational here (${tl(v.base)}), so this adds the clearest tilt for this area.`, `${nm}${word(v.added)}（${tl(v.added)}）；推算命盘在此领域互有抵消或仅供参考（${tl(v.base)}），因此这为本领域提供了最明确的倾向。`);
+  return bt(`What you added (${nm}) describes this area without a rating of its own - it colours the reading rather than tilting it.`, `${nm}为本领域补充描述，但本身不作评级——为解读增添细节而不改变其倾向。`);
 }
 // Recurring themes across the saved face features and the dominant-hand palm lines (see rule 2 above).
 function integXsThemes(parts) {
@@ -12215,7 +12215,7 @@ function generateDetailedReading(p, prefix) {
   );
   const wealthHTML = bt(
     `${a.directWealthCount + a.indirectWealthCount === 0 ? 'Wealth stars are not prominent in your chart - income here tends to follow effort and role rather than dramatic swings.' : wealthDominant === 'indirect' ? `Indirect Wealth (${a.indirectWealthCount} occurrence${a.indirectWealthCount===1?'':'s'}) outweighs Direct Wealth (${a.directWealthCount}) - opportunistic, multi-stream, business-oriented income suits you better than a single fixed paycheck.` : wealthDominant === 'direct' ? `Direct Wealth (${a.directWealthCount} occurrence${a.directWealthCount===1?'':'s'}) outweighs Indirect Wealth (${a.indirectWealthCount}) - steady, structured income (salary, contracts) is your more natural lane than speculative ventures.` : `Direct and Indirect Wealth are evenly balanced (${a.directWealthCount} each) - both stable income and opportunistic ventures can work for you.`} ${a.hasRobWealth ? 'A caution flag: Rob Wealth in the chart means wealth can be contested, shared, or lost through partnerships or competition if not actively managed.' : ''} ${wealthVerdictHTML}`,
-    `${a.directWealthCount + a.indirectWealthCount === 0 ? '命盘中财星并不突出——此处收入较随努力与职务而定，而非大起大落。' : wealthDominant === 'indirect' ? `偏财（出现${a.indirectWealthCount}次）多于正财（${a.directWealthCount}次）——机会型、多元、business导向的收入比单一固定薪资更适合您。` : wealthDominant === 'direct' ? `正财（出现${a.directWealthCount}次）多于偏财（${a.indirectWealthCount}次）——稳定结构化的收入（薪资、合约）比投机性事业更符合您的本质。` : `正财与偏财数量相当（各${a.directWealthCount}次）——稳定收入与机会型事业对您皆可行。`} ${a.hasRobWealth ? '需留意：命中劫财意味着若不主动管理，财富可能因合伙或竞争而被分薄或流失。' : ''} ${wealthVerdictHTML}`
+    `${a.directWealthCount + a.indirectWealthCount === 0 ? '命盘中财星并不突出——此处收入较随努力与职务而定，而非大起大落。' : wealthDominant === 'indirect' ? `偏财（出现${a.indirectWealthCount}次）多于正财（${a.directWealthCount}次）——机会型、多元、生意导向的收入比单一固定薪资更适合您。` : wealthDominant === 'direct' ? `正财（出现${a.directWealthCount}次）多于偏财（${a.indirectWealthCount}次）——稳定结构化的收入（薪资、合约）比投机性事业更符合您的本质。` : `正财与偏财数量相当（各${a.directWealthCount}次）——稳定收入与机会型事业对您皆可行。`} ${a.hasRobWealth ? '需留意：命中劫财意味着若不主动管理，财富可能因合伙或竞争而被分薄或流失。' : ''} ${wealthVerdictHTML}`
   );
 
   // 4) Luck (Direct/Indirect/Windfall)

@@ -1,5 +1,21 @@
 # Illuminate — Update Notes & Instructions
 
+_Last updated: 2026-12-31._ Chinese wording and grammar; Tai Yi Three Foundations checked against the source.
+
+**Requested:** fix the three wording findings and find a source for the Tai Yi Three Foundations.
+
+**Fixed:** "business" in the Chinese wealth reading, the "Da Yun" compatibility heading and the SE/SW/NE/NW grid
+labels are now Chinese; the added-details verdicts are reworded so the grammar holds for one or several systems.
+The earlier report of many English names in the Chinese report was wrong: it came from text taken before the Chinese
+clean-up that both the screen and the PDF apply.
+
+**Three Foundations (not changed, awaiting a decision):** 太乙金鏡式經 卷五 gives the same rules the app uses (start 戌;
+30, 3 and 1 years per branch). That chapter states its own year count (上元甲寅: 285,011 at 724; short form from
+元初甲寅: 611). The app feeds in the main cast's count instead, so its three branches differ from that chapter's
+(2026: app 酉辰辰, chapter count 丑亥寅). Modern popular methods differ from both (add 250, start at 午).
+
+---
+
 _Last updated: 2026-12-31._ Third deep-dive fixes: year rating, wording and advice; wider coverage.
 
 **Requested:** fix all findings of the deep dive and audit the areas it had not covered.
