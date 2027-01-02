@@ -1,5 +1,22 @@
 # Illuminate — Update Notes & Instructions
 
+## 2027-01-02 - Deep-dive wording and reading fixes (hourly, Qi Men, karmic, 81-number)
+
+**Requested:** apply the recommended fixes from the last screen-by-screen review, then read the parts not yet covered.
+
+**Fixed:**
+1. An hour that rates poorly suggests routine matters only and is described as a time for care.
+2. Travelling Horse in a Void or poor hour no longer suggests travel, on the hourly screen and the 9-palace list.
+3. Tian Qin (天禽) is shown beside Tian Rui in the Qi Men chart and palace list.
+4. 81-number table: the wording for 9, 39, 43, 77 and 80 was corrected against two published tables.
+5. Wording: Peer counted separately in the Ten God note; wealth theme text; Favourable Numbers and lucky numbers explained as different lists; 生门 placement; the natal Da Liu Ren is no longer called today's; the Chinese name line in Chinese names the Useful God.
+6. Past-life wording removed from the karmic reading, now headed "Karmic Debt".
+7. The detailed reading names the strongest difficult aspect when the year rates negative.
+
+A reported "English names in the Chinese view" item was a fault in the check itself, not in the app; nothing changed for it.
+
+**Verified:** full suite 3158 passed, 0 failed; English and Chinese screens and pop-ups rendered in a browser with no page errors.
+
 ## 2027-01-02 - Name the 涉害 counting method and the 红艳 alternative
 
 **Requested:** apply the three recommendations from the engine verification.
