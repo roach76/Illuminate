@@ -1,5 +1,21 @@
 # Illuminate — Update Notes & Instructions
 
+## 2027-01-02 - Six deep-dive fixes: sun sign lists, yearly Da Yun wording, name advice, classical clauses, wording
+
+**Requested:** fix the 7 issues found in the deep dive.
+
+**Changed:**
+1. Yearly Da Yun: a Six Harmony between the year and decade branches says "same direction" only when both stems sit on the same side (favourable or not); otherwise it states which is which.
+2. Sun sign lists: compatible signs are the trine and sextile signs, incompatible the square and opposition signs (Ptolemy, Tetrabiblos I.16). The old lists omitted one sextile sign each and listed opposite signs as neutral. Sun-sign-only comparisons can differ from before.
+3. Chinese name: where the element percentage is 85% or more but grids are inauspicious by the 81-number table, the reading says so instead of "no urgent need to consider a name change".
+4. Name advice points to name suggestions only when the tab shows them.
+5. Classical passages: 空亡, 无伤 and 终身 no longer cause a clause to be left out on their own.
+6. Wording: household Ba Zhai sentences follow who is disadvantaged; "Your personal best zone"; single most-frequent element reads "(13 digits)"; no "export again" in the app; occupant caveats only when an occupant's details are approximate.
+
+**Not changed:** the reported missing Void note in "Advice for Today" was a mistake in the deep dive; the pop-up already lists it under Highlights.
+
+**Tests:** new tests/test_seven_wording_and_consistency.js (20 checks); full suite; browser render in English and Chinese.
+
 ## 2027-01-02 - Business partners scored without couple rules
 
 **Requested:** treat business partners like other non-couples.

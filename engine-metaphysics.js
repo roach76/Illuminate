@@ -3603,6 +3603,7 @@ function computeDaYunAnnualDeepReading(p, yearsCount) {
       elemIdx: computeElementIdxFromStemIdx(liuNian.stemIdx),
       favourable: favourableElems.includes(computeElementIdxFromStemIdx(liuNian.stemIdx)),
       cycle, cycleGod: cycle ? getTenGod(dmStemIdx, cycle.stemIdx) : null, cycleInteraction,
+      cycleFavourable: cycle ? favourableElems.includes(computeElementIdxFromStemIdx(cycle.stemIdx)) : null,
       firstCycle: cycle ? null : (cycles.find(dy => dy.calendarYearStart > year) || null),
       isCycleStartYear: !!cycle && year === cycle.calendarYearStart,
       cycleChange: cycles.find(dy => Date.parse(dy.startISO) >= jieMoment(year, 2).getTime() && Date.parse(dy.startISO) < jieMoment(year + 1, 2).getTime()) || null,

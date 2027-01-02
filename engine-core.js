@@ -73,19 +73,20 @@ const ZODIAC_TRAITS = [
   { animal: 'Pig', allies: 'Rabbit, Goat', hidden: 'Tiger', avoid: 'Snake' }
 ];
 
+// Compatible: the trine and sextile signs. Incompatible: the square and opposition signs (Ptolemy, Tetrabiblos I.16).
 const ASTRO_SIGNS_DETAILS = {
-  'Aries': { zh: '白羊座', en: 'Aries', comp: 'Leo, Sagittarius, Gemini', incomp: 'Cancer, Capricorn' },
-  'Taurus': { zh: '金牛座', en: 'Taurus', comp: 'Virgo, Capricorn, Cancer', incomp: 'Leo, Aquarius' },
-  'Gemini': { zh: '双子座', en: 'Gemini', comp: 'Libra, Aquarius, Aries', incomp: 'Virgo, Pisces' },
-  'Cancer': { zh: '巨蟹座', en: 'Cancer', comp: 'Scorpio, Pisces, Taurus', incomp: 'Aries, Libra' },
-  'Leo': { zh: '狮子座', en: 'Leo', comp: 'Aries, Sagittarius, Gemini', incomp: 'Taurus, Scorpio' },
-  'Virgo': { zh: '处女座', en: 'Virgo', comp: 'Taurus, Capricorn, Cancer', incomp: 'Gemini, Sagittarius' },
-  'Libra': { zh: '天秤座', en: 'Libra', comp: 'Gemini, Aquarius, Leo', incomp: 'Cancer, Capricorn' },
-  'Scorpio': { zh: '天蝎座', en: 'Scorpio', comp: 'Cancer, Pisces, Virgo', incomp: 'Leo, Aquarius' },
-  'Sagittarius': { zh: '射手座', en: 'Sagittarius', comp: 'Aries, Leo, Libra', incomp: 'Virgo, Pisces' },
-  'Capricorn': { zh: '摩羯座', en: 'Capricorn', comp: 'Taurus, Virgo, Scorpio', incomp: 'Aries, Libra' },
-  'Aquarius': { zh: '水瓶座', en: 'Aquarius', comp: 'Gemini, Libra, Sagittarius', incomp: 'Taurus, Scorpio' },
-  'Pisces': { zh: '双鱼座', en: 'Pisces', comp: 'Cancer, Scorpio, Capricorn', incomp: 'Gemini, Sagittarius' }
+  'Aries': { zh: '白羊座', en: 'Aries', comp: 'Leo, Sagittarius, Gemini, Aquarius', incomp: 'Cancer, Capricorn, Libra' },
+  'Taurus': { zh: '金牛座', en: 'Taurus', comp: 'Virgo, Capricorn, Cancer, Pisces', incomp: 'Leo, Aquarius, Scorpio' },
+  'Gemini': { zh: '双子座', en: 'Gemini', comp: 'Libra, Aquarius, Leo, Aries', incomp: 'Virgo, Pisces, Sagittarius' },
+  'Cancer': { zh: '巨蟹座', en: 'Cancer', comp: 'Scorpio, Pisces, Virgo, Taurus', incomp: 'Libra, Aries, Capricorn' },
+  'Leo': { zh: '狮子座', en: 'Leo', comp: 'Sagittarius, Aries, Libra, Gemini', incomp: 'Scorpio, Taurus, Aquarius' },
+  'Virgo': { zh: '处女座', en: 'Virgo', comp: 'Capricorn, Taurus, Scorpio, Cancer', incomp: 'Sagittarius, Gemini, Pisces' },
+  'Libra': { zh: '天秤座', en: 'Libra', comp: 'Aquarius, Gemini, Sagittarius, Leo', incomp: 'Capricorn, Cancer, Aries' },
+  'Scorpio': { zh: '天蝎座', en: 'Scorpio', comp: 'Pisces, Cancer, Capricorn, Virgo', incomp: 'Aquarius, Leo, Taurus' },
+  'Sagittarius': { zh: '射手座', en: 'Sagittarius', comp: 'Aries, Leo, Aquarius, Libra', incomp: 'Pisces, Virgo, Gemini' },
+  'Capricorn': { zh: '摩羯座', en: 'Capricorn', comp: 'Taurus, Virgo, Pisces, Scorpio', incomp: 'Aries, Libra, Cancer' },
+  'Aquarius': { zh: '水瓶座', en: 'Aquarius', comp: 'Gemini, Libra, Aries, Sagittarius', incomp: 'Taurus, Scorpio, Leo' },
+  'Pisces': { zh: '双鱼座', en: 'Pisces', comp: 'Cancer, Scorpio, Taurus, Capricorn', incomp: 'Gemini, Sagittarius, Virgo' }
 };
 // CHINESE LANGUAGE FIX: sun-sign names used in the "Compatible Signs"/"Incompatible Signs" rows were
 // hardcoded English CSV lists (e.g. "Virgo, Capricorn, Cancer") with no Chinese equivalent - this

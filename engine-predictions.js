@@ -30,7 +30,7 @@ function analyzeNumbersDynamic(digitsStr, p, partnerP, isZh) {
      ? `<strong>数字五行:</strong> ${[...digitsStr].map((d, i) => `${d}(${ELEMENT_ZH[elems[i]]})`).join(', ')}。本人喜用：${join(p.favElems)}${partnerP ? `；伴侣喜用：${join(partnerP.favElems)}` : ''}。`
      : `<strong>Number elements:</strong> ${[...digitsStr].map((d, i) => `${d}(${ELEMENT_EN[elems[i]]})`).join(', ')}. Your useful elements: ${join(p.favElems)}${partnerP ? `; partner's: ${join(partnerP.favElems)}` : ''}.`;
    const hl = [
-       isZh ? `以[${counts.map((c, e) => (c === counts[top] ? names[e] : null)).filter(Boolean).join('、')}]为主（各${counts[top]}位）。` : `Mostly ${counts.map((c, e) => (c === counts[top] ? names[e] : null)).filter(Boolean).join(', ')} (${counts[top]} digit(s) each).`,
+       isZh ? `以[${counts.map((c, e) => (c === counts[top] ? names[e] : null)).filter(Boolean).join('、')}]为主（${counts.filter(c => c === counts[top]).length > 1 ? '各' : '共'}${counts[top]}位）。` : `Mostly ${counts.map((c, e) => (c === counts[top] ? names[e] : null)).filter(Boolean).join(', ')} (${counts[top]} digit${counts[top] === 1 ? '' : 's'}${counts.filter(c => c === counts[top]).length > 1 ? ' each' : ''}).`,
        isZh ? `喜用五行${supportCount}次，忌神五行${clashCount}次。` : `${supportCount} favourable element hit(s), ${clashCount} unfavourable.`
    ];
    const pos = supportCount
