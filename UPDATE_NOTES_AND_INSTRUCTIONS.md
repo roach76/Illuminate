@@ -1,5 +1,21 @@
 # Illuminate — Update Notes & Instructions
 
+## 2027-01-02 - Child wording, Chinese addresses, lottery labels and statistics, unit "#"
+
+**Requested:** fix the 8 issues from the second deep dive.
+
+**Changed:**
+1. Under-18 reports: money, business, romance and spouse-palace wording is reworded, including the short summary report, which had skipped the rewording altogether. Checked on six sample children in English and Chinese.
+2. Addresses: Chinese characters carry no digit and no established method for scoring them was found, so the reading says they are not counted.
+3. 4D/TOTO: "Day Element Tier" is now "Date Rating (Ze Ri)", translated in Chinese.
+4. "未来 3 期高潜预测" / "Prediction" renamed to "未来 3 期选号" / "Picks".
+5. Favourite TOTO numbers: prize groups only for 6 to 12 numbers (the sizes one entry can have); otherwise how often each number was drawn.
+6. TOTO chance baseline follows the balls (Earth 9 of 49, others 10 of 49); "Day Master" corrected to the draw date's Day Stem.
+7. The lottery "Calculated on" date is the local date.
+8. A unit typed as "#05-12" no longer shows "##".
+
+**Tests:** new tests/test_child_address_lottery_fixes.js (20 checks); one expected text updated earlier today; full suite; children's reports exported in both languages.
+
 ## 2027-01-02 - Six deep-dive fixes: sun sign lists, yearly Da Yun wording, name advice, classical clauses, wording
 
 **Requested:** fix the 7 issues found in the deep dive.

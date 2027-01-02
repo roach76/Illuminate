@@ -89,7 +89,9 @@ function auditMobileScore(inputVal, p, partnerP) {
 // Addresses: the same digit reading (letters fold to digits as on a plate); it says nothing about the property itself,
 // which facing direction and Flying Star cover separately.
 function auditAddressScore(inputVal, p, partnerP) {
-   return auditNumber(inputVal, p, partnerP, (sum) => (lang === 'zh' ? `地址数字总和（门牌、单位号、街名、城市、国家与邮区编号全部计入；英文字母换算为数字，A=1……）: ${sum}。` : `Address digit sum (block, unit, street, city, country and postal code, all counted; letters read as digits, A=1 ...): ${sum}.`));
+   // Chinese characters carry no digit: no established method scores them for an address, so they are said to be left out.
+   const han = /[\u3400-\u9fff]/.test(String(inputVal));
+   return auditNumber(inputVal, p, partnerP, (sum) => (lang === 'zh' ? `地址数字总和（门牌、单位号、街名、城市、国家与邮区编号中的数字与英文字母计入，字母换算为数字，A=1……${han ? '；中文字不计入，因无公认的换算方法' : ''}）: ${sum}。` : `Address digit sum (block, unit, street, city, country and postal code: digits and letters all counted; letters read as digits, A=1 ...${han ? '; Chinese characters are not counted, as no established method scores them' : ''}): ${sum}.`));
 }
 
 // The three highest-rated suggestions. `prefix` is '8', '9' or 'auto' (both are searched) and applies to 8-digit
@@ -550,6 +552,12 @@ function computeFavouriteAccuracy(gameKey, p) {
   }
   // TOTO: the whole favourites list is treated as ONE system entry, exactly like a prediction set -
   // classifyTotoGroup naturally scales to however many favourite numbers are saved (up to 15).
+  // Singapore Pools sells 6 numbers (Ordinary) and 7 to 12 (System) on one entry. Any other count is not a ticket,
+  // so no prize group is worked out for it.
+  if (favourites.length < 6 || favourites.length > 12) {
+    const perNumber = favourites.map(n => ({ n, pct: Math.round((draws.filter(d => d.winning.includes(n) || d.additional === n).length / draws.length) * 1000) / 10 }));
+    return { ready: true, checkedCount: draws.length, favouritesCount: favourites.length, perNumber };
+  }
   const summaries = draws.map(d => computeTotoHitSummary([favourites], d.winning, d.additional));
   const avgBestMatches = summaries.reduce((sum, s) => sum + s.bestMainMatches, 0) / summaries.length;
   const threeOrMoreCount = summaries.filter(s => s.bestMainMatches >= 3).length;
@@ -666,6 +674,13 @@ function renderFavouriteAccuracyBlock(acc, gameKey, isZh) {
         ? `直选命中：${acc.directCount} 期 · 组选命中：${acc.boxCount} 期 · 未命中：${acc.noneCount} 期`
         : `Direct hits: ${acc.directCount} draws · Box hits: ${acc.boxCount} draws · No match: ${acc.noneCount} draws`}
       ${renderStatsPopupButton(isZh ? '按奖项详细分类' : 'Breakdown by Prize Tier', detailGrid)}
+    </div>`;
+  }
+  if (acc.perNumber) {
+    return `<div class="calc-box" style="font-size:11px;margin-bottom:8px;border-left-color:#b8860b;background:#fdf6e3">
+      <strong>${isZh ? `⭐ 幸运号码出现率（核对 ${acc.checkedCount} 期）` : `⭐ How often each favourite number was drawn (${acc.checkedCount} draws)`}</strong><br>
+      ${isZh ? '奖组只按一注实际可投的 6 至 12 个号码计算。' : 'Prize groups are worked out only for 6 to 12 numbers, the sizes one entry can have.'}
+      ${acc.perNumber.map(x => statRow(isZh ? `号码 ${x.n}` : `Number ${x.n}`, x.pct)).join('')}
     </div>`;
   }
   const groupRow = (g) => {
@@ -889,7 +904,10 @@ function computeMetaphysicsCorrelation(history, gameKey) {
   const ELEM_IDX = { Water:4, Fire:1, Wood:0, Metal:3, Earth:2 };
   const digitToElemIdx = (d) => { const e = {1:'Water',6:'Water',2:'Fire',7:'Fire',3:'Wood',8:'Wood',4:'Metal',9:'Metal',5:'Earth',0:'Earth'}[d]; return ELEM_IDX[e]; };
 
-  let matchCount = 0, totalCount = 0;
+  // Chance share of each element among the balls a game can draw: 2 of 10 digits for 4D; for TOTO the last digits of
+  // 1 to 49 are not even (Earth has 9 balls, each other element 10).
+  const share = [0, 1, 2, 3, 4].map(e => gameKey === 'fourD' ? 0.2 : Array.from({ length: 49 }, (_, i) => digitToElemIdx((i + 1) % 10)).filter(x => x === e).length / 49);
+  let matchCount = 0, totalCount = 0, expected = 0;
   draws.forEach(draw => {
     const [y, m, d] = draw.isoDate.split('-').map(Number);
     const drawBazi = getBaZiPillars(y, m, d, 12, 0, 103.8198, 8);
@@ -899,12 +917,13 @@ function computeMetaphysicsCorrelation(history, gameKey) {
       : draw.winning.map(n => n % 10);
     digits.forEach(dg => {
       totalCount++;
+      expected += share[dayElemIdx];
       if (digitToElemIdx(dg) === dayElemIdx) matchCount++;
     });
   });
 
   const observedPct = totalCount > 0 ? Math.round((matchCount / totalCount) * 1000) / 10 : 0;
-  const baselinePct = 20.0; // 2 of 10 digits per element under a uniform distribution
+  const baselinePct = totalCount > 0 ? Math.round((expected / totalCount) * 1000) / 10 : 20;
   const deviation = Math.round((observedPct - baselinePct) * 10) / 10;
   return { drawsAnalysed: draws.length, digitsAnalysed: totalCount, observedPct, baselinePct, deviation };
 }
@@ -1113,8 +1132,8 @@ function renderLotteryPredictions(p, _unusedRefreshSeed) {
      return `<div style="font-size:11px;background:#f5f3ec;border-left:3px solid var(--gold);padding:8px 10px;border-radius:0 6px 6px 0;margin-bottom:10px;line-height:1.6">
        <strong>${isZh ? '历史相关性检验（诚实披露）' : 'Historical Correlation Check (Honest Disclosure)'}:</strong><br>
        ${isZh
-         ? `在 ${drawCount} 期实际历史开奖（共 ${correlation.digitsAnalysed} 个数字）中，与该日期八字日主五行相符的数字出现率为 <strong style="color:${deviationColor}">${correlation.observedPct}%</strong>（随机基准约 ${correlation.baselinePct}%，差异 ${correlation.deviation > 0 ? '+' : ''}${correlation.deviation}%）。`
-         : `Across ${drawCount} real historical draws (${correlation.digitsAnalysed} digits analysed), digits matching that date's BaZi Day Master element appeared <strong style="color:${deviationColor}">${correlation.observedPct}%</strong> of the time (random baseline ≈${correlation.baselinePct}%, deviation ${correlation.deviation > 0 ? '+' : ''}${correlation.deviation}%).`}
+         ? `在 ${drawCount} 期实际历史开奖（共 ${correlation.digitsAnalysed} 个数字）中，与该日期八字日干五行相符的数字出现率为 <strong style="color:${deviationColor}">${correlation.observedPct}%</strong>（随机基准约 ${correlation.baselinePct}%，差异 ${correlation.deviation > 0 ? '+' : ''}${correlation.deviation}%）。`
+         : `Across ${drawCount} real historical draws (${correlation.digitsAnalysed} digits analysed), digits matching that date's BaZi Day Stem element appeared <strong style="color:${deviationColor}">${correlation.observedPct}%</strong> of the time (random baseline ≈${correlation.baselinePct}%, deviation ${correlation.deviation > 0 ? '+' : ''}${correlation.deviation}%).`}
        ${isZh
          ? ' 新加坡博彩为官方认证的随机抽奖，理论上不应与任何命理体系存在真实因果关系——上述数字若接近基准值，恰恰是符合预期的诚实结果，而非本应用能力不足。'
          : ' Singapore Pools draws are certified random processes with no real causal link to any date-based system - a result close to the baseline above is the honest, expected outcome, not a limitation of this feature.'}
@@ -1142,7 +1161,7 @@ function renderLotteryPredictions(p, _unusedRefreshSeed) {
      let consolationsStr = prizeBlocks.consolation.map(n => highlightWithFavourites4D(n, suggested4D, fav4D)).join(', ') || noBlocksNote;
      const tierColor = (tierWeight[tier]||0) > 0 ? 'var(--success)' : (tierWeight[tier]||0) < 0 ? 'var(--danger)' : 'var(--muted)';
      html4D += `<div class="draw-card">
-        <div><span class="pill">${isZh ? '开奖日期' : 'Draw Date'}: ${draw.date}</span><div style="font-size:10px;font-weight:700;color:${tierColor};margin-top:5px">${isZh ? '当日五行' : 'Day Element Tier'}: ${tier}</div></div>
+        <div><span class="pill">${isZh ? '开奖日期' : 'Draw Date'}: ${draw.date}</span><div style="font-size:10px;font-weight:700;color:${tierColor};margin-top:5px">${isZh ? '日课评级（择日）' : 'Date Rating (Ze Ri)'}: ${isZh ? (ZERI_TIER_LABEL_ZH[tier] || tier) : tier}</div></div>
         <div style="font-size:12px;margin:8px 0;background:#f5f3ec;padding:8px;border-radius:6px;color:var(--muted);line-height:1.5;">
           <strong>${isZh ? 'Top 3 (前三奖)' : 'Top 3'}:</strong> <span style="color:var(--plum)">1st:</span> ${highlightWithFavourites4D(actual4D[0], suggested4D, fav4D)}, <span style="color:var(--plum)">2nd:</span> ${highlightWithFavourites4D(actual4D[1], suggested4D, fav4D)}, <span style="color:var(--plum)">3rd:</span> ${highlightWithFavourites4D(actual4D[2], suggested4D, fav4D)}<br>
           <div style="margin-top:4px;font-size:11px"><strong>${bt('Starter','入围奖')}:</strong> ${startersStr}</div>
@@ -1154,7 +1173,7 @@ function renderLotteryPredictions(p, _unusedRefreshSeed) {
      </div>`;
    });
 
-   html4D += `<h4 style="margin-top:20px;color:var(--plum);border-bottom:1px solid var(--sand);padding-bottom:5px">${isZh ? '未来 3 期高潜预测' : 'Upcoming 3 Draws Prediction'}</h4>
+   html4D += `<h4 style="margin-top:20px;color:var(--plum);border-bottom:1px solid var(--sand);padding-bottom:5px">${isZh ? '未来 3 期选号' : 'Upcoming 3 Draws Picks'}</h4>
    <div style="font-size:10px;color:var(--muted);margin-bottom:6px">${liveDataUsed
      ? (isZh ? `开奖纯属随机，任何号码中奖机率相同。本组号码先取命局喜用五行（及开奖日天干五行）的数字，再按 ${historyDrawsUsedFor4D} 期历史开奖的位置频率排序。生成后永久保存，不再变更。` : `Draws are random: every number has the same chance of winning. These picks put first the digits whose element is favourable in your chart (and matches the draw day's element), then order them by how often each appeared in that position over ${historyDrawsUsedFor4D} draws. A saved pick is never changed.`)
      : (isZh ? `注：暂时无法取得最新开奖数据，当前依据应用内置的 ${historyDrawsUsedFor4D} 期快照推算，一经生成即永久保存。` : `Note: the latest results could not be loaded just now - these are based on the ${historyDrawsUsedFor4D}-draw snapshot built into the app. Once generated, predictions are saved permanently.`)}</div>
@@ -1167,8 +1186,8 @@ function renderLotteryPredictions(p, _unusedRefreshSeed) {
      const tierColor = (tierWeight[tier]||0) > 0 ? 'var(--success)' : (tierWeight[tier]||0) < 0 ? 'var(--danger)' : 'var(--muted)';
      const suggested = getOrCreatePrediction('fourD', isoDate, p);
      const genAt = getPredictionGeneratedAt('fourD', isoDate);
-     const genAtLine = genAt ? `<div class="calculated-as-of">${isZh ? `计算于：${genAt.slice(0,10)}` : `Calculated on: ${genAt.slice(0,10)}`}</div>` : '';
-     html4D += `<div class="draw-card"><div><span class="pill">${isZh ? '未来预测' : 'Upcoming Draw'}: ${formatDrawDate(d)}</span><div style="font-size:10px;font-weight:700;color:${tierColor};margin-top:5px">${isZh ? '当日五行' : 'Day Element Tier'}: ${tier}</div></div>${suggested ? `<div class="prediction-row" style="margin-top:8px">${suggested.map(n => `<div class="prediction-item">${n}</div>`).join('')}</div>` : waitingNote()}${genAtLine}</div>`;
+     const genAtLine = genAt ? `<div class="calculated-as-of">${isZh ? `计算于：${localIsoDate(new Date(genAt))}` : `Calculated on: ${localIsoDate(new Date(genAt))}`}</div>` : '';
+     html4D += `<div class="draw-card"><div><span class="pill">${isZh ? '未来开奖' : 'Upcoming Draw'}: ${formatDrawDate(d)}</span><div style="font-size:10px;font-weight:700;color:${tierColor};margin-top:5px">${isZh ? '日课评级（择日）' : 'Date Rating (Ze Ri)'}: ${isZh ? (ZERI_TIER_LABEL_ZH[tier] || tier) : tier}</div></div>${suggested ? `<div class="prediction-row" style="margin-top:8px">${suggested.map(n => `<div class="prediction-item">${n}</div>`).join('')}</div>` : waitingNote()}${genAtLine}</div>`;
    });
    
    html4D += renderPastDrawsBrowser('fourD', isZh);
@@ -1190,7 +1209,7 @@ function renderLotteryPredictions(p, _unusedRefreshSeed) {
      let addStr = highlightWithFavouritesTOTO(draw.additional, suggestedToto, favToto, true);
      const tierColor = (tierWeight[tier]||0) > 0 ? 'var(--success)' : (tierWeight[tier]||0) < 0 ? 'var(--danger)' : 'var(--muted)';
      htmlToto += `<div class="draw-card">
-        <div><span class="pill">${isZh ? '开奖日期' : 'Draw Date'}: ${draw.date}</span><div style="font-size:10px;font-weight:700;color:${tierColor};margin-top:5px">${isZh ? '当日五行' : 'Day Element Tier'}: ${tier}</div></div>
+        <div><span class="pill">${isZh ? '开奖日期' : 'Draw Date'}: ${draw.date}</span><div style="font-size:10px;font-weight:700;color:${tierColor};margin-top:5px">${isZh ? '日课评级（择日）' : 'Date Rating (Ze Ri)'}: ${isZh ? (ZERI_TIER_LABEL_ZH[tier] || tier) : tier}</div></div>
         <div style="font-size:12px;margin:8px 0;background:#f5f3ec;padding:8px;border-radius:6px;color:var(--muted)">
           <strong>${isZh ? '实际开奖 (6+1)' : 'Actual Results (6+1)'}:</strong> ${winStr} <span style="color:var(--plum);font-weight:bold">(+${addStr})</span>
         </div>
@@ -1209,7 +1228,7 @@ function renderLotteryPredictions(p, _unusedRefreshSeed) {
      </div>`;
    });
 
-   htmlToto += `<h4 style="margin-top:20px;color:var(--plum);border-bottom:1px solid var(--sand);padding-bottom:5px">${isZh ? '未来 3 期高潜预测（7数系统投注）' : 'Upcoming 3 Draws Prediction (System 7 entry)'}</h4>
+   htmlToto += `<h4 style="margin-top:20px;color:var(--plum);border-bottom:1px solid var(--sand);padding-bottom:5px">${isZh ? '未来 3 期选号（7数系统投注）' : 'Upcoming 3 Draws Picks (System 7 entry)'}</h4>
    <div style="font-size:10px;color:var(--muted);margin-bottom:6px">${liveDataUsed
      ? (isZh ? `开奖纯属随机，任何号码中奖机率相同。本组号码先取末位数字五行合命局喜用（及开奖日天干五行）者，再按 ${historyDrawsUsedForToto} 期历史开奖频率排序。生成后永久保存，不再变更。每组为7数系统投注，涵盖该7个号码中所有6数组合。` : `Draws are random: every number has the same chance of winning. These picks put first the numbers whose last digit's element is favourable in your chart (and matches the draw day's element), then order them by how often each appeared over ${historyDrawsUsedForToto} draws. A saved pick is never changed. Each set is a System 7 entry, covering every 6-number combination within its 7 numbers.`)
      : (isZh ? `注：暂时无法取得最新开奖数据，当前依据应用内置的 ${historyDrawsUsedForToto} 期快照推算，一经生成即永久保存。每组为7数系统投注。` : `Note: the latest results could not be loaded just now - these are based on the ${historyDrawsUsedForToto}-draw snapshot built into the app. Once generated, predictions are saved permanently. Each set is a System 7 entry.`)}</div>
@@ -1222,8 +1241,8 @@ function renderLotteryPredictions(p, _unusedRefreshSeed) {
      const tierColor = (tierWeight[tier]||0) > 0 ? 'var(--success)' : (tierWeight[tier]||0) < 0 ? 'var(--danger)' : 'var(--muted)';
      const suggested = getOrCreatePrediction('toto', isoDate, p);
      const genAt = getPredictionGeneratedAt('toto', isoDate);
-     const genAtLine = genAt ? `<div class="calculated-as-of">${isZh ? `计算于：${genAt.slice(0,10)}` : `Calculated on: ${genAt.slice(0,10)}`}</div>` : '';
-     htmlToto += `<div class="draw-card"><div><span class="pill">${isZh ? '未来预测' : 'Upcoming Draw'}: ${formatDrawDate(d)}</span><div style="font-size:10px;font-weight:700;color:${tierColor};margin-top:5px">${isZh ? '当日五行' : 'Day Element Tier'}: ${tier}</div></div><div style="margin-top:8px">${suggested ? suggested.map(balls => `<div class="toto-balls">${balls.map(n => `<div class="toto-ball">${n}</div>`).join('')}</div>`).join('') : waitingNote()}</div>${genAtLine}</div>`;
+     const genAtLine = genAt ? `<div class="calculated-as-of">${isZh ? `计算于：${localIsoDate(new Date(genAt))}` : `Calculated on: ${localIsoDate(new Date(genAt))}`}</div>` : '';
+     htmlToto += `<div class="draw-card"><div><span class="pill">${isZh ? '未来开奖' : 'Upcoming Draw'}: ${formatDrawDate(d)}</span><div style="font-size:10px;font-weight:700;color:${tierColor};margin-top:5px">${isZh ? '日课评级（择日）' : 'Date Rating (Ze Ri)'}: ${isZh ? (ZERI_TIER_LABEL_ZH[tier] || tier) : tier}</div></div><div style="margin-top:8px">${suggested ? suggested.map(balls => `<div class="toto-balls">${balls.map(n => `<div class="toto-ball">${n}</div>`).join('')}</div>`).join('') : waitingNote()}</div>${genAtLine}</div>`;
    });
    
    htmlToto += renderPastDrawsBrowser('toto', isZh);

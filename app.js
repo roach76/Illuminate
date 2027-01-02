@@ -506,7 +506,7 @@ function buildAddressMandatoryReminderHTML(addr) {
 function composeAddressString(a) {
   if (!a) return '';
   const line1 = [a.houseNumber, a.streetName].filter(Boolean).join(' ');
-  const line2 = a.unit ? `#${a.unit}` : '';
+  const line2 = a.unit ? `#${String(a.unit).trim().replace(/^#+\s*/, '')}` : '';
   const line3 = [a.city, a.postalCode].filter(Boolean).join(' ');
   return [line1, line2, line3, a.country].filter(Boolean).join(', ');
 }
@@ -2204,7 +2204,8 @@ function buildSummaryPdfHTML(prefix, fullRoot) {
   page(bt('Where to Find the Detail', '详情查阅指南'),
     titles.length ? block(bt('Sections of your full report', '完整报告章节'), `<div style="font-size:13px">${bt('The full report was saved together with this summary. It covers:', '完整报告已与本摘要一同保存，内容包括：')}</div>${list(titles)}`) : '');
 
-  return `<div style="font-family:Georgia,serif;color:#182030">${parts.join('')}</div>`;
+  const out = `<div style="font-family:Georgia,serif;color:#182030">${parts.join('')}</div>`;
+  return isUnder18(p) ? minorText(out) : out;
 }
 
 async function buildDrawnPdfDocument(prefix, onProgress) {
@@ -5845,6 +5846,31 @@ function unknownTimeNote() {
 }
 // Readings drawn from general tables speak to adults. In an under-18 report these phrases are reworded.
 const MINOR_WORDING = [
+  ['money is contested by peers and rivals', 'belongings and chances are contested by peers'],
+  ['钱财易被同辈与对手分走', '物品与机会易被同辈分走'],
+  ['love, values, and attraction', 'likes and values'],
+  ['爱情、价值观与吸引力', '喜好与价值观'],
+  ['magnetism and attraction', 'liveliness and charm'],
+  ['魅力与吸引力', '活泼与亲和力'],
+  ['being taken advantage of or money slipping away', 'being taken advantage of or losing things'],
+  ['易被占便宜或钱财外流', '易被占便宜或遗失物品'],
+  ['人缘与恋情——有魅力，亦可能添纠葛', '人缘——有魅力、受欢迎'],
+  ['惟亦主感情纠葛', '惟亦易分心'],
+  ['Romance/Scholarly Star (文昌)', 'Scholarly Star (文昌)'],
+  ['expect rivalry over money and opportunity', 'expect more rivalry with peers'],
+  ['钱财与机会上的竞争增多', '同辈之间的竞争增多'],
+  ['income and business openings are the likely throughline', 'practical skills and visible results are the likely throughline'],
+  ['收入与商机是主轴', '务实能力与具体成果是主轴'],
+  ['money matters may demand more than they return', 'wanting things may take more effort than it returns'],
+  ['财务可能耗神多于收益', '事务可能耗神多于收获'],
+  ['structure, recognition and position can follow', 'structure and recognition can follow'],
+  ['制度、认可与职位可期', '规矩与认可可期'],
+  ['structure, recognition and position to work in your favour', 'structure and recognition to work in your favour'],
+  ['制度、认可与职位对您有利', '规矩与认可对您有利'],
+  ['your Spouse palace', 'your close-bonds palace (夫妻宫)'],
+  ['您的夫妻宫', '您的夫妻宫（孩童看亲近关系）'],
+  ['travel, relocation, business trips, and other movement-related activity', 'travel, moves and other movement-related activity'],
+  ['出行、搬迁、出差及其他与移动相关的事务', '出行、搬迁及其他与移动相关的事务'],
   ['wealth, business deals, investments, growth-oriented activity', 'growth and new activities'],
   ['财运、商业交易、投资、拓展性事务', '成长与新的尝试'],
   ['wealth, business deals, and growth-oriented investment', 'growth and new activities'],
