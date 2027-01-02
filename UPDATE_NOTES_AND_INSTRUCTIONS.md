@@ -1,5 +1,17 @@
 # Illuminate — Update Notes & Instructions
 
+## 2027-01-02 - Child reports: month and hour pillar wording, remaining limits completed
+
+**Requested:** remove "work" from the month pillar line in under-18 reports, and complete the checks that still had limits.
+
+**Changed (under-18 reports only):** the month pillar reads "parents and siblings" (父母与手足), its card says it is read for parents, siblings and the surroundings the child grows up in, and the hour pillar reads "later life" (晚年) in place of "children and the results of your work" and "children, later life". These follow each pillar's traditional palace (月柱 父母兄弟, 时柱 晚年).
+
+**Limits completed:** the English child and adult reports were read (repeated lines once). Lunar dates before 1920 were checked too: all 59 days from 1901 that differ from ICU fall in 1917, where the month with no principal solar term is the one the app marks as leap, so the app is right on every disputed day from 1901 to 2099.
+
+**Checked:** tests/test_dive17b_fixes.js (private, now 47 checks); full suite 3283 checks, 0 failed, across 148 files.
+
+**Noted, not changed:** some other general sentences in a child's report still speak to adults (work and wealth in the Sheng Qi direction, business introductions, written agreements, fine print, the Partner Compatibility row).
+
 ## 2027-01-02 - Five wording fixes, 亹 stroke count, remedy source, limits completed
 
 **Requested:** make every recommendation grounded and defensible, fix all, and complete the checks that had limits.

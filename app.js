@@ -5965,7 +5965,19 @@ const MINOR_WORDING = [
   ['助事业发展与思路清晰', '助学业与思路清晰'],
   ['but can also indicate romantic complications', 'but can also bring distraction'],
   ['a white star associated with property and wealth accumulation', 'a white star associated with steady gains'],
-  ['主置业与财富积累', '主稳步增益']
+  ['主置业与财富积累', '主稳步增益'],
+  // A child's month pillar is read by its traditional family palace (父母兄弟宫) and the hour pillar by later life
+  // (晚年): work and offspring are adult matters.
+  ['work, parents and siblings', 'parents and siblings'],
+  ['工作、父母与手足', '父母与手足'],
+  ['children and the results of your work', 'later life'],
+  ['子女与工作成果', '晚年'],
+  ['Month Pillar carries the most weight for career/social positioning.', 'Month Pillar is read for parents, siblings and the surroundings you grow up in.'],
+  ['月柱在事业与社会定位上权重最大。', '月柱主看父母、手足与成长环境。'],
+  ['Month Pillar (career, parents)', 'Month Pillar (parents, siblings)'],
+  ['月柱（事业、父母）', '月柱（父母、手足）'],
+  ['Hour Pillar (children, later life)', 'Hour Pillar (later life)'],
+  ['时柱（子女、晚年）', '时柱（晚年）']
 ];
 function minorText(s) {
   return typeof s === 'string' ? MINOR_WORDING.reduce((out, [from, to]) => out.split(from).join(to), s) : s;
