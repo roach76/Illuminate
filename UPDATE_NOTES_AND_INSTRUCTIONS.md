@@ -1,5 +1,16 @@
 # Illuminate — Update Notes & Instructions
 
+## 2027-01-02 - Business partners scored without couple rules
+
+**Requested:** treat business partners like other non-couples.
+
+**Changed:**
+1. Business partner scores no longer count the Day Branch (spouse palace) or Discepolo's couple points; the Western factor is Ptolemy, Tetrabiblos IV.7.
+2. The business partner's Western astrology box and pop-up use the same rule, and the Partner Alignment and household readings describe the factors accordingly.
+3. Only You and your Life Partner are scored as a couple. Business partner scores can differ from before.
+
+**Tests:** tests/test_family_pairs_and_minor_affinity.js extended.
+
 ## 2027-01-02 - Children Affinity hidden for under-18s; parent-and-child comparisons no longer use couple rules
 
 **Requested:** hide Children Affinity for under-18s, and look for an established parent-child method before changing how those comparisons are scored.

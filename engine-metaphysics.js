@@ -3318,20 +3318,23 @@ function ptolemyFriendship(pA, pB, chartA, chartB) {
   };
   const a = places(pA, chartA), b = places(pB, chartB), n = Math.min(a.length, b.length);
   let good = 0;
+  const rows = [];
   for (let k = 0; k < n; k++) {
     const apart = Math.min(mod(a[k] - b[k], 12), mod(b[k] - a[k], 12));
     const exchanged = [...Array(n).keys()].some((j) => j !== k && a[k] === b[j] && a[j] === b[k]);
-    if (exchanged || apart === 0 || apart === 2 || apart === 4) good++;
+    const friendly = exchanged || apart === 0 || apart === 2 || apart === 4;
+    if (friendly) good++;
+    rows.push({ point: ['Sun', 'Moon', 'Ascendant', 'Part of Fortune'][k], pointZh: ['太阳', '月亮', '上升点', '福点'][k], signA: ZODIAC_SIGN_ORDER[a[k]], signB: ZODIAC_SIGN_ORDER[b[k]], friendly });
   }
-  return { places: n, good, bad: n - good, v: Math.sign(2 * good - n) };
+  return { places: n, good, bad: n - good, v: Math.sign(2 * good - n), rows };
 }
 function calculateTrueCompatibility(p1, p2, isBusiness = false, isMarriage = false) {
   if (!p1 || !p2) return { score: 50, breakdown: [bt('No comparison profile available yet.', '尚无可供比较的档案。')] };
   const breakdown = [], marks = [];
   const factor = (v, en, zh) => { marks.push(v); breakdown.push(bt(`${v > 0 ? '✔' : v < 0 ? '✘' : '•'} ${en}`, `${v > 0 ? '✔' : v < 0 ? '✘' : '•'} ${zh}`)); };
   const b1 = p1.bazi, b2 = p2.bazi;
-  // Parent and child, siblings and others in a household: rules made for couples are left out.
-  const notCouple = !isBusiness && !isMarriage;
+  // Only a Life Partner pair is a couple. For business partners, family and household, rules made for couples are left out.
+  const notCouple = !isMarriage;
   // Shown for information only: there is no rule here for counting these against a pairing, so they do not count for one either.
   const note = (en, zh) => breakdown.push(bt(`– Not scored: ${en}`, `– 不计分：${zh}`));
 

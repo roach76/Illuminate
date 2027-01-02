@@ -6364,8 +6364,8 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       })();
       const elementLine = cr?.breakdown?.[0] || bt('Elemental Day Master interaction analysed.', '已分析日主五行互动关系。');
 
-      chars = bt(`${partnerLabel} compatibility score: ${score}%. Each factor below is marked for (✔), against (✘) or neutral (•): BaZi (day stems, day and year branches, NaYin, Useful God), ${isBiz ? 'Ba Zhai Kua group' : 'the marriage matching of the two Kua numbers (吕才合婚)'}, I Ching, Numerology, Western astrology, Qi Men and the current Da Yun, where both charts have the data. Bone Weight and Zi Wei are shown (–) but not scored, as there is no rule here for counting them against a pairing. Da Liu Ren, Tai Yi, face, palm and name readings have no rule for pairing two people and are not scored.`,
-        `${isBiz?'事业伙伴':'伴侣'}契合度评分：${score}%。下列各项标示有利（✔）、不利（✘）或中性（•）：八字（日干、日支与年支、纳音、用神）、${isBiz?'八宅命卦':'两人命卦的吕才合婚'}、易经、数字命理、西方占星、奇门遁甲与当前大运（以双方资料齐备者计）。称骨与紫微斗数仅列示（–），不计分：本应用并无据以扣分之规则。大六壬、太乙、面相、手相与姓名并无合婚规则，故不计分。`);
+      chars = bt(`${partnerLabel} compatibility score: ${score}%. Each factor below is marked for (✔), against (✘) or neutral (•): BaZi (day stems, ${isBiz ? 'year branches' : 'day and year branches'}, NaYin, Useful God), ${isBiz ? 'Ba Zhai Kua group' : 'the marriage matching of the two Kua numbers (吕才合婚)'}, I Ching, Numerology, Western astrology, Qi Men and the current Da Yun, where both charts have the data. Bone Weight and Zi Wei are shown (–) but not scored, as there is no rule here for counting them against a pairing. Da Liu Ren, Tai Yi, face, palm and name readings have no rule for pairing two people and are not scored.`,
+        `${isBiz?'事业伙伴':'伴侣'}契合度评分：${score}%。下列各项标示有利（✔）、不利（✘）或中性（•）：八字（日干、${isBiz?'年支':'日支与年支'}、纳音、用神）、${isBiz?'八宅命卦':'两人命卦的吕才合婚'}、易经、数字命理、西方占星、奇门遁甲与当前大运（以双方资料齐备者计）。称骨与紫微斗数仅列示（–），不计分：本应用并无据以扣分之规则。大六壬、太乙、面相、手相与姓名并无合婚规则，故不计分。`);
       exp = `${cr ? cr.breakdown.join(' ') : bt(isBiz ? 'Business compatibility strips emotion, targeting core profit distribution and execution speed.' : 'This compatibility chart reveals deep resonance and friction points in the emotional relationship.', isBiz ? '事业契合度分析剔除情感因素，聚焦核心利润分配与执行效率。' : '此契合度分析揭示情感关系中的深层共鸣与摩擦点。')} ${zodiacLine}`;
       traits = score >= 75 ? bt(`A high-resonance pairing - the elemental and Zodiac factors are more supportive than conflicting, giving the ${isBiz?'partnership':'relationship'} a naturally stable foundation.`, `高度共鸣的组合——五行与生肖因素相助多于相冲，为${isBiz?'合作关系':'感情关系'}奠定天然稳定的基础。`)
         : score > 50 ? bt(`A workable pairing with a healthy mix of natural resonance and friction points that both parties will need to consciously manage.`, `可行的组合，天然共鸣与摩擦点兼而有之，双方需刻意加以管理。`)
@@ -6581,7 +6581,7 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
         const weakest = pairs.reduce((worst, pr) => pr.cr.score < worst.cr.score ? pr : worst, pairs[0]);
         const tableRows = pairs.map(pr => bt(`${pr.a.label} ↔ ${pr.b.label}: ${pr.cr.score}%`, `${pr.a.label} ↔ ${pr.b.label}：${pr.cr.score}%`)).join(bt('; ', '；'));
         chars = bt(`Full household compatibility: ${roster.length} people, ${pairs.length} pair${pairs.length===1?'':'s'} compared, overall household score ${overall}%. ${tableRows}.`, `完整家庭契合度：共 ${roster.length} 人，比对 ${pairs.length} 对，家庭总体评分 ${overall}%。${tableRows}。`);
-        exp = bt(`This score is computed the same way as this app's own Life Partner and Business Partner compatibility readings - Day Master elements, day and year branches, NaYin, Useful God, Kua group (for you and your Life Partner, the marriage matching 吕才合婚), I Ching, Numerology, Qi Men Dun Jia, Western Astrology and the current Da Yun - just applied to EVERY pair of people living in the household at once, not only you against one other person.`, `此评分的计算方式与本应用的伴侣及事业伙伴契合度解读完全相同——基于日主五行、日支与年支、纳音、用神、命卦组别（您与生活伴侣则用吕才合婚）、易经、数字命理、奇门遁甲、西方占星及当前大运——只是同时应用于家中每一对成员，而不仅是您与单一一人之间的比对。`);
+        exp = bt(`This score is computed the same way as this app's own Life Partner and Business Partner compatibility readings - Day Master elements, year branches, NaYin, Useful God, Kua group, I Ching, Numerology, Qi Men Dun Jia, Western Astrology and the current Da Yun. Rules made only for couples (day branches, the marriage matching 吕才合婚 and Discepolo's couple points) count for you and your Life Partner alone; every other pair uses Ptolemy's rule for the Western factor. It is applied to EVERY pair of people living in the household at once, not only you against one other person.`, `此评分的计算方式与本应用的伴侣及事业伙伴契合度解读完全相同——基于日主五行、年支、纳音、用神、命卦组别、易经、数字命理、奇门遁甲、西方占星及当前大运。仅用于婚恋的规则（日支、吕才合婚与Discepolo合盘积分）只计于您与生活伴侣；其他各对的西方占星一项采用托勒密两盘友好法。此评分应用于家中每一对成员，而不仅是您与单一一人之间的比对。`);
         traits = bt(overall >= 75 ? `A strongly harmonious household overall - most pairings reinforce rather than clash.` : overall >= 50 ? `A workable, ordinary household mix - some pairings are naturally easier than others, which is the norm rather than a concern.` : `A household with more friction points than usual across its pairings - worth using the individual pairwise readings below to plan around specific relationships rather than treating the household as a single unit.`,
           overall >= 75 ? `整体上是一个和谐度很高的家庭 —— 大多数配对彼此增益而非冲突。` : overall >= 50 ? `属于普通、可运作的家庭组合 —— 部分配对本就比其他配对更轻松相处，这是常态而非隐忧。` : `此家庭在各配对之间的摩擦点多于一般水平 —— 建议参考下方各对的个别解读，针对具体关系分别规划，而非将整个家庭视为单一整体。`);
         hl = [bt(`Overall household score: ${overall}%.`, `家庭总体评分：${overall}%。`), bt(`Strongest pairing: ${strongest.a.label} ↔ ${strongest.b.label} (${strongest.cr.score}%).`, `契合度最高：${strongest.a.label} ↔ ${strongest.b.label}（${strongest.cr.score}%）。`)].concat(pairs.length > 1 ? [bt(`Most in need of active management: ${weakest.a.label} ↔ ${weakest.b.label} (${weakest.cr.score}%).`, `最需主动经营：${weakest.a.label} ↔ ${weakest.b.label}（${weakest.cr.score}%）。`)] : []);
@@ -6776,7 +6776,22 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       }) : [];
       if (synastry && synastry.destiny) topContacts.push(bt(`Destiny signs (${p.astro.en} and ${partnerP.astro.en} share a quality): 5 points`, `命运星座（${p.astro.en}与${partnerP.astro.en}性质相同）：5分`));
 
-      if (synastry) {
+      if (isBiz && hasFullCharts) {
+        // Business partners are not a couple, so Discepolo's couple points are not used (see ptolemyFriendship).
+        const f = ptolemyFriendship(p, partnerP, natalChartA, natalChartB);
+        const lines = f.rows.map(r => bt(`${r.point}: yours in ${r.signA}, theirs in ${r.signB} - ${r.friendly ? 'friendly' : 'unfriendly'}`, `${r.pointZh}：您在${SIGN_NAME_ZH[r.signA]}，对方在${SIGN_NAME_ZH[r.signB]}——${r.friendly ? '相合' : '不合'}`));
+        const verdict = f.v > 0 ? ['leans to friendship', '偏于友好'] : f.v < 0 ? ['leans to disagreement', '偏于不和'] : ['is evenly balanced', '吉凶相当'];
+        chars = bt(`Astrology compatibility with ${partnerP.displayName} (${partnerLabel}) by Ptolemy's rule for two charts: ${f.good} of ${f.places} places in friendly signs, so the comparison ${verdict[0]}.`,
+          `与${partnerLabel}${partnerP.displayName}的占星契合度（托勒密两盘友好法）：${f.places}处中${f.good}处星座相合，整体${verdict[1]}。`);
+        exp = bt(`Ptolemy, Tetrabiblos IV.7, compares the signs of the Sun, Moon, Ascendant and Part of Fortune in both charts. The same sign, places exchanged between the charts, trine and sextile are friendly; square, opposition and signs one or five apart are not. ${f.places === 4 ? 'All four places are compared.' : 'Only the Sun and Moon are compared, as an Ascendant is unknown.'}`,
+          `托勒密《占星四书》第四卷第七章比较两盘太阳、月亮、上升点与福点所在星座。同座、两盘互换位置、三分与六分为相合；四分、对分及相隔一或五个星座为不合。${f.places === 4 ? '四处全部比较。' : '因上升点不详，仅比较太阳与月亮。'}`);
+        traits = bt('The majority of places decides; this is one factor in the Partner Alignment Reading.', '以多数之处定论；此项为伴侣契合分析中的一个因素。');
+        hl = lines;
+        pos = [bt('A classical rule meant for any two people, including friendships formed for profit.', '此为适用于任何两人的古典法则，包括因利益结成的交谊。')];
+        neg = [bt('It reads signs only, so it does not measure how strong a single contact is.', '此法只看星座，不衡量单个相位的强弱。')];
+        cau = [bt(`Revisit if either person's birth date, time or place is corrected.`, '若任一方的出生日期、时间或地点有更正，请重新查阅。'), bt('Read it beside the Partner Alignment Reading, not instead of it.', '请与伴侣契合分析并读，而非取代之。')];
+        opts = { remedies: bt(['Put roles, money and decision rights in writing whatever the charts show.'], ['无论命盘如何，分工、款项与决策权均应以书面订明。']) };
+      } else if (synastry) {
         const band = synastry.band, high = synastry.points >= 10;
         chars = bt(`Astrology compatibility with ${partnerP.displayName} (${partnerLabel}) by Discepolo's points method: ${synastry.points} points, which he calls "${band.en}". Sun signs: ${p.astro.en} and ${partnerP.astro.en}, an astrologically ${relation} pairing.`,
           `与${partnerLabel}${partnerP.displayName}的占星契合度（Discepolo积分法）：${synastry.points}分，属「${band.zh}」。太阳星座：${p.astro.en}与${partnerP.astro.en}，占星上属${relZh}配对。`);
@@ -10325,9 +10340,13 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
       // this app (BaZi/Zodiac, Mobile Number, Vehicle Plate, Address) already shows its score at a glance
       // rather than only inside the collapsed deep-analysis card. Reuses the same computePairSynastry
       // engine the deep-analysis card itself calls (engine-metaphysics.js) - not a second source of truth.
-      const astroSynastryBox = (targetP) => {
+      const astroSynastryBox = (targetP, isBusiness) => {
         if (!(p?.bazi?.birthMomentUTC && targetP?.bazi?.birthMomentUTC)) return '';
         const chartA = computeFullNatalChart(p.bazi.birthMomentUTC), chartB = computeFullNatalChart(targetP.bazi.birthMomentUTC);
+        if (isBusiness) {
+          const f = ptolemyFriendship(p, targetP, chartA, chartB);
+          return `<div class="calc-box" style="margin-bottom:10px"><strong>${bt('Astrology Compatibility (Ptolemy)','占星契合度（托勒密两盘友好法）')}: <span style="font-size:18px;color:var(--plum)">${bt(`${f.good} of ${f.places}`, `${f.places}处中${f.good}处`)}</span> ${bt('places friendly', '星座相合')}</strong></div>`;
+        }
         const syn = computePairSynastry(p, targetP, chartA, chartB);
         return `<div class="calc-box" style="margin-bottom:10px"><strong>${bt('Astrology Compatibility (Discepolo)','占星契合度（Discepolo积分法）')}: <span style="font-size:18px;color:var(--plum)">${syn.points} ${bt('points', '分')}</span> - ${bt(syn.band.en, syn.band.zh)}</strong></div>`;
       };
@@ -10338,7 +10357,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
       }
       if (u?.businessPartner) {
         const bizP = getProfileData(u.businessPartner);
-        blocks += `<article class="reading"><span class="pill">${trPill(`Astrology Compatibility - Business Partner`)}</span>${astroSynastryBox(bizP)}${generateDeepAnalysisData('astro_compat', p, {title: `Astrology Compatibility with ${bizP.displayName} (Business Partner)`, partnerP: bizP, isBusiness: true})}</article>`;
+        blocks += `<article class="reading"><span class="pill">${trPill(`Astrology Compatibility - Business Partner`)}</span>${astroSynastryBox(bizP, true)}${generateDeepAnalysisData('astro_compat', p, {title: `Astrology Compatibility with ${bizP.displayName} (Business Partner)`, partnerP: bizP, isBusiness: true})}</article>`;
       }
       return blocks;
     })()}
