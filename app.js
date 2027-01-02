@@ -5985,7 +5985,9 @@ const MINOR_WORDING = [
   ['agree matters in writing', 'talk matters through'],
   ['事项写明', '把事情说清楚'],
   ['read the fine print before you sign', 'keep agreed rules'],
-  ['签字之前细读条款', '遵守约定的规则']
+  ['签字之前细读条款', '遵守约定的规则'],
+  ['trim commitments you no longer need', 'tidy away what you no longer use'],
+  ['精简不再需要的承诺', '收好不再用的物品']
 ];
 function minorText(s) {
   return typeof s === 'string' ? MINOR_WORDING.reduce((out, [from, to]) => out.split(from).join(to), s) : s;

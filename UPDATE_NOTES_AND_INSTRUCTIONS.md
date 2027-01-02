@@ -1,5 +1,13 @@
 # Illuminate — Update Notes & Instructions
 
+## 2027-01-02 - One more line reworded for children
+
+**Requested:** change the last adult phrase on the metal-month advice line.
+
+**Changed:** in under-18 reports "trim commitments you no longer need" reads "tidy away what you no longer use" (收好不再用的物品). Adult reports are unchanged.
+
+**Checked:** tests/test_dive17b_fixes.js (private); new exports in both languages. Full suite 3318 checks, 0 failed, across 148 files.
+
 ## 2027-01-02 - Five more lines reworded for children, and the list of tied influences
 
 **Requested:** make the six changes listed after the reports were read.
