@@ -1,5 +1,21 @@
 # Illuminate — Update Notes & Instructions
 
+## 2027-01-02 - Eight fixes from the last full check
+
+**Requested:** fix all the findings with grounded, defensible changes, and complete the checks that had limits.
+
+**Changed:**
+1. The summary and the yearly Western reading are headed by the Chinese (Li Chun) year like the other sections. From January to early February the yearly reading lists that year as well as the calendar years, and says why.
+2. Qi Men no longer calls one 生门 two signals: when the Life Palace is the Wealth Palace the report says it is one signal.
+3. Unfavourable Eight Mansions stars are answered by direction, not by mirrors, plants or water. The pairing is the traditional saying 生气降五鬼、天医欺绝命、延年压六煞、伏位消祸害 (later-tradition mnemonic; no original classical text is claimed).
+4. Career: tied Ten God influences are shown one by one as a mixed picture, and the Hurting Officer sentence no longer contradicts a structured career path.
+5. A child's report no longer carries the two remaining adult phrases.
+6. Each Qi Men door name carries its meaning, so 景门 (View) and 惊门 (Alarm) can be told apart.
+7. The hourly summary says what the rating adds up, which is why an hour with a caution door can still rate well.
+8. Simplified stroke counts: 15 characters that still differed from the order of the 通用规范汉字表 now follow it, each confirmed by Unihan (茀蒟皙魆嚄苧莿蒐蓂蒻薳櫆爇藨蘘). 亹 is left as it was, because the two sources do not settle it.
+
+**Checked:** tests/test_dive17b_fixes.js (private); full suite 3255 checks, 0 failed, across 148 files. The Chinese report was read through (repeated blocks once) and the Chinese screens crawled. Time zone offsets match the tz database; solar terms agree with astronomy-engine to within a minute (1900-2099); planet positions agree from 1920 (the app's date fields start there). Zi Wei matches the iztro library on all 38,880 sample charts.
+
 ## 2027-01-02 - Stroke counts from the official table, Chinese mode without English, six further fixes
 
 **Requested:** fix the items left from the last check, find a reliable source for the simplified stroke counts, and leave no English in Chinese mode.

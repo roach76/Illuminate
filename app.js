@@ -5504,23 +5504,23 @@ function renderInfoRows(rows) {
 // traditional recommended activity type, plus the Yi Ma (travel) palace, into a single reusable
 // block used for BOTH the natal QMDJ chart and the daily/hourly QMDJ readings.
 const DOOR_ACTIVITY_MAP = {
-  'Kai Men (开门)': ['officialdom, applications, new ventures, meetings with authority', '官务、申请、新事业、与当权者会面'],
-  'Xiu Men (休门)': ['rest, recuperation, romance/marriage matters, socialising', '休养、恋爱／婚姻事务、社交聚会'],
-  'Sheng Men (生门)': ['wealth, business deals, investments, growth-oriented activity', '财运、商业交易、投资、拓展性事务']
+  'Kai Men - Open (开门)': ['officialdom, applications, new ventures, meetings with authority', '官务、申请、新事业、与当权者会面'],
+  'Xiu Men - Rest (休门)': ['rest, recuperation, romance/marriage matters, socialising', '休养、恋爱／婚姻事务、社交聚会'],
+  'Sheng Men - Life (生门)': ['wealth, business deals, investments, growth-oriented activity', '财运、商业交易、投资、拓展性事务']
 };
 // AUDIT FIX (used by generateDeepAnalysisData's 'qmdj_door' case): each door's own traditional
 // governing domain, kept as a plain {en, zh} pair (not resolved through bt() at load time like
 // DOOR_ACTIVITY_MAP above, since the door-deep-dive text needs to pick en/zh live per render) so
 // the 3 Auspicious doors - and separately, the 3 Caution doors - no longer produce identical
 // boilerplate differing only by door name. Covers all 6 doors this app ever surfaces a deep-dive
-// for (Du Men and the Jing Men (景门) "View" door are Neutral and never reach this code path).
+// for (Du Men and the Jing Men - View (景门) "View" door are Neutral and never reach this code path).
 const QMDJ_DOOR_DOMAIN = {
-  'Kai Men (开门)': { en: 'officialdom, applications, new ventures, and meetings with authority', zh: '官务、申请、新事业以及与当权者会面' },
-  'Xiu Men (休门)': { en: 'rest, recuperation, and romance/marriage matters', zh: '休养以及恋爱／婚姻事务' },
-  'Sheng Men (生门)': { en: 'wealth, business deals, and growth-oriented investment', zh: '财运、商业交易以及拓展性投资' },
-  'Shang Men (伤门)': { en: 'physically risky or confrontational activity, and disputes', zh: '具人身风险或对抗性质的活动，以及纠纷' },
-  'Si Men (死门)': { en: 'major new commitments and health-related decisions', zh: '重大新承诺以及健康相关的决定' },
-  'Jing Men (惊门)': { en: 'legal proceedings, contentious negotiations, and matters prone to sudden shocks', zh: '法律程序、争议性谈判，以及容易发生突发变故的事务' }
+  'Kai Men - Open (开门)': { en: 'officialdom, applications, new ventures, and meetings with authority', zh: '官务、申请、新事业以及与当权者会面' },
+  'Xiu Men - Rest (休门)': { en: 'rest, recuperation, and romance/marriage matters', zh: '休养以及恋爱／婚姻事务' },
+  'Sheng Men - Life (生门)': { en: 'wealth, business deals, and growth-oriented investment', zh: '财运、商业交易以及拓展性投资' },
+  'Shang Men - Harm (伤门)': { en: 'physically risky or confrontational activity, and disputes', zh: '具人身风险或对抗性质的活动，以及纠纷' },
+  'Si Men - Death (死门)': { en: 'major new commitments and health-related decisions', zh: '重大新承诺以及健康相关的决定' },
+  'Jing Men - Alarm (惊门)': { en: 'legal proceedings, contentious negotiations, and matters prone to sudden shocks', zh: '法律程序、争议性谈判，以及容易发生突发变故的事务' }
 };
 // Nature of the Nine Stars: 烟波钓叟歌 "辅禽心星为上吉，冲任小吉未全亨，大凶蓬芮不堪使，小凶英柱不精明".
 const QMDJ_STAR_NATURE = {
@@ -5552,7 +5552,7 @@ const QMDJ_DIR_LABEL = {
 // domains (Kai Men=officialdom -> Career, Sheng Men=wealth -> Wealth, Xiu Men=romance -> Relationships)
 // are mapped; the other 3 doors (Shang Men/Si Men/Jing Men) govern domains outside this synthesis
 // reading's 3-category scope and are honestly left unmapped rather than forced into a poor fit.
-const QMDJ_DOOR_TO_SYNTHESIS_DOMAIN = { 'Kai Men (开门)': 'career', 'Sheng Men (生门)': 'wealth', 'Xiu Men (休门)': 'relationships' };
+const QMDJ_DOOR_TO_SYNTHESIS_DOMAIN = { 'Kai Men - Open (开门)': 'career', 'Sheng Men - Life (生门)': 'wealth', 'Xiu Men - Rest (休门)': 'relationships' };
 // Standard, classically-established Western-astrology convention for financial/spending TEMPERAMENT by
 // Element (the same kind of public reference already relied on elsewhere in this app for Element/
 // Modality associations) - used here for the Cross-System Synthesis's Wealth domain via the natal
@@ -5862,6 +5862,10 @@ function unknownTimeNote() {
 }
 // Readings drawn from general tables speak to adults. In an under-18 report these phrases are reworded.
 const MINOR_WORDING = [
+  ['Partner / business-partner compatibility', 'Compatibility with another person'],
+  ['伴侣／事业伙伴契合度', '与他人的契合度'],
+  [' and the marriage years (ranked by the traditional signs, in an order of priority this app chose)', ''],
+  ['与婚姻应期（按传统迹象排序，先后次序为本应用所定）', ''],
   ['money is contested by peers and rivals', 'belongings and chances are contested by peers'],
   ['钱财易被同辈与对手分走', '物品与机会易被同辈分走'],
   ['love, values, and attraction', 'likes and values'],
@@ -6373,8 +6377,8 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
         hl = [
           bt(`Career: ${syn.career.bazi.count} Officer-family Ten God(s); Zi Wei Career Palace has ${syn.career.ziwei.stars.length} star(s); ${careerHasQmdj ? 'your QMDJ Life Palace Door maps directly to Career' : 'QMDJ Life Palace Door does not map to Career this time'}; Western Sun Sign ${syn.career.western.sign}.`,
             `事业：${syn.career.bazi.count}个官杀类十神；紫微官禄宫有${syn.career.ziwei.stars.length}颗星曜；${careerHasQmdj ? 'QMDJ命宫之门直接对应事业' : 'QMDJ命宫之门此次未对应事业'}；西方太阳星座为${syn.career.western.sign}。`),
-          bt(`Wealth: ${syn.wealth.bazi.count} Wealth-family Ten God(s); Zi Wei Wealth Palace has ${syn.wealth.ziwei.stars.length} star(s); QMDJ Wealth Palace door is ${syn.wealth.qmdj.door}${wealthHasSecondQmdj ? ' (reinforced by the Life Palace Door too)' : ''}; natal Venus in ${syn.wealth.western.venusSign}.`,
-            `财富：${syn.wealth.bazi.count}个财星类十神；紫微财帛宫有${syn.wealth.ziwei.stars.length}颗星曜；奇门财帛宫之门为${syn.wealth.qmdj.door}${wealthHasSecondQmdj ? '（命宫之门亦同时呼应）' : ''}；本命金星位于${syn.wealth.western.venusSign}。`),
+          bt(`Wealth: ${syn.wealth.bazi.count} Wealth-family Ten God(s); Zi Wei Wealth Palace has ${syn.wealth.ziwei.stars.length} star(s); QMDJ Wealth Palace door is ${syn.wealth.qmdj.door}${wealthHasSecondQmdj ? ' (your Life Palace is this same palace)' : ''}; natal Venus in ${syn.wealth.western.venusSign}.`,
+            `财富：${syn.wealth.bazi.count}个财星类十神；紫微财帛宫有${syn.wealth.ziwei.stars.length}颗星曜；奇门财帛宫之门为${syn.wealth.qmdj.door}${wealthHasSecondQmdj ? '（您的命宫即为此宫）' : ''}；本命金星位于${syn.wealth.western.venusSign}。`),
           bt(`Relationships: Day Branch (${syn.relationships.bazi.dayBranchCN}) hidden Ten Gods; Zi Wei Spouse Palace has ${syn.relationships.ziwei.stars.length} star(s); ${relHasQmdj ? 'your QMDJ Life Palace Door maps directly to Relationships' : 'QMDJ Life Palace Door does not map to Relationships this time'}; Western Sun Sign ${syn.relationships.western.sign}.`,
             `人际关系：日支（${syn.relationships.bazi.dayBranchCN}）藏干十神；紫微夫妻宫有${syn.relationships.ziwei.stars.length}颗星曜；${relHasQmdj ? 'QMDJ命宫之门直接对应人际关系' : 'QMDJ命宫之门此次未对应人际关系'}；西方太阳星座为${syn.relationships.western.sign}。`)
         ];
@@ -6512,15 +6516,15 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
         hl = isGood
           ? [bt(`${star} star activated - ${info.desc}`, `已激活${star}星 —— ${info.desc}`), bt(`Direction reinforces Kua ${p.kuaNum} energy.`, `此方位强化命卦 ${p.kuaNum} 的能量。`), bt(`One of your 4 favourable directions.`, `属于您的4个吉利方位之一。`)]
           : [bt(`${star} star activated - ${info.desc}`, `已激活${star}星 —— ${info.desc}`), bt(`Direction works against Kua ${p.kuaNum} energy.`, `此方位不利于命卦 ${p.kuaNum} 的能量。`), bt(`One of your 4 unfavourable directions.`, `属于您的4个不利方位之一。`)];
-        pos = isGood ? [bt('Enhanced Qi absorption at the main door.', '大门处气场吸收增强。'), bt('Supports the specific life area this star governs.', '支持此星曜所主管的特定生活领域。'), bt('Reinforces long-term stability.', '强化长期稳定性。')] : [bt('Awareness allows early correction.', '及早察觉便可及早化解。'), bt('Remedies can meaningfully offset the mismatch.', '化解方法能有效抵消不利影响。'), bt('Other palace factors can still compensate.', '其他宫位因素仍可起到补偿作用。')];
+        pos = isGood ? [bt('Enhanced Qi absorption at the main door.', '大门处气场吸收增强。'), bt('Supports the specific life area this star governs.', '支持此星曜所主管的特定生活领域。'), bt('Reinforces long-term stability.', '强化长期稳定性。')] : [bt('Awareness allows early correction.', '及早察觉便可及早化解。'), bt('The Eight Mansions method gives a direction that answers this star.', '八宅法有对应此星的化解方位。'), bt('Other palace factors can still compensate.', '其他宫位因素仍可起到补偿作用。')];
         neg = isGood ? [bt('Ba Zhai records no drawback for a favourable star at the main door.', '八宅法中，吉星临大门并无负面项。')] : [bt(`Elevated risk in the domain governed by ${star}.`, `${star}星所主管领域的风险有所提升。`), bt('Reduced Qi efficiency at the main door.', '大门处气场效率降低。'), bt('Higher sensitivity to external Sha Qi.', '对外部煞气更为敏感。')];
-        cau = isGood ? [bt('Do not over-clutter the entrance.', '切勿在入口处堆积杂物。'), bt('Keep the door well-lit.', '保持大门处光线充足。'), bt('Reassess after any renovation.', '装修后应重新评估。')] : [bt('Consider a discreet direction-correcting remedy (mirror/plant/screen).', '可考虑低调的方位化解物（镜子/植物/屏风）。'), bt('Avoid sharp structures directly facing the door.', '避免尖角结构正对大门。'), bt('Reassess if occupants or Kua group change.', '若住户或命卦组别改变，应重新评估。')];
+        cau = isGood ? [bt('Do not over-clutter the entrance.', '切勿在入口处堆积杂物。'), bt('Keep the door well-lit.', '保持大门处光线充足。'), bt('Reassess after any renovation.', '装修后应重新评估。')] : [bt(`Answer ${star} by placement: turn the bed head, desk and stove opening to your ${bazhaiCounterText(p.kuaNum, star)}.`, `以布局化解${BAZHAI_STAR_INFO[star].zh}：床头、书桌与灶口朝向您的${bazhaiCounterText(p.kuaNum, star)}。`), bt('Avoid sharp structures directly facing the door.', '避免尖角结构正对大门。'), bt('Reassess if occupants or Kua group change.', '若住户或命卦组别改变，应重新评估。')];
         const bestDir = findBestBazhaiDirection(p.kuaNum);
         const bestDirText = bestDir ? bt(`your ${bestDir.direction} direction (your ${bestDir.star} direction)`, `您的${DIR_LABEL_ZH[bestDir.direction] || bestDir.direction}方（即您的${bestDir.star}方位）`) : bt('your own best-rated direction (see the Ba Zhai deep profile above for the exact compass bearing)', '您本命卦评级最佳的方位（详见上方八宅深度分析中的具体方位）');
         // ENHANCEMENT 1 FIX: explicit remedies/suggestions countering the Negatives/Cautions above.
         opts = { remedies: isGood
           ? [bt(`Reinforce ${star}'s benefit with good lighting and an uncluttered, welcoming entrance.`, `以良好采光及整洁通畅的入口强化${star}星的助益。`), bt('Avoid introducing clashing Sha Qi elements (sharp corners, direct straight roads) right at the doorway.', '避免在门口引入冲突性的煞气元素（尖角、直冲道路）。'), bt('Schedule a periodic Qi audit (e.g. yearly) since flying-star influences shift year to year even when the door itself does not.', '建议定期（如每年）进行气场检视，因为即使大门不变，流年飞星影响仍会逐年变化。')]
-          : [bt(`Place a countering element or object (mirror, plant, or a small water feature - practitioner-guided) near the entrance to soften ${star}'s influence.`, `在入口附近摆放化解物品（镜子、植物或小型水景 —— 建议咨询专业人士）以缓解${star}星的影响。`), bt('Where structurally possible, use a secondary/side door for daily use and reserve the main door for guests.', '若结构允许，日常可使用侧门/次门，大门则留给访客使用。'), bt(`Orient your bedroom door, bed, and work desk toward ${bestDirText} to offset the main door mismatch.`, `将卧室门、床位及办公桌朝向${bestDirText}，以抵消大门方位不利的影响。`)]
+          : [bt(`The traditional Eight Mansions answer to ${star} is placement rather than an object: face your ${bazhaiCounterText(p.kuaNum, star)} with the bed head, desk and stove opening.`, `八宅传统以布局而非摆件化解${BAZHAI_STAR_INFO[star].zh}：床头、书桌与灶口朝向您的${bazhaiCounterText(p.kuaNum, star)}。`), bt('Where structurally possible, use a secondary/side door for daily use and reserve the main door for guests.', '若结构允许，日常可使用侧门/次门，大门则留给访客使用。')]
         };
       } else {
         chars = bt(`Select a main door facing direction to generate your personalised Ba Zhai deep analysis.`, `请选择大门朝向以生成您的个人化八宅深度分析。`);
@@ -6556,8 +6560,8 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
         opts = { remedies: bothGood
           ? [bt('Maintain the entrance well - good lighting, no clutter - to keep both partners\' shared benefit active.', '保持入口整洁明亮，以维持双方共同获益的效果。'), bt('Revisit yearly, since flying-star overlays shift even when the door itself does not.', '建议每年重新检视，因为即使门位不变，流年飞星叠加影响仍会变化。')]
           : mixed
-          ? [bt(`Give ${meGood ? partnerP.displayName : 'yourself'} a personal auspicious zone: position ${meGood ? 'their' : 'your'} bedroom door, bed, or home-office desk ${disadvantagedDirText} to compensate for this door.`, `为${meGood ? partnerP.displayName : '您'}设置专属吉利区域：将卧室门、床位或书房书桌${disadvantagedDirText}，以弥补此门位的不足。`), bt('Keep the main door itself neutral and welcoming rather than trying to force it to suit both Kua numbers at once.', '大门本身保持中性、宜人即可，不必强求同时适合两个命卦。'), bt('A qualified practitioner can suggest a door-specific remedy that softens the less favourable side without cancelling the favourable one.', '专业人士可针对此门位提供化解方案，缓和不利一方而不抵消有利一方。')]
-          : [bt('Prioritise a door remedy (mirror, plant, or screening - practitioner-guided) since neither partner benefits as-is.', '由于双方均未获益，应优先在此门位进行化解（镜子、植物或屏风 —— 建议咨询专业人士）。'), bt(`Both partners should set up personal auspicious zones elsewhere in the home: you ${findBestBazhaiDirection(p.kuaNum) ? bt(`facing ${findBestBazhaiDirection(p.kuaNum).direction}`, `朝向${DIR_LABEL_ZH[findBestBazhaiDirection(p.kuaNum).direction]}方`) : ''}, ${partnerP.displayName} ${findBestBazhaiDirection(partnerP.kuaNum) ? bt(`facing ${findBestBazhaiDirection(partnerP.kuaNum).direction}`, `朝向${DIR_LABEL_ZH[findBestBazhaiDirection(partnerP.kuaNum).direction]}方`) : ''}.`, `双方都应在家中其他地方设置个人专属吉利区域：您${findBestBazhaiDirection(p.kuaNum) ? `朝向${DIR_LABEL_ZH[findBestBazhaiDirection(p.kuaNum).direction]}方` : ''}，${partnerP.displayName}${findBestBazhaiDirection(partnerP.kuaNum) ? `朝向${DIR_LABEL_ZH[findBestBazhaiDirection(partnerP.kuaNum).direction]}方` : ''}。`), bt('Consider whether a secondary entrance can be used as the primary daily-use door instead.', '可考虑改用次要入口作为日常主要使用的大门。')]
+          ? [bt(`Give ${meGood ? partnerP.displayName : 'yourself'} a personal auspicious zone: position ${meGood ? 'their' : 'your'} bedroom door, bed, or home-office desk ${disadvantagedDirText} to compensate for this door.`, `为${meGood ? partnerP.displayName : '您'}设置专属吉利区域：将卧室门、床位或书房书桌${disadvantagedDirText}，以弥补此门位的不足。`), bt('Keep the main door itself neutral and welcoming rather than trying to force it to suit both Kua numbers at once.', '大门本身保持中性、宜人即可，不必强求同时适合两个命卦。')]
+          : [bt('Neither partner benefits from this door, so use a side or secondary door daily where the layout allows one that suits you.', '此门位对双方均无益，若格局允许，日常宜改用适合的侧门或次门。'), bt(`Both partners should set up personal auspicious zones elsewhere in the home: you ${findBestBazhaiDirection(p.kuaNum) ? bt(`facing ${findBestBazhaiDirection(p.kuaNum).direction}`, `朝向${DIR_LABEL_ZH[findBestBazhaiDirection(p.kuaNum).direction]}方`) : ''}, ${partnerP.displayName} ${findBestBazhaiDirection(partnerP.kuaNum) ? bt(`facing ${findBestBazhaiDirection(partnerP.kuaNum).direction}`, `朝向${DIR_LABEL_ZH[findBestBazhaiDirection(partnerP.kuaNum).direction]}方`) : ''}.`, `双方都应在家中其他地方设置个人专属吉利区域：您${findBestBazhaiDirection(p.kuaNum) ? `朝向${DIR_LABEL_ZH[findBestBazhaiDirection(p.kuaNum).direction]}方` : ''}，${partnerP.displayName}${findBestBazhaiDirection(partnerP.kuaNum) ? `朝向${DIR_LABEL_ZH[findBestBazhaiDirection(partnerP.kuaNum).direction]}方` : ''}。`)]
         };
       } else {
         chars = bt(`Select a main door facing direction above to generate the combined household Ba Zhai reading for you and ${partnerP?.displayName || 'your Life Partner'}.`, `请在上方选择大门朝向，以生成您与${partnerP?.displayName || '生活伴侣'}的家庭综合八宅解读。`);
@@ -6591,7 +6595,7 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
         cau = [bt('Re-run this analysis whenever an occupant moves in, moves out, or their birth details are corrected.', '每当有住户迁入、迁出或出生资料被更正时，应重新运行此分析。'), bt('Treat as a planning tool for shared spaces, not a ranking of household members.', '请将此视为共享空间的规划工具，而非对家庭成员的排名。'), bt('Combine with each occupant\'s own personal auspicious zones (bedroom/desk) for the fullest picture.', '请结合每位住户各自的个人吉利区域（卧室/书桌）以获得最完整的图景。')];
         opts = { remedies: [
           bt(`Give each unfavoured occupant (${rated.filter(r=>!r.isGood).map(r=>r.label).join(', ') || 'none currently'}) their own compensating auspicious zone (bedroom or desk facing their personal favourable direction).`, `为每位未获益的住户（${rated.filter(r=>!r.isGood).map(r=>r.label).join('、') || '目前无'}）设置专属补偿吉利区域（卧室或书桌朝向其个人吉利方位）。`),
-          bt(pct < 70 ? 'Consider a door-specific remedy (mirror, plant, or screening - practitioner-guided) since less than the majority benefits as-is.' : 'Maintain the entrance well to preserve the majority benefit, and revisit yearly as flying-star overlays shift.', pct < 70 ? '由于受益者未过半，建议针对此门位进行化解（镜子、植物或屏风 —— 建议咨询专业人士）。' : '保持入口整洁良好以维持多数人受益的效果，并每年重新检视流年飞星变化。'),
+          bt(pct < 70 ? 'Less than the majority benefits from this door: use a side or secondary door daily if one suits more of you, and set each bed head and desk to that person\'s own favourable direction.' : 'Maintain the entrance well to preserve the majority benefit, and revisit yearly as flying-star overlays shift.', pct < 70 ? '受益者未过半：若有适合更多人的侧门或次门，日常宜改用，各人床头与书桌朝向本人吉方。' : '保持入口整洁良好以维持多数人受益的效果，并每年重新检视流年飞星变化。'),
           bt('Re-assess this roster whenever occupancy changes - the door itself does not need to change for the verdict to shift.', '住户变动时应重新评估此名单 —— 即使门位不变，结论也可能随之改变。')
         ]};
       } else {
@@ -7295,11 +7299,11 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
           : undercutCount ? [bt('No occupant\'s personal zone is reinforced by this property\'s chart; see the undercut direction(s) under Negatives.', '目前没有住户的个人区域获此物业命盘强化；受削弱的方位见「负面」项。')]
           : [bt('No occupant currently has their personal zone specifically reinforced by this property\'s chart - not a red flag by itself, simply neutral overlap.', '目前没有住户的个人区域获此物业命盘特别强化——这本身并非警讯，仅属中性重叠。')];
         neg = withData.filter(r => r.verdict === 'undercut').length
-          ? withData.filter(r => r.verdict === 'undercut').map(r => bt(`${r.label === 'You' ? 'Your' : `${r.label}'s`} personal best zone (${dirLabel(r.bestDir.direction)}) coincides with a cautioned Flying Star number at this property - worth a specific remedy there rather than assuming the Ba Zhai placement alone is enough.`, `${r.label}的个人最佳区域（${dirLabel(r.bestDir.direction)}）恰好与此物业的凶星方位重叠——建议在该处另行化解，不宜仅依赖八宅方位安排。`))
+          ? withData.filter(r => r.verdict === 'undercut').map(r => bt(`${r.label === 'You' ? 'Your' : `${r.label}'s`} personal best zone (${dirLabel(r.bestDir.direction)}) coincides with a cautioned Flying Star number at this property - worth using another favourable direction there rather than assuming the Ba Zhai placement alone is enough.`, `${r.label}的个人最佳区域（${dirLabel(r.bestDir.direction)}）恰好与此物业的凶星方位重叠——建议在该处改用其他吉方，不宜仅依赖最佳方位。`))
           : [bt('No occupant\'s personal zone is currently undercut by a cautioned star at this property.', '目前没有住户的个人区域被此物业的凶星方位削弱。')];
         cau = [bt('This reads only each person\'s single BEST Ba Zhai direction against the property chart, not all 4 of their favourable directions or all 9 palaces.', '此解读仅比对每人单一「最佳」八宅方位与物业命盘，未涵盖其全部4个吉利方位或全部9宫。'), bt('Re-run whenever household membership, the property\'s facing direction, or its construction year changes.', '家庭成员、物业朝向或建造年份变动时，应重新运行此分析。'), bt('Combine with the Annual/Monthly/Daily overlay above for what is currently active on top of this fixed combination.', '请结合上方流年／流月／流日飞星，了解在此固定组合之上目前实际活跃之状况。')];
         opts = { remedies: withData.filter(r => r.verdict === 'undercut').length
-          ? [bt(`Prioritise a remedy (mirror, plant, or screening - practitioner-guided) at ${withData.filter(r=>r.verdict==='undercut').map(r=>dirLabel(r.bestDir.direction)).join(', ')}, since this is where a personal best zone meets a cautioned property-level star.`, `建议优先在${withData.filter(r=>r.verdict==='undercut').map(r=>dirLabel(r.bestDir.direction)).join('、')}方位进行化解（镜子、植物或屏风——建议咨询专业人士），因为这正是个人最佳区域与物业凶星重叠之处。`), bt('Affected occupants can also set up a secondary personal zone (bedroom/desk) at their next-best Ba Zhai direction if this one cannot be remedied.', '受影响的住户亦可在其次佳八宅方位另设个人区域（卧室／书桌），以备此处无法化解时使用。')]
+          ? [bt(`At ${withData.filter(r=>r.verdict==='undercut').map(r=>dirLabel(r.bestDir.direction)).join(', ')}, a personal best zone meets a cautioned property-level star: move that person's bed or desk to another of their favourable Ba Zhai directions.`, `${withData.filter(r=>r.verdict==='undercut').map(r=>dirLabel(r.bestDir.direction)).join('、')}方位的个人最佳区域与物业凶星重叠：宜将该住户的床位或书桌改向其另一吉方。`), bt('Check again each year, as the annual flying stars move.', '流年飞星逐年移动，宜每年重新检视。')]
           : [bt('No specific remedy is indicated by this cross-reference - general Feng Shui upkeep (see the readings above) is sufficient.', '此交叉分析未指出特定化解需求——维持一般风水保养（参见上方解读）即可。')]
         };
       } else {
@@ -7692,7 +7696,10 @@ function generateNatalFullChartHTML(p) {
 // visible 5-tier badge and its own deep-analysis card. See computeAnnualDeepReading above.
 function generateAnnualDeepReadingHTML(p) {
   if (!p?.bazi?.birthMomentUTC) return '';
-  const reading = computeAnnualDeepReading(p, 3);
+  // From January to Li Chun the Chinese sections are still in the previous year, so that year is listed here too.
+  const calY = new Date().getFullYear(), liChunY = currentBaZiYear();
+  const reading = computeAnnualDeepReading(p, 3 + (calY - liChunY), liChunY);
+  const liChunNote = liChunY < calY ? `<div class="calc-box" style="font-size:11px;margin-bottom:8px">${bt(`Transits are read by calendar year. ${liChunY} is listed too because the Chinese (Li Chun) year ${liChunY} is still running until early February.`, `行运按公历年推算。立春年${liChunY}年要到二月初才结束，故一并列出${liChunY}年。`)}</div>` : '';
   // ENHANCEMENT (house activation, requested/prioritized directly: "Houses into Annual/Monthly astrology
   // first"): honestly disclose whether this profile's aspects are also weighted/annotated by real house
   // placement (requires a birth latitude on file - see computeNatalHouses) or, for an older profile with
@@ -7700,7 +7707,7 @@ function generateAnnualDeepReadingHTML(p) {
   const houseNote = reading.houses
     ? bt('Each aspect below also names the real natal house it activates, and angular houses (1/4/7/10) carry slightly more weight than succedent/cadent ones - see the notes on each card.', '以下每个相位亦标注其所触动的真实本命宫位，且角宫（第1、4、7、10宫）权重略高于续宫／果宫——详见各卡片说明。')
     : bt('Add a birth latitude (re-select your country/city with time) to unlock house-level detail for this reading - currently based on sign/aspect only.', '请重新选择您的出生国家／城市并填写出生时间以补充纬度，即可启用宫位层级的细节——目前仅依星座／相位计算。');
-  return `<div class="calc-box" style="font-size:11px;margin-bottom:8px">${houseNote}</div>` + reading.years.map(yearData => {
+  return `<div class="calc-box" style="font-size:11px;margin-bottom:8px">${houseNote}</div>` + liChunNote + reading.years.map(yearData => {
     const goodCount = yearData.aspects.filter(a => a.weightedScore > 0.5).length;
     const badCount = yearData.aspects.filter(a => a.weightedScore < -0.5).length;
     return `<article class="reading">
@@ -8303,8 +8310,8 @@ function generateCrossSystemSynthesisHTML(p) {
     // this profile's own Life Palace Door happens to map onto that specific domain (QMDJ_DOOR_TO_SYNTHESIS_DOMAIN)
     // - otherwise the honest fallback below names the Life Palace Door's own (differently-scoped) domain instead.
     const qmdjLine = domainKey === 'wealth'
-      ? bt(`Your natal Wealth Palace (Palace ${d.qmdj.wealthPalace}, where 生门 stands in your chart) carries the ${d.qmdj.door} door${d.qmdj.domain ? `, traditionally governing ${d.qmdj.domain.en}` : ''}.${d.qmdj.lifeDoorAlsoMaps ? ' Your Life Palace Door independently maps to Wealth too - two separate QMDJ signals in agreement.' : ''}`,
-          `您的本命财帛宫（第${d.qmdj.wealthPalace}宫）落有${d.qmdj.door}${d.qmdj.domain ? `，传统上主管${d.qmdj.domain.zh}` : ''}。${d.qmdj.lifeDoorAlsoMaps ? '您的命宫之门亦同时指向财运——两个QMDJ信号相互呼应。' : ''}`) + (d.qmdj.voidNote ? ' ' + d.qmdj.voidNote : '')
+      ? bt(`Your natal Wealth Palace (Palace ${d.qmdj.wealthPalace}, where 生门 stands in your chart) carries the ${d.qmdj.door} door${d.qmdj.domain ? `, traditionally governing ${d.qmdj.domain.en}` : ''}.${d.qmdj.lifeDoorAlsoMaps ? ' Your Life Palace is this same palace, so the two are one signal, not two.' : ''}`,
+          `您的本命财帛宫（第${d.qmdj.wealthPalace}宫）落有${d.qmdj.door}${d.qmdj.domain ? `，传统上主管${d.qmdj.domain.zh}` : ''}。${d.qmdj.lifeDoorAlsoMaps ? '您的命宫即为此宫，故两者是同一个信号，而非两个。' : ''}`) + (d.qmdj.voidNote ? ' ' + d.qmdj.voidNote : '')
       : d.qmdj
         ? bt(`Your natal Life Palace Door (${d.qmdj.door}) traditionally governs ${d.qmdj.domain ? d.qmdj.domain.en : 'a different domain'} - it maps directly onto ${domainLabel.en} for you.`,
             `您的本命命宫之门（${d.qmdj.door}）传统上主管${d.qmdj.domain ? d.qmdj.domain.zh : '其他领域'}——对您而言直接对应${domainLabel.zh}。`)
@@ -8723,6 +8730,15 @@ function renderChineseNameCompatBlock(p, prefix) {
 const ELEM_ZH = { Wood:'木', Fire:'火', Earth:'土', Metal:'金', Water:'水' };
 function ratingLabel(r) { return bt({favourable:'Favourable',neutral:'Neutral',unfavourable:'Unfavourable'}[r], {favourable:'有利',neutral:'中性',unfavourable:'不利'}[r]); }
 // Shared direction label dictionary (was previously duplicated as a local const inside renderSystemChart)
+// The traditional Eight Mansions saying 生气降五鬼、天医欺绝命、延年压六煞、伏位消祸害: each unfavourable star is answered by
+// facing one favourable star. It is a widely quoted later-tradition saying; no original classical text is claimed.
+const BAZHAI_COUNTER_STAR = { 'Wu Gui': 'Sheng Qi', 'Jue Ming': 'Tian Yi', 'Liu Sha': 'Yan Nian', 'Huo Hai': 'Fu Wei' };
+function bazhaiCounterText(kuaNum, star) {
+  const counter = BAZHAI_COUNTER_STAR[star], map = BAZHAI_STARS[kuaNum] || {};
+  const dir = Object.keys(map).find(d => map[d] === counter);
+  if (!dir) return bt('own best-rated direction', '评级最佳的方位');
+  return bt(`${counter} direction (${dir})`, `${BAZHAI_STAR_INFO[counter].zh}方（${DIR_LABEL_ZH[dir] || dir}）`);
+}
 const DIR_LABEL_ZH = { North:'北', Northeast:'东北', East:'东', Southeast:'东南', South:'南', Southwest:'西南', West:'西', Northwest:'西北' };
 // Ba Zhai uses full direction names; Flying Star uses short codes - this maps between them so a
 // persisted Ba Zhai facing direction can auto-feed the Flying Star property calculator below.
@@ -11302,6 +11318,7 @@ function buildHourlyDayHTML(p, blocks, nameCompat, elemNames, elemNamesZH) {
       <strong style="color:var(--plum);font-size:13px">${bt('Hourly Summary','时辰总览')}</strong>
       <div style="font-size:11px;font-weight:700;margin:2px 0 4px">${bt(godsUsed.en, godsUsed.zh)}</div>
       <div style="font-size:10px;color:var(--muted);margin:2px 0 6px">${bt('Tap any row for that hour\'s full detail.','点击任一行以查看该时辰完整详情。')}</div>
+      <div style="font-size:10px;color:var(--muted);margin:2px 0 6px">${bt('Each rating adds up the hour\'s element against your Useful God, clash or harmony with your day branch, the Qi Men door, the Travelling Horse and the Void, so an hour with a caution door can still rate well.', '评级综合该时辰五行与用神的关系、与日支的冲合、奇门之门、驿马与空亡，故凶门时辰仍可能评为吉。')}</div>
       <table style="width:100%;border-collapse:collapse;font-size:12px">
         <tr style="background:#f4f4f4">
           <th style="padding:6px 8px;border:1px solid #eee">${bt('Time','时辰')}</th>
@@ -12090,7 +12107,7 @@ function buildIntegratedSignals(p, prefix) {
       });
     }
     // Transits are read by calendar year (unlike the Li Chun year of the Chinese systems), and say so.
-    const wAnn = computeAnnualDeepReading(p, 2, new Date().getFullYear());
+    const wAnn = computeAnnualDeepReading(p, 2, yearList[0].year);
     wAnn.years.forEach((yd, i) => {
       const polW = (yd.tier.en === 'Very Auspicious' || yd.tier.en === 'Auspicious') ? 1 : ((yd.tier.en === 'Neutral') ? 0 : -1);
       const top = yd.aspects[0];
@@ -12273,6 +12290,7 @@ function generateDetailedReading(p, prefix) {
   const topEN = topGods.map(x => x.en).join(' and '), topZH = topGods.map(x => x.cn).join('」「');
   const topHints = topGods.map(x => GOD_CAREER_HINTS[x.abbr] || GOD_CAREER_HINTS['P']);
   const careerHint = { en: topHints.map(h => h.en).join('; or '), zh: topHints.map(h => h.zh).join('；或') };
+  const structuredTop = topGods.some(x => x.abbr === 'DO' || x.abbr === 'DW');
 
   const sectionHTML = (num, titleEN, titleZH, bodyHTML) => `
     <div style="margin-bottom:16px;padding-bottom:16px;border-bottom:1px dashed var(--line)">
@@ -12309,8 +12327,8 @@ function generateDetailedReading(p, prefix) {
 
   // 2) Career
   const careerHTML = bt(
-    `Your Month Pillar (career palace) carries ${a.careerPalaceGods.map(cg => cg.en).join(', ')} in its hidden stems. ${a.hasSevenKillings || a.hasDirectOfficer ? 'Pressure and accountability show up as real career themes, not just occasional stress.' : ''} Given ${topEN} as the ${topGods.length > 1 ? 'equally dominant influences' : 'dominant influence'}, you're likely best suited to ${careerHint.en}. ${a.hasHurtingOfficer ? 'A strong problem-solving streak likely chafes under rigid, closely-supervised structures, but thrives with real autonomy.' : ''}`,
-    `您的月柱（事业宫）藏干含「${a.careerPalaceGods.map(cg => cg.cn).join('、')}」。${a.hasSevenKillings || a.hasDirectOfficer ? '压力与责任是您事业中真实存在的主题，而非偶发的压力感。' : ''} 以「${topZH}」为主导影响，您较适合${careerHint.zh}。${a.hasHurtingOfficer ? '较强的解难能力在受严密管控的僵化架构下容易感到压抑，但在具备自主空间时则能充分发挥。' : ''}`
+    `Your Month Pillar (career palace) carries ${a.careerPalaceGods.map(cg => cg.en).join(', ')} in its hidden stems. ${a.hasSevenKillings || a.hasDirectOfficer ? 'Pressure and accountability show up as real career themes, not just occasional stress.' : ''} ${topGods.length > 1 ? `${topEN} are equally prominent, so the chart is mixed rather than pointing one way: ${topGods.map((x, i) => `${x.en} favours ${topHints[i].en}`).join('; ')}. None of them outweighs the rest here.` : `Given ${topEN} as the dominant influence, you're likely best suited to ${careerHint.en}.`} ${a.hasHurtingOfficer ? (structuredTop ? 'The Hurting Officer in your chart also wants room for its own judgement, so within structured work look for posts that allow it.' : 'A strong problem-solving streak likely chafes under rigid, closely-supervised structures, but thrives with real autonomy.') : ''}`,
+    `您的月柱（事业宫）藏干含「${a.careerPalaceGods.map(cg => cg.cn).join('、')}」。${a.hasSevenKillings || a.hasDirectOfficer ? '压力与责任是您事业中真实存在的主题，而非偶发的压力感。' : ''} ${topGods.length > 1 ? `「${topZH}」分量相当，命盘并非单一走向：${topGods.map((x, i) => `${x.cn}宜${topHints[i].zh}`).join('；')}。彼此在此无分轻重。` : `以「${topZH}」为主导影响，您较适合${careerHint.zh}。`}${a.hasHurtingOfficer ? (structuredTop ? '命中伤官亦需要自主判断的空间，在结构化的工作中宜选择容许发挥的岗位。' : '较强的解难能力在受严密管控的僵化架构下容易感到压抑，但在具备自主空间时则能充分发挥。') : ''}`
   );
 
   // 3) Wealth
