@@ -1,5 +1,14 @@
 # Illuminate — Update Notes & Instructions
 
+## 2027-01-02 - Name the 涉害 counting method and the 红艳 alternative
+
+**Requested:** apply the three recommendations from the engine verification.
+
+**Done:**
+1. The Da Liu Ren text now says which 涉害 count is used (includes the starting palace: 御定六壬直指, 大六壬探原) and that 6 of the 720 charts differ under the other.
+2. For a 乙 day, the natal star notes and yearly insights say this app takes 红艳 at 午 and some sources use 申.
+3. Three out-of-date code comments (Da Liu Ren method, Qi Men placement) corrected.
+
 ## 2027-01-02 - Void, unfavourable combinations, door colours, Tian Qin and the 81-number table
 
 **Requested:** fix all six findings of the last deep dive, and close the verification limits stated with it.

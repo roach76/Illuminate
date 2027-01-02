@@ -7995,7 +7995,7 @@ function generateYearlyInsightsOne(p, y) {
     <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse">${practiceRows}</table></div>
     <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:8px">
       <div style="flex:1 1 240px"><div style="font-weight:700;font-size:11px">${g('How to read the interactions', '牵动说明')}</div><ul style="margin:3px 0 0;padding-left:18px;font-size:10px;line-height:1.5">${legend}</ul></div>
-      <div style="flex:1 1 240px"><div style="font-weight:700;font-size:11px">${g('Stars appearing this year', '本年出现的神煞')}</div><ul style="margin:3px 0 0;padding-left:18px;font-size:10px;line-height:1.5">${starLegend}</ul></div>
+      <div style="flex:1 1 240px"><div style="font-weight:700;font-size:11px">${g('Stars appearing this year', '本年出现的神煞')}</div><ul style="margin:3px 0 0;padding-left:18px;font-size:10px;line-height:1.5">${starLegend}</ul>${hongYanNote(p.bazi.dayStemIdx)}</div>
     </div>
     <div class="calc-box" style="font-size:10px;margin-top:8px;line-height:1.55">${g(`Method: every line is a classical rule applied to your own four pillars (${stemCN[p.bazi.yearStemIdx]}${branchCN[p.bazi.yearBranchIdx]} ${stemCN[p.bazi.monthStemIdx]}${branchCN[p.bazi.monthBranchIdx]} ${stemCN[p.bazi.dayStemIdx]}${branchCN[p.bazi.dayBranchIdx]} ${stemCN[p.bazi.hourStemIdx]}${branchCN[p.bazi.hourBranchIdx]}) - the twelve growth phases, clash/bond/punishment/harm/break/combination relations, ten-god patterns and a curated list of symbolic stars (子平真诠, 三命通会, 协纪辨方书). Month ratings and the favourable / unfavourable stem element follow this app's own Useful God (用神) verdict, the same one used in the Detailed Reading, so the readings cannot disagree. The decade for each month is taken from the exact Jiao Yun (交运) moment worked from your real birth instant. Stars the sources define differently (德秀, 金匮, 学士, 隔角, 大耗, 元辰) are deliberately left out. Traditional symbolism for reflection - not a prediction, and never medical, legal or financial advice.`,
       `方法：每一条都是将传统规则套用于您本人的四柱（${stemCN[p.bazi.yearStemIdx]}${branchCN[p.bazi.yearBranchIdx]} ${stemCN[p.bazi.monthStemIdx]}${branchCN[p.bazi.monthBranchIdx]} ${stemCN[p.bazi.dayStemIdx]}${branchCN[p.bazi.dayBranchIdx]} ${stemCN[p.bazi.hourStemIdx]}${branchCN[p.bazi.hourBranchIdx]}）——十二长生、冲合刑害破与三合三会、十神组合，以及精选的神煞（《子平真诠》《三命通会》《协纪辨方书》）。月份评级与天干喜忌依本应用自身的用神判断，与详细解读所用相同，故两者不会相互矛盾。各月所属大运依据由您真实出生时刻推算的交运时刻。各家定义不一的神煞（德秀、金匮、学士、隔角、大耗、元辰）刻意不采用。此为供反思的传统象征，并非预测，亦绝非医疗、法律或财务建议。`)}</div>
@@ -8009,6 +8009,10 @@ function generateYearlyInsightsHTML(p) {
 
 // Natal chart notes (Core tab, after the BaZi Natal Chart): symbolic stars and the twelve-growth-phase of the Day Master in
 // each pillar, plus the ten-god counts - all read straight from the person's own pillars.
+// 红艳 on a 乙 day has two traditions: many modern tables give 午 (used here), while the verse 甲午乙申 gives 申.
+function hongYanNote(dmStemIdx) {
+  return dmStemIdx === 1 ? `<div style="font-size:10px;color:var(--muted);margin-top:4px">${bt('Allure Star (红艳): for your 乙 day this app uses 午; some sources use 申.', '红艳：您为乙日，本应用取午；另有一说取申。')}</div>` : '';
+}
 function renderNatalChartNotesHTML(p) {
   const bazi = p.bazi, dm = bazi.dayStemIdx;
   const stars = computeNatalStars(bazi), counts = computeTenGodCounts(bazi);
@@ -8035,6 +8039,7 @@ function renderNatalChartNotesHTML(p) {
     <div style="font-weight:700;font-size:12px;margin:10px 0 4px">${bt(`The ten gods, counted - ${total} marks (3 visible stems + all hidden stems; the Day Master is not counted)`, `十神计数——共${total}项（3个明干加全部藏干；不计日主）`)}</div>
     <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><tr>${cells}</tr></table></div>
     <div style="display:${seen.length ? 'block' : 'none'};margin-top:8px"><div style="font-weight:700;font-size:11px">${bt('Stars in your chart', '您命盘中的神煞')}</div><ul style="margin:3px 0 0;padding-left:18px;font-size:10px;line-height:1.5">${legend}</ul></div>
+    ${hongYanNote(dm)}
     <div class="calc-box" style="font-size:10px;margin-top:8px;line-height:1.55">${bt('Counts are simple counts, not a weighing. Growth phases use the 火土同宫 convention (Earth stems follow Fire); the other school starts Earth at 申/卯. Stars are a curated list of standard rules (三命通会 / 渊海子平) looked up from your year branch, day branch, day stem and month branch against the other pillars; stars whose sources disagree (德秀, 金匮, 学士, 隔角, 大耗, 元辰) are not included. Traditional symbolism for reflection only.', '计数仅为简单计数，并非权衡。长生采「火土同宫」之说（土干随火）；另一流派以申／卯起土。神煞为依标准规则（《三命通会》《渊海子平》）精选之列，由年支、日支、日干与月支对照其余各柱而得；各家说法不一的神煞（德秀、金匮、学士、隔角、大耗、元辰）不予采用。仅为供反思的传统象征。')}</div>
   </article>`;
 }
@@ -9676,8 +9681,8 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
 
       <span class="pill" style="margin-top:14px;display:inline-block">${trPill('Da Liu Ren (大六壬)')}</span>
       <div class="calc-box" style="font-size:11px;margin-top:8px">${bt(
-        'Da Liu Ren addresses day-to-day human affairs via a Heaven Plate rotated from your natal true-solar Hour Branch against the governing Yue Jiang (月将, the Sun\'s zodiacal position). The Si Ke (四课, Four Classes) and San Chuan (三传, Three Transmissions) below were verified against a complete traditional worked example matching exactly across all four classes. San Chuan is drawn by the classical Nine Methods (九宗门); the one that applies to this chart is named below.',
-        '大六壬以您本命真太阳时的时支，配合当令月将（太阳所在黄道宫位）旋转出天盘，用以占测日常人事。以下四课与三传已对照一份完整的传统例题验证，四课结果完全吻合。三传依古法「九宗门」推演，本盘所用课体见下。'
+        'Da Liu Ren addresses day-to-day human affairs via a Heaven Plate rotated from your natal true-solar Hour Branch against the governing Yue Jiang (月将, the Sun\'s zodiacal position). The Si Ke (四课, Four Classes) and San Chuan (三传, Three Transmissions) below were verified against a complete traditional worked example matching exactly across all four classes. San Chuan is drawn by the classical Nine Methods (九宗门); the one that applies to this chart is named below. For the She Hai (涉害) method there are two traditions of counting: this app counts the palace the branch starts on (御定六壬直指, 大六壬探原); some older worked examples leave it out, which changes 6 of the 720 possible charts.',
+        '大六壬以您本命真太阳时的时支，配合当令月将（太阳所在黄道宫位）旋转出天盘，用以占测日常人事。以下四课与三传已对照一份完整的传统例题验证，四课结果完全吻合。三传依古法「九宗门」推演，本盘所用课体见下。「涉害」深浅有两种数法：本应用计入起临之位（《御定六壬直指》《大六壬探原》）；部分古例不计，720课中有6课因此不同。'
       )}</div>
       ${renderInfoRows([
         { label: 'Yue Jiang (月将)', value: `${branchCN[dlr.yueJiangBranchIdx]} (${branches[dlr.yueJiangBranchIdx]})`, color: '#1565c0', bg: '#e3f2fd' },

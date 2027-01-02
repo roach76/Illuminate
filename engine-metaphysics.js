@@ -139,8 +139,7 @@ function computeHealthDiagnosis(p) {
 // ENHANCEMENT 5/6 FIX: Da Liu Ren (大六壬) - the "Man Disc" of the San Shi. Every table and the core
 // rotation formula below were individually verified against primary-source references, including a
 // complete worked example (JiaZi day, Wu hour, Xu Yue Jiang) that confirmed all 4 Si Ke classes exactly.
-// San Chuan (三传) uses the primary Zei Ke (贼克) method - the most common of several classical methods;
-// this is a legitimate simplification (not a fabrication), clearly labelled as such in the UI.
+// San Chuan (三传) is drawn by the full Nine Methods (九宗门), see liuRenTransmissions below.
 const YUE_JIANG_BY_ZHONGQI = { Yushui:11, Chunfen:10, Guyu:9, Xiaoman:8, Xiazhi:7, Dashu:6, Chushu:5, Qiufen:4, Shuangjiang:3, Xiaoxue:2, Dongzhi:1, Dahan:0 };
 const DIZHI_JI_GONG = [2,4,5,7,5,7,8,10,11,1]; // Jia..Gui -> resting branch (寄宫): Yin,Chen,Si,Wei,Si,Wei,Shen,Xu,Hai,Chou
 const GUIREN_DAY_NIGHT = [ [1,7],[0,8],[11,9],[11,9],[1,7],[0,8],[1,7],[6,2],[5,3],[5,3] ]; // Jia..Gui -> [dayGuiBranch, nightGuiBranch]
@@ -2392,10 +2391,8 @@ function getProfileData(customProfile = null) {
 // birth moment's governing 24-Solar-Term / San Yuan window. VERIFIED: the Fu Tou (符头) -> Shang/
 // Zhong/Xia Yuan assignment and the full 24-term x 3-Yuan Ju Shu lookup table have both been checked
 // day-by-day / term-by-term against an authoritative Tung Shu reference and match exactly - this is
-// no longer an approximation. The remaining simplification is in the Heaven Plate: Deity/Star/Door
-// placement uses a documented benchmark-rotation model rather than the full hour-based casting ritual,
-// so treat individual Deity/Star/Door pairings as illustrative of the mechanism rather than a
-// professionally verified output, even though Ju Shu, Dun type, and Solar Term are all now verified.
+// no longer an approximation. The Heaven Plate (stars, doors, deities, heaven stems) is rotated by the hour
+// (值符/值使) in castQmdjChart.
 const qmdj = castQmdjChart(bazi);
 
   // ENHANCEMENT 5 FIX: San Shi category - Da Liu Ren (大六壬) cast for this profile's natal moment,
@@ -2467,10 +2464,8 @@ const qmdj = castQmdjChart(bazi);
 }
 
 // BUG 2 FIX (round 3): cast the QMDJ Earth Plate from the Ju Shu (Bureau Number) and locate the
-// Day Master's natal palace, per Steps 1-5 of the traditional method. The Heaven Plate's hour-based
-// Zhi Fu/Zhi Shi rotation is a further, extremely deep layer beyond a single natal-palace lookup;
-// this implementation casts the Earth Plate authentically and displays the benchmark Star/Door/Deity
-// reference for each palace (documented as a simplification of the full hour-rotated Heaven Plate).
+// Day Master's natal palace, per Steps 1-5 of the traditional method; the Heaven Plate is then rotated by the
+// hour's 值符/值使.
 // BUG 1 FIX (round 5): full Qi Men Dun Jia cast, following the traditional method precisely:
 //  Step 1-2 (Four Pillars, Solar Term, Dun Type) are handled by getBaZiPillars/findQmdjTerm.
 //  Step 3 (Ju Shu) is handled by findQmdjTerm's San Yuan lookup.
