@@ -1,5 +1,15 @@
 # Illuminate — Update Notes & Instructions
 
+## 2027-01-02 — Qi Men direction names follow the language
+
+**Requested:** "fix all", on the item noted under the entry below.
+
+**Found and done:** the eight direction names were fixed in whatever language the app loaded in, so switching to
+Chinese left "East (宫 3…)". They are now read when shown. A check of every text translated while the scripts load
+found no other case.
+
+**Verified:** two checks added to tests/test_dive13_fixes.js; full suite.
+
 ## 2027-01-02 — Every card line shown, star nature, Void palaces, combinations by element
 
 **Requested:** "fix all" on the 8 items of the latest deep dive.

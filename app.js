@@ -5514,7 +5514,17 @@ const QMDJ_STAR_NATURE_TEXT = {
 // Void (空亡): a palace in Void is not counted as favourable. 《奇门遁甲秘笈大全》 "吉者减昌而苦者更苦" (quoted at second hand).
 function qmdjIsVoid(q, pal) { return !!(q && q.kongWangPalaces && q.kongWangPalaces.includes(pal)); }
 function qmdjVoidNote(pal) { return bt(`Palace ${pal} is Void (空亡) in this chart: traditionally a good sign there is weakened and a poor one made worse.`, `第${pal}宫逢空亡：传统上吉者减力、凶者更甚。`); }
-const QMDJ_DIR_LABEL = {1:bt('North','北'),2:bt('Southwest','西南'),3:bt('East','东'),4:bt('Southeast','东南'),6:bt('Northwest','西北'),7:bt('West','西'),8:bt('Northeast','东北'),9:bt('South','南')};
+// Getters, so the direction follows the language on screen and is not fixed when the script loads.
+const QMDJ_DIR_LABEL = {
+  get 1() { return bt('North', '北'); },
+  get 2() { return bt('Southwest', '西南'); },
+  get 3() { return bt('East', '东'); },
+  get 4() { return bt('Southeast', '东南'); },
+  get 6() { return bt('Northwest', '西北'); },
+  get 7() { return bt('West', '西'); },
+  get 8() { return bt('Northeast', '东北'); },
+  get 9() { return bt('South', '南'); }
+};
 // ENHANCEMENT (requested directly: "The profile readings and charts for all needs to take into account
 // all aspects of metaphysics calculations in the app, chinese, western, etc" - one of the 3 follow-on
 // items scoped after the astro_compat % fix, completed per "proceed to complete all pending items"):
