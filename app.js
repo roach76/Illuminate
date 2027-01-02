@@ -5090,19 +5090,19 @@ async function exportAllProfilesAsZip() {
 function buildDeepAnalysisContentHTML(title, chars, exp, traits, hl, pos, neg, cau, opts = null) {
   title = trTitle(title);
   const L = DEEP_ANALYSIS_LABELS[lang === 'zh' ? 'zh' : 'en'];
-  const cap2 = (arr) => { const seen = new Set(); const out = []; for (const item of (arr || [])) { if (!seen.has(item)) { seen.add(item); out.push(item); } if (out.length === 3) break; } return out; };
-  hl = cap2(hl); pos = cap2(pos); neg = cap2(neg); cau = cap2(cau);
+  const unique = (arr) => [...new Set(arr || [])]; // every line is shown; only exact repeats are dropped
+  hl = unique(hl); pos = unique(pos); neg = unique(neg); cau = unique(cau);
   const listToLi = (arr) => (arr || []).map(i => `<li>${i}</li>`).join('');
   let extraHTML = '';
   // Type-specific remedies come first, then the chart-based ones.
-  const remedies = [...cap2(opts?.remedies), ...(opts?.advice?.remedies || [])];
+  const remedies = [...unique(opts?.remedies), ...(opts?.advice?.remedies || [])];
   const enhancements = opts?.advice?.enhancements || [];
   let n = 8;
   const block = (color, label, body) => `<div style="color:${color};margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)"><strong>${n++}. ${label}:</strong>${body}</div>`;
   const ul = (items) => `<ul style="margin:4px 0 0;padding-left:20px">${items}</ul>`;
   if (remedies.length) extraHTML += block('#1565c0', L.remedies, ul(listToLi(remedies)));
   if (enhancements.length) extraHTML += block('var(--success)', L.enhancements, ul(listToLi(enhancements)));
-  if (opts?.frictions?.length) extraHTML += block('var(--danger)', L.frictions, ul(cap2(opts.frictions).map(f => `<li><strong>${f.friction}</strong> — <em>${L.manageBy}:</em> ${f.management}</li>`).join('')));
+  if (opts?.frictions?.length) extraHTML += block('var(--danger)', L.frictions, ul(unique(opts.frictions).map(f => `<li><strong>${f.friction}</strong> — <em>${L.manageBy}:</em> ${f.management}</li>`).join('')));
   if (opts?.summary) extraHTML += block('var(--plum)', L.summary, ` ${opts.summary}`);
   return `
     <div style="padding:15px;font-size:12px;line-height:1.6">
@@ -5503,6 +5503,17 @@ const QMDJ_DOOR_DOMAIN = {
   'Si Men (死门)': { en: 'major new commitments and health-related decisions', zh: '重大新承诺以及健康相关的决定' },
   'Jing Men (惊门)': { en: 'legal proceedings, contentious negotiations, and matters prone to sudden shocks', zh: '法律程序、争议性谈判，以及容易发生突发变故的事务' }
 };
+// Nature of the Nine Stars: 烟波钓叟歌 "辅禽心星为上吉，冲任小吉未全亨，大凶蓬芮不堪使，小凶英柱不精明".
+const QMDJ_STAR_NATURE = {
+  'Tian Fu (天辅)': 2, 'Tian Qin (天禽)': 2, 'Tian Xin (天心)': 2, 'Tian Chong (天冲)': 1, 'Tian Ren (天任)': 1,
+  'Tian Peng (天蓬)': -2, 'Tian Rui (天芮)': -2, 'Tian Ying (天英)': -1, 'Tian Zhu (天柱)': -1
+};
+const QMDJ_STAR_NATURE_TEXT = {
+  2: EZ('greatly auspicious', '上吉'), 1: EZ('mildly auspicious', '小吉'), '-1': EZ('mildly inauspicious', '小凶'), '-2': EZ('greatly inauspicious', '大凶')
+};
+// Void (空亡): a palace in Void is not counted as favourable. 《奇门遁甲秘笈大全》 "吉者减昌而苦者更苦" (quoted at second hand).
+function qmdjIsVoid(q, pal) { return !!(q && q.kongWangPalaces && q.kongWangPalaces.includes(pal)); }
+function qmdjVoidNote(pal) { return bt(`Palace ${pal} is Void (空亡) in this chart: traditionally a good sign there is weakened and a poor one made worse.`, `第${pal}宫逢空亡：传统上吉者减力、凶者更甚。`); }
 const QMDJ_DIR_LABEL = {1:bt('North','北'),2:bt('Southwest','西南'),3:bt('East','东'),4:bt('Southeast','东南'),6:bt('Northwest','西北'),7:bt('West','西'),8:bt('Northeast','东北'),9:bt('South','南')};
 // ENHANCEMENT (requested directly: "The profile readings and charts for all needs to take into account
 // all aspects of metaphysics calculations in the app, chinese, western, etc" - one of the 3 follow-on
@@ -5581,7 +5592,12 @@ function computeCrossSystemSynthesis(p) {
     ...tg.dayHidden.map(x => x.tenGod), ...tg.hourHidden.map(x => x.tenGod)];
   const familyCounts = { officer: [], wealth: [], output: [], resource: [], peer: [] };
   allTenGods.forEach(god => { const fam = TEN_GOD_FAMILY[god.en]; if (fam) familyCounts[fam].push(god); });
-  const dominantFamily = Object.keys(familyCounts).sort((a, b) => familyCounts[b].length - familyCounts[a].length)[0];
+  const topCount = Math.max(...Object.values(familyCounts).map(v => v.length));
+  const topFamilies = Object.keys(familyCounts).filter(k => familyCounts[k].length === topCount);
+  const dominantFamily = topFamilies[0];
+  const dominantFamilyLabel = topFamilies.length > 2 ? `${topFamilies.slice(0, -1).join(', ')} and ${topFamilies[topFamilies.length - 1]}` : topFamilies.join(' and ');
+  const dominantFamilyZh = topFamilies.map(k => ({ officer: '官杀', wealth: '财星', output: '食伤', resource: '印枭', peer: '比劫' }[k])).join('、');
+  const dominantTheme = EZ(topFamilies.map(k => TEN_GOD_FAMILY_THEME[k].en).join('; and '), topFamilies.map(k => TEN_GOD_FAMILY_THEME[k].zh).join('；以及'));
   // BaZi's classical "Spouse Palace" (夫妻宫) is the Day Branch itself - its hidden stems' Ten Gods are
   // the traditional relationship-domain signal, distinct from the whole-chart family tally above.
   const dayBranchTenGods = tg.dayHidden;
@@ -5613,15 +5629,15 @@ function computeCrossSystemSynthesis(p) {
 
   return {
     career: {
-      bazi: { count: familyCounts.officer.length, theme: TEN_GOD_FAMILY_THEME.officer, gods: familyCounts.officer, dominantFamily, dominantTheme: TEN_GOD_FAMILY_THEME[dominantFamily] },
+      bazi: { count: familyCounts.officer.length, theme: TEN_GOD_FAMILY_THEME.officer, gods: familyCounts.officer, dominantFamily, dominantFamilyLabel, dominantFamilyZh, dominantTheme },
       ziwei: ziweiCareer,
       qmdj: lifeDoorMapsTo === 'career' ? { door: p.qmdj.lifeDoor, domain: lifeDoorDomain } : null,
       western: { sign: p.astro.en, careerTraits: sunProfile.careerTraits, careers: sunProfile.careers }
     },
     wealth: {
-      bazi: { count: familyCounts.wealth.length, theme: TEN_GOD_FAMILY_THEME.wealth, gods: familyCounts.wealth, dominantFamily, dominantTheme: TEN_GOD_FAMILY_THEME[dominantFamily] },
+      bazi: { count: familyCounts.wealth.length, theme: TEN_GOD_FAMILY_THEME.wealth, gods: familyCounts.wealth, dominantFamily, dominantFamilyLabel, dominantFamilyZh, dominantTheme },
       ziwei: ziweiWealth,
-      qmdj: { wealthPalace: p.qmdj.wealthPalace, door: wealthPalaceDoor, domain: wealthPalaceDomain, lifeDoorAlsoMaps: lifeDoorMapsTo === 'wealth' },
+      qmdj: { voidNote: qmdjIsVoid(p.qmdj, p.qmdj.wealthPalace) ? qmdjVoidNote(p.qmdj.wealthPalace) : '', wealthPalace: p.qmdj.wealthPalace, door: wealthPalaceDoor, domain: wealthPalaceDomain, lifeDoorAlsoMaps: lifeDoorMapsTo === 'wealth' },
       western: { venusSign, venusElement, moneyStyle }
     },
     relationships: {
@@ -5638,11 +5654,13 @@ function buildFavourableActivityPositions(qmdjObj) {
   for (const pal of [1,2,3,4,6,7,8,9]) {
     const cell = qmdjObj.grid[pal]; if (!cell) continue;
     const rating = QMDJ_DOOR_RATING[cell.door] || 'Neutral';
-    if (rating === 'Auspicious' && DOOR_ACTIVITY_MAP[cell.door]) {
+    if (rating === 'Auspicious' && DOOR_ACTIVITY_MAP[cell.door] && qmdjIsVoid(qmdjObj, pal)) {
+      rows.push(`<li><strong>${QMDJ_DIR_LABEL[pal]}</strong> (${bt('Palace','宫')} ${pal}, ${cell.door}): ${bt('not suggested - the palace is Void (空亡)', '逢空亡，不作建议')}</li>`);
+    } else if (rating === 'Auspicious' && DOOR_ACTIVITY_MAP[cell.door]) {
       rows.push(`<li><strong>${QMDJ_DIR_LABEL[pal]}</strong> (${bt('Palace','宫')} ${pal}, ${cell.door}): ${bt(...DOOR_ACTIVITY_MAP[cell.door])}</li>`);
     }
   }
-  if (qmdjObj.yiMaPalace) {
+  if (qmdjObj.yiMaPalace && !qmdjIsVoid(qmdjObj, qmdjObj.yiMaPalace)) {
     rows.push(`<li><strong>${QMDJ_DIR_LABEL[qmdjObj.yiMaPalace] || qmdjObj.yiMaPalace}</strong> (${bt('Palace','宫')} ${qmdjObj.yiMaPalace}, ${bt('Yi Ma 驿马','驿马')}): ${bt('travel, relocation, business trips, and other movement-related activity','出行、搬迁、出差及其他与移动相关的事务')}</li>`);
   }
   if (!rows.length) return `<div style="font-size:12px;color:var(--muted)">${bt('No strongly Auspicious doors in this chart - favour low-key, maintenance-type activity over new initiatives.','此盘中无明显吉门——宜以稳健维持为主，避免贸然开创新局。')}</div>`;
@@ -5874,10 +5892,15 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
         `命宫由${p.qmdj.lifeDeity}（神）、${p.qmdj.lifeStar}（星）、${p.qmdj.lifeDoor}（门）共同主导，三者结合决定您在压力下运用资源、把握时机与制定策略的天然方式。`);
       hl = bt([`Life Palace: ${p.palaceName} (Palace ${p.qmdj.natalPalace}).`, `Wealth Palace: Palace ${p.qmdj.wealthPalace}.`, `Ju ${p.qmdj.ju} under ${p.dunType} governs the whole chart's timing.`],
         [`命宫：${p.palaceName}（第${p.qmdj.natalPalace}宫）。`, `财帛宫：第${p.qmdj.wealthPalace}宫。`, `局数${p.qmdj.ju}（${p.dunType}）主导全局时机。`]);
-      pos = bt([`${p.qmdj.lifeStar} lends a distinct strategic advantage in its domain.`, `${p.qmdj.lifeDeity} shapes a consistent underlying temperament.`, 'The Wealth Palace location gives a concrete area to focus resource-building efforts.'],
-        [`${p.qmdj.lifeStar}在其主管领域赋予明显的策略优势。`, `${p.qmdj.lifeDeity}塑造稳定一致的内在性情。`, '财帛宫位置为积累资源提供了明确的着力方向。']);
+      const starNature = QMDJ_STAR_NATURE[p.qmdj.lifeStar] || 0, starText = QMDJ_STAR_NATURE_TEXT[starNature];
+      const starLine = !starText ? '' : bt(`${p.qmdj.lifeStar} is traditionally a ${starText.en} star (烟波钓叟歌)${starNature < 0 ? ' - a signal to plan carefully, not a fixed outcome' : ''}.`, `${p.qmdj.lifeStar}传统上属${starText.zh}之星（《烟波钓叟歌》）${starNature < 0 ? '——宜审慎谋划，并非定数' : ''}。`);
+      const voidLines = [...new Set([p.qmdj.natalPalace, p.qmdj.wealthPalace])].filter(pal => qmdjIsVoid(p.qmdj, pal)).map(qmdjVoidNote);
+      pos = [...(starNature > 0 ? [starLine] : []), bt(`${p.qmdj.lifeDeity} shapes a consistent underlying temperament.`, `${p.qmdj.lifeDeity}塑造稳定一致的内在性情。`),
+        ...(qmdjIsVoid(p.qmdj, p.qmdj.wealthPalace) ? [] : [bt('The Wealth Palace location gives a concrete area to focus resource-building efforts.', '财帛宫位置为积累资源提供了明确的着力方向。')])];
       neg = bt(['The chart follows the 时家转盘 (拆补) method; other schools build it differently and can reach a different reading.', `${p.qmdj.lifeDoor} carries both an opportunity and a caution depending on how it is used.`, 'Best paired with the BaZi Day Master reading rather than read in isolation.'],
         ['本盘按时家转盘、拆补法起局；不同流派起法不同，结果可能有别。', `${p.qmdj.lifeDoor}既是机会也需谨慎，视运用方式而定。`, '建议与八字日主分析搭配阅读，而非单独解读。']);
+      if (starNature < 0) neg.unshift(starLine);
+      neg.unshift(...voidLines);
       cau = bt(['Treat this as a strategic-timing overlay, not a substitute for the BaZi chart.', 'Recheck against a professional cast for major time-sensitive decisions.', 'Birth time accuracy materially affects the Heaven Plate rotation - keep it precise.'],
         ['请将此视为策略时机的参考层面，不可替代八字命盘。', '重大且时效性强的决策，建议请专业排盘复核。', '出生时间的精确度直接影响天盘旋转结果，请务必核实准确。']);
   } else if (type === 'zodiac') {
@@ -6104,9 +6127,9 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
           ...(isUnder18(p) ? [] : [describeDirectLuck(jupiterSign)]),
           ...(isUnder18(p) ? [] : [describeIndirectLuck(saturnSign)]),
           bt(`Health: watch areas linked to Sun in ${sunSign.en}${hn('sun').en} (${sunProfile.bodyArea.en}) and Mars in ${marsSign.en}${hn('mars').en} (${marsProfile.bodyArea.en})${pointHouses && pointHouses.sun === 6 ? ', with the Sun itself sitting in your 6th House of daily health routines' : ''}.`, `健康：留意与太阳在${sunSign.zh}${hn('sun').zh}（${sunProfile.bodyArea.zh}）及火星在${marsSign.zh}${hn('mars').zh}（${marsProfile.bodyArea.zh}）相关的部位${pointHouses && pointHouses.sun === 6 ? '，且太阳恰落于主管日常健康习惯的第六宫' : ''}。`),
-          ...(isUnder18(p) ? [] : [bt(`Relationships: Venus in ${venusSign.en}${hn('venus').en} shows your romantic style as ${venusProfile.relationshipStyle.en}; Moon in ${moonSign.en}${hn('moon').en} means you fundamentally need to feel ${moonProfile.relationshipStyle.en}${pointHouses && pointHouses.venus === 7 ? ' - and with Venus itself in your 7th House of partnership, this shows up directly in how you relate one-to-one' : ''}.`, `人际关系：金星在${venusSign.zh}${hn('venus').zh}显示您的恋爱风格为${venusProfile.relationshipStyle.zh}；月亮在${moonSign.zh}${hn('moon').zh}则代表您内心根本上需要感受到${moonProfile.relationshipStyle.zh}${pointHouses && pointHouses.venus === 7 ? '——金星恰落于主管伴侣关系的第七宫，此特质会直接展现在您的一对一关系中' : ''}。`)]),
-          ...(isUnder18(p) ? [] : [bt(`Children: your Sun (${sunSign.en}${hn('sun').en}) and Moon (${moonSign.en}${hn('moon').en}) suggest a parenting/nurturing style of ${sunProfile.parentingStyle.en}, softened by ${moonProfile.parentingStyle.en}${pointHouses ? ` - your 5th House of children/self-expression falls in ${zodiacSignForLongitude(astroRev(p.houses.ascendant + 4*30)).en}` : ' (a full 5th-house reading would need your birth latitude, not currently on file)'}.`, `子女：太阳（${sunSign.zh}${hn('sun').zh}）与月亮（${moonSign.zh}${hn('moon').zh}）显示的养育风格为${sunProfile.parentingStyle.zh}，并调和以${moonProfile.parentingStyle.zh}${pointHouses ? `——您主管子女／自我表达的第五宫落于${zodiacSignForLongitude(astroRev(p.houses.ascendant + 4*30)).zh}` : '（完整的第五宫解读需要出生纬度数据，目前尚未记录）'}。`)]),
-          bt(`Karmic Direction (the eclipse points): your North Node in ${northNodeSign.en}${hn('northnode').en} points to ${PLANET_IMPACT_AREAS.northnode.en} - the growth direction worth consciously leaning into. Your South Node in ${southNodeSign.en}${hn('southnode').en} (always the exact opposite sign) marks ${PLANET_IMPACT_AREAS.southnode.en}.`,
+          ...(isUnder18(p) ? [] : [bt(`Relationships: Venus in ${venusSign.en}${hn('venus').en} shows your romantic style as ${venusProfile.relationshipStyle.en}; your Moon in ${moonSign.en}${hn('moon').en} gives your inner emotional needs that sign's style: ${moonProfile.relationshipStyle.en}${pointHouses && pointHouses.venus === 7 ? ' - and with Venus itself in your 7th House of partnership, this shows up directly in how you relate one-to-one' : ''}.`, `人际关系：金星在${venusSign.zh}${hn('venus').zh}显示您的恋爱风格为${venusProfile.relationshipStyle.zh}；月亮在${moonSign.zh}${hn('moon').zh}则使您内心的情感需求带有该星座的特质：${moonProfile.relationshipStyle.zh}${pointHouses && pointHouses.venus === 7 ? '——金星恰落于主管伴侣关系的第七宫，此特质会直接展现在您的一对一关系中' : ''}。`)]),
+          ...(isUnder18(p) ? [] : [bt(`Children: your Sun (${sunSign.en}${hn('sun').en}) and Moon (${moonSign.en}${hn('moon').en}) ${sunSign.en === moonSign.en ? `share one sign, so one parenting style applies: ${sunProfile.parentingStyle.en}` : `give two sides to your parenting style. From the Sun: ${sunProfile.parentingStyle.en}. From the Moon: ${moonProfile.parentingStyle.en}`}${pointHouses ? ` - your 5th House of children/self-expression falls in ${zodiacSignForLongitude(astroRev(p.houses.ascendant + 4*30)).en}` : ' (a full 5th-house reading would need your birth latitude, not currently on file)'}.`, `子女：太阳（${sunSign.zh}${hn('sun').zh}）与月亮（${moonSign.zh}${hn('moon').zh}）${sunSign.en === moonSign.en ? `同属一个星座，养育风格一致：${sunProfile.parentingStyle.zh}` : `显示两面养育风格——太阳：${sunProfile.parentingStyle.zh}；月亮：${moonProfile.parentingStyle.zh}`}${pointHouses ? `——您主管子女／自我表达的第五宫落于${zodiacSignForLongitude(astroRev(p.houses.ascendant + 4*30)).zh}` : '（完整的第五宫解读需要出生纬度数据，目前尚未记录）'}。`)]),
+          bt(`Karmic Direction (the eclipse points): your North Node in ${northNodeSign.en}${hn('northnode').en} points to ${PLANET_IMPACT_AREAS.northnode.en}. Your South Node in ${southNodeSign.en}${hn('southnode').en} (always the exact opposite sign) marks ${PLANET_IMPACT_AREAS.southnode.en}.`,
             `业力方向（日月食点）：您的北交点位于${northNodeSign.zh}${hn('northnode').zh}，指向${PLANET_IMPACT_AREAS.northnode.zh}——值得您有意识地把握的成长方向。您的南交点位于${southNodeSign.zh}${hn('southnode').zh}（恒与北交点星座相对），代表${PLANET_IMPACT_AREAS.southnode.zh}。`)
         ];
         pos = [
@@ -6241,8 +6264,8 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
           `事业、财富与人际关系三大领域，依八字（十神）、紫微斗数（宫位／星曜）、奇门遁甲（门之主管领域）及西方占星（太阳／金星星座）各自独立计算的结果并列呈现。`);
         exp = bt(`Each domain below shows exactly one real, already-computed signal from each of the 4 systems this app already tracks for this profile - the same Ten God engine, Zi Wei palace/star data, QMDJ Wealth Palace/Life Palace Door, and Sun/Venus sign tables already used in this app's own dedicated sections for each system, simply re-read through the lens of Career/Wealth/Relationships and placed together. No new astrological or Chinese-metaphysics math is introduced here - only the domain-bucketing logic that decides which of each system's existing outputs belongs under which of the 3 headings.`,
           `以下每个领域，皆直接取自本应用已针对此档案计算的4个体系中各一项真实信号——即本应用各体系自身专属章节中已使用的相同十神引擎、紫微宫位／星曜数据、奇门财帛宫／命宫之门，以及太阳／金星星座对照表，仅重新以事业／财富／人际关系为视角整理并列呈现。此处未引入任何新的占星或中华命理运算——唯一新增的是决定各体系既有输出应归入三大类别中哪一项的分类逻辑。`);
-        traits = bt(`Your dominant Ten God family across your whole chart is ${syn.career.bazi.dominantFamily} (${syn.career.bazi.dominantTheme.en}) - worth reading alongside the domain-specific counts below.`,
-          `您整体命盘中真正主导的十神类别为${{officer:'官杀',wealth:'财星',output:'食伤',resource:'印枭',peer:'比劫'}[syn.career.bazi.dominantFamily]}（${syn.career.bazi.dominantTheme.zh}）——建议与下方各领域的具体数量一并参考。`);
+        traits = bt(`${syn.career.bazi.dominantFamilyLabel.includes(' and ') ? 'The most numerous Ten God families across your whole chart, tied, are' : 'Your dominant Ten God family across your whole chart is'} ${syn.career.bazi.dominantFamilyLabel} (${syn.career.bazi.dominantTheme.en}) - worth reading alongside the domain-specific counts below.`,
+          `您整体命盘中真正主导的十神类别为${syn.career.bazi.dominantFamilyZh}（${syn.career.bazi.dominantTheme.zh}）——建议与下方各领域的具体数量一并参考。`);
         hl = [
           bt(`Career: ${syn.career.bazi.count} Officer-family Ten God(s); Zi Wei Career Palace has ${syn.career.ziwei.stars.length} star(s); ${careerHasQmdj ? 'your QMDJ Life Palace Door maps directly to Career' : 'QMDJ Life Palace Door does not map to Career this time'}; Western Sun Sign ${syn.career.western.sign}.`,
             `事业：${syn.career.bazi.count}个官杀类十神；紫微官禄宫有${syn.career.ziwei.stars.length}颗星曜；${careerHasQmdj ? 'QMDJ命宫之门直接对应事业' : 'QMDJ命宫之门此次未对应事业'}；西方太阳星座为${syn.career.western.sign}。`),
@@ -6336,8 +6359,8 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
   } else if (type === 'name') {
       const usedChinese = true; // the Five Grids are only shown for a Chinese name
       const fRen = gridFortune(p.renGe), fDi = gridFortune(p.diGe), fZong = gridFortune(p.zongGe);
-      const keyGridsNote = bt(`Of the five grids, Ren Ge, Di Ge, and Zong Ge are traditionally weighted most heavily. Yours: Ren Ge ${p.renGe} (${fRen.theme}, ${fRen.label.en}), Di Ge ${p.diGe} (${fDi.theme}, ${fDi.label.en}), Zong Ge ${p.zongGe} (${fZong.theme}, ${fZong.label.en}).`,
-        `五格之中，传统上以人格、地格、总格三者权重最高。您的：人格${p.renGe}（${fRen.theme}，${fRen.label.zh}）、地格${p.diGe}（${fDi.theme}，${fDi.label.zh}）、总格${p.zongGe}（${fZong.theme}，${fZong.label.zh}）。`);
+      const keyGridsNote = bt(`Tradition gives Ren Ge, Di Ge, and Zong Ge the most weight; the percentage here counts all five grids equally. Yours: Ren Ge ${p.renGe} (${fRen.theme}, ${fRen.label.en}), Di Ge ${p.diGe} (${fDi.theme}, ${fDi.label.en}), Zong Ge ${p.zongGe} (${fZong.theme}, ${fZong.label.en}).`,
+        `传统上以人格、地格、总格三者权重最高；本应用之百分比则五格同等计算。您的：人格${p.renGe}（${fRen.theme}，${fRen.label.zh}）、地格${p.diGe}（${fDi.theme}，${fDi.label.zh}）、总格${p.zongGe}（${fZong.theme}，${fZong.label.zh}）。`);
       const englishStrokeCaveat = '';
       chars = bt(`Five Grids Name Analysis (based on your ${usedChinese ? 'Chinese' : 'English'} name): Tian Ge ${p.tianGe}, Ren Ge ${p.renGe}, Di Ge ${p.diGe}, Zong Ge ${p.zongGe}.`, `五格姓名分析（依据您的${usedChinese ? '中文' : '英文'}姓名）：天格${p.tianGe}，人格${p.renGe}，地格${p.diGe}，总格${p.zongGe}。`);
       exp = bt(`Each grid represents a different life phase - Tian Ge (heritage/elders), Ren Ge (self/core personality), Di Ge (foundation/early life), and Zong Ge (overall destiny). ${usedChinese ? `Calculated from the ${p.chineseNameCompat.script} stroke count of each character, as your Chinese name is written. The English name is scored separately (Cheiro's numbers).` : 'Calculated from a Pythagorean letter-value analysis of your English name, since no Chinese name is on file.'} ${keyGridsNote}${englishStrokeCaveat}`,
@@ -6741,6 +6764,7 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       // Activities" list) - the text now names each door's own domain throughout, so no two doors of
       // the same tier read identically anymore.
       const { door, isGood, dirLabel, pal } = extraData;
+      const isVoid = qmdjIsVoid(p.qmdj, pal);
       const domain = QMDJ_DOOR_DOMAIN[door] || (isGood
         ? { en: 'the activities it governs', zh: '其所主之事' }
         : { en: 'the area it governs', zh: '其所主领域' });
@@ -6769,6 +6793,18 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
         : bt([`Where possible, delay major, high-stakes decisions around ${domain.en} to a more favourable window.`, `Pair with mindfulness rather than fear - this is a timing signal, not a fixed outcome.`],
              [`在可行范围内，将${domain.zh}方面的重大高风险决定延后至更有利的时机。`, `宜以觉察而非恐惧应对——这是择时提示，并非既定结果。`])
       };
+      if (isVoid) {
+        chars += ' ' + qmdjVoidNote(pal);
+        if (isGood) {
+          exp = bt(`${door} is an auspicious door for ${domain.en}, but the palace is Void (空亡), so its help is weakened and this direction is not suggested.`, `${door}本主${domain.zh}之吉，然此宫逢空亡，吉力减弱，不建议取用此方。`);
+          traits = bt(`Do not rely on this direction for ${domain.en}.`, `${domain.zh}方面不宜倚重此方。`);
+          hl = [bt(`Auspicious door in a Void palace.`, '吉门逢空亡。')];
+          pos = []; opts = null;
+          cau = [bt('Prefer an auspicious door that is not in Void.', '宜另取不逢空亡之吉门。')];
+        } else {
+          neg = [...neg, qmdjVoidNote(pal)];
+        }
+      }
   } else if (type === 'ziwei') {
       const z = p.ziwei;
       chars = bt(`Life Palace (命宫) is anchored in the ${z.lifePalaceName} branch; Body Palace (身宫) in the ${z.bodyPalaceName} branch, derived from the lunar birth month and the true-solar-time birth hour branch.`,
@@ -7004,11 +7040,15 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
   } else if (type === 'daily_qmdj') {
       // ENHANCEMENT 8 FIX: Daily QMDJ Chart deep analysis - advice for today vs this profile's natal chart.
       const d = extraData.daily;
-      const isGood = d.doorRatingToday === 'Auspicious'; const isCaution = d.doorRatingToday === 'Caution';
+      const voidToday = qmdjIsVoid(d.todayQmdj, d.personPalaceToday);
+      const voidGood = d.doorRatingToday === 'Auspicious' && voidToday;
+      const isGood = d.doorRatingToday === 'Auspicious' && !voidToday; const isCaution = d.doorRatingToday === 'Caution';
       const natalMatch = d.personPalaceToday === p.qmdj.natalPalace;
       chars = bt(`Today (${d.dateStr}), your Day Master rides Palace ${d.personPalaceToday}, activating the ${d.cellToday.door} (${d.doorRatingToday}) door, under ${d.todayQmdj.dun === 'yang' ? 'Yang Dun' : 'Yin Dun'} Ju ${d.todayQmdj.ju}.`,
         `今日（${d.dateStr}），您的日主落于第${d.personPalaceToday}宫，激活${d.cellToday.door}（${d.doorRatingToday === 'Auspicious' ? '吉门' : d.doorRatingToday === 'Caution' ? '凶门' : '平门'}），当值${d.todayQmdj.dun === 'yang' ? '阳遁' : '阴遁'}局数${d.todayQmdj.ju}。`);
-      exp = isGood
+      exp = voidGood
+        ? bt(`Today's chart places your Day Master on an Auspicious Door (吉门), but that palace is Void (空亡) today, so treat the day as ordinary rather than favourable.`, `今日日主临吉门，然该宫逢空亡，宜以平常日视之。`)
+        : isGood
         ? bt(`Today's chart places your Day Master on an Auspicious Door (吉门) - a genuinely favourable day for decisive action, especially in the domain this door governs (${d.cellToday.door.includes('Kai')?'new beginnings, launches, official matters':d.cellToday.door.includes('Xiu')?'rest, recovery, low-key consolidation':'growth, resources, and forward movement'}).`,
              `今日命盘将您的日主置于吉门之上——确实适合果断行动，尤其是该门所主管的领域（${d.cellToday.door.includes('Kai')?'开创新局、启动事务、官方事宜':d.cellToday.door.includes('Xiu')?'休养生息、低调巩固':'成长、资源累积与稳步前进'}）。`)
         : isCaution
@@ -7020,6 +7060,7 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
         : bt(`Today's active palace differs from your natal Life Palace, meaning today's energy is a temporary overlay rather than a reinforcement of your core chart.`, `今日当值宫位与您本命命宫不同，代表今日能量属临时性叠加，而非强化核心命盘。`);
       hl = bt([`Door today: ${d.cellToday.door} (${d.doorRatingToday}).`, `Star/Deity today: ${d.cellToday.star} / ${d.cellToday.deity}.`, natalMatch ? 'Resonates directly with your natal Life Palace.' : `Palace ${d.personPalaceToday} today vs your natal Palace ${p.qmdj.natalPalace}.`],
         [`今日之门：${d.cellToday.door}（${d.doorRatingToday === 'Auspicious' ? '吉' : d.doorRatingToday === 'Caution' ? '凶' : '平'}）。`, `今日星／神：${d.cellToday.star} / ${d.cellToday.deity}。`, natalMatch ? '与本命命宫直接呼应。' : `今日第${d.personPalaceToday}宫 对 本命第${p.qmdj.natalPalace}宫。`]);
+      if (voidToday) hl.push(qmdjVoidNote(d.personPalaceToday));
       pos = isGood
         ? bt(['Favourable day for decisive action in the door\'s domain.', 'Lower resistance to new initiatives today.', 'Good day to schedule anything you have been putting off.'],
              ['适合在该门主管领域果断行动。', '今日推展新事务的阻力较低。', '适合安排一直搁置未办的事项。'])
@@ -7658,10 +7699,12 @@ function describeDaYunAnnualYear(p, yd) {
     const taiSuiEN = ia.palace === 'year' ? (ia.type === 'clash' ? ' This is the traditional "clashing Tai Sui" (冲太岁) pattern.' : ia.type === 'same' ? ' This is a traditional "Tai Sui year" (值太岁) for your zodiac.' : '') : '';
     const taiSuiZH = ia.palace === 'year' ? (ia.type === 'clash' ? ' 此即传统所谓「冲太岁」。' : ia.type === 'same' ? ' 此即传统所谓您生肖的「值太岁」之年。' : '') : '';
     if (ia.type === 'clash') return bt(`Liu Nian ${lnB} clashes (Six Clash 六冲) your natal ${nb} in the ${label} - disruption, change or friction in that life area.${taiSuiEN}`, `流年${lnB}冲（六冲）您本命${nb}，落于${label}——该生活领域易有变动、波折或摩擦。${taiSuiZH}`);
+    const bond = ia.type === 'harmony' ? branchBondElem(yd.liuNian.branchIdx, ia.natalBranchIdx) : null;
+    if (bond && (p.unfavElems || []).includes(bond.elem)) return bt(`Liu Nian ${lnB} combines (Six Harmony 六合) with your natal ${nb} in the ${label}, tending toward ${ELEM_NAMES_EN[bond.elem]}, an element on your unfavourable side - read this bond as a caution (合有宜不宜).`, `流年${lnB}与您本命${nb}六合，落于${label}，趋向${ELEM_NAMES_ZH[bond.elem]}，于您为忌——此合宜作提醒看待（合有宜不宜）。`);
     if (ia.type === 'harmony') return bt(`Liu Nian ${lnB} combines (Six Harmony 六合) with your natal ${nb} in the ${label} - a bonding, cooperative pull in that area, though harmony can also mean feeling tied down.`, `流年${lnB}与您本命${nb}六合，落于${label}——该领域有凝聚、合作之力，但六合也可能带来被牵绊之感。`);
     return bt(`Liu Nian ${lnB} repeats your natal ${nb} in the ${label} - that area is emphasised and its themes tend to recur.${taiSuiEN}`, `流年${lnB}与您本命${nb}相同，落于${label}——该领域被加强，相关主题容易反复出现。${taiSuiZH}`);
   });
-  (yd.otherInteractions || []).forEach(i => interactionLines.push(yiInteractionSentence(i, { en: `Liu Nian ${lnB}`, zh: `流年${lnB}` })));
+  (yd.otherInteractions || []).forEach(i => interactionLines.push(yiInteractionSentence(i, { en: `Liu Nian ${lnB}`, zh: `流年${lnB}` }, p)));
   if (!interactionLines.length) interactionLines.push(bt(`Liu Nian ${lnB} forms no clash, combination, punishment, harm or break with your four natal branches.`, `流年${lnB}与您本命四支无冲、合、刑、害、破。`));
 
   const partnerFam = p.isMale ? 'wealth' : 'officer';
@@ -7806,17 +7849,20 @@ function yiInteractionLabel(i) {
   const el = (i.elem !== undefined && i.elem !== null) ? (['store-open'].includes(i.kind) ? ` → ${yiElemName(i.elem)}` : (['branch-bond', 'trine', 'half-trine', 'season'].includes(i.kind) ? ` → ${yiElemName(i.elem)}` : '')) : '';
   return `${yiBil(k.label.en, k.label.zh)} · ${yiPalaceRef(i)}${el}`;
 }
-function yiInteractionTip(i) {
+function yiInteractionTip(i, p) {
   const k = YI_KIND[i.kind]; if (!k) return '';
   const tgtAreas = i.tgt.split(',').filter(Boolean).map(t => YI_PALACE[t] ? bt(YI_PALACE[t].area.en, YI_PALACE[t].area.zh) : '').filter(Boolean).join(bt(' and ', '、'));
+  if (yiFormsUnfavourable(i, p)) return yiInteractionSentence(i, { en: 'This period', zh: '此期' }, p);
   return bt(`${k.label.en} (${k.label.zh}) with ${yiPalaceRef(i)}: ${k.mean.en}${tgtAreas ? ` - around ${tgtAreas}` : ''}.`, `与${yiPalaceRef(i)}${k.label.zh}：${k.mean.zh}${tgtAreas ? `——涉及${tgtAreas}` : ''}。`);
 }
-function yiInteractionSentence(i, subject) {
+function yiInteractionSentence(i, subject, p) {
   const k = YI_KIND[i.kind]; if (!k) return '';
   const tgtAreas = i.tgt.split(',').filter(Boolean).map(t => YI_PALACE[t] ? bt(YI_PALACE[t].area.en, YI_PALACE[t].area.zh) : '').filter(Boolean).join(bt(' and ', '、'));
   const el = (i.elem !== undefined && i.elem !== null) ? bt(` (tends toward ${ELEM_NAMES_EN[i.elem]})`, `（趋向${ELEM_NAMES_ZH[i.elem]}）`) : '';
-  return bt(`${subject.en} - ${k.label.en} (${k.label.zh}) with ${/^the /.test(yiPalaceRef(i)) ? '' : 'your '}${yiPalaceRef(i)}${el}: ${k.mean.en}${tgtAreas ? `; this touches ${tgtAreas}` : ''}.`,
-    `${subject.zh}——与您的${yiPalaceRef(i)}形成${k.label.zh}${el}：${k.mean.zh}${tgtAreas ? `；涉及${tgtAreas}` : ''}。`);
+  const clashesUseful = yiFormsUnfavourable(i, p);
+  const mean = clashesUseful ? { en: 'it forms an element on your unfavourable side, so read it as a caution (合有宜不宜)', zh: '所合化之五行于您为忌，宜作提醒看待（合有宜不宜）' } : k.mean;
+  return bt(`${subject.en} - ${k.label.en} (${k.label.zh}) with ${/^the /.test(yiPalaceRef(i)) ? '' : 'your '}${yiPalaceRef(i)}${el}: ${mean.en}${tgtAreas ? `; this touches ${tgtAreas}` : ''}.`,
+    `${subject.zh}——与您的${yiPalaceRef(i)}形成${k.label.zh}${el}：${mean.zh}${tgtAreas ? `；涉及${tgtAreas}` : ''}。`);
 }
 function yiComboLabel(id) { const c = YI_COMBO[id]; return yiBil(c.en, c.zh); }
 function yiStarTag(id) {
@@ -7876,12 +7922,12 @@ function generateYearlyInsightsOne(p, y) {
     const nat = { year: p.bazi.yearStemIdx, month: p.bazi.monthStemIdx, day: p.bazi.dayStemIdx, hour: p.bazi.hourStemIdx }[k];
     const br = { year: p.bazi.yearBranchIdx, month: p.bazi.monthBranchIdx, day: p.bazi.dayBranchIdx, hour: p.bazi.hourBranchIdx }[k];
     const head = k === 'cycle' ? (y.cycle ? `${stemCN[y.cycle.stemIdx]}${branchCN[y.cycle.branchIdx]}` : '-') : `${stemCN[nat]}${branchCN[br]}`;
-    return `<td style="${YI_TD}"><div style="font-size:10px;color:var(--muted)">${g(YI_PALACE[k].en, YI_PALACE[k].zh)}</div><div style="font-size:15px">${head}</div>${mine.length ? mine.map(i => yiTag(`${g(YI_KIND[i.kind].label.en, YI_KIND[i.kind].label.zh)}${i.elem !== undefined && i.elem !== null ? ' → ' + yiElemName(i.elem) : ''}`, INTERACTION_POLARITY[i.kind], yiInteractionTip(i))).join('') : `<span style="color:var(--muted)">${g('no interaction', '无牵动')}</span>`}</td>`;
+    return `<td style="${YI_TD}"><div style="font-size:10px;color:var(--muted)">${g(YI_PALACE[k].en, YI_PALACE[k].zh)}</div><div style="font-size:15px">${head}</div>${mine.length ? mine.map(i => yiTag(`${g(YI_KIND[i.kind].label.en, YI_KIND[i.kind].label.zh)}${i.elem !== undefined && i.elem !== null ? ' → ' + yiElemName(i.elem) : ''}`, yiInteractionPolarity(i, p), yiInteractionTip(i, p))).join('') : `<span style="color:var(--muted)">${g('no interaction', '无牵动')}</span>`}</td>`;
   }).join('');
   // helps / watch
   const subj = { en: `${y.year} ${gz}`, zh: `${y.year}年${gz}` };
   const helps = [], watch = [];
-  y.interactions.forEach(i => { const pol = INTERACTION_POLARITY[i.kind]; const s = yiInteractionSentence(i, subj); if (pol > 0) helps.push(s); else if (pol < 0) watch.push(s); });
+  y.interactions.forEach(i => { const pol = yiInteractionPolarity(i, p); const s = yiInteractionSentence(i, subj, p); if (pol > 0) helps.push(s); else if (pol < 0) watch.push(s); });
   y.combos.forEach(id => { const c = YI_COMBO[id], pol = TEN_GOD_COMBO_INFO[id].pol; const s = g(`${y.year} ${gz} stem forms ${c.en} (${c.zh}): ${c.mean.en}.`, `${y.year}年${gz}天干与命盘形成${c.zh}：${c.mean.zh}。`); (pol > 0 ? helps : watch).push(s); });
   y.stars.forEach(id => { const s = SHEN_SHA_INFO[id]; const sent = g(`The ${y.year} pillar carries ${s.en} (${s.zh}) - traditionally: ${s.mean.en}.`, `${y.year}年流年柱带${s.zh}——传统上：${s.mean.zh}。`); if (s.nature === 'auspicious') helps.push(sent); else if (s.nature === 'caution') watch.push(sent); });
   helps.unshift(y.favourable ? g(`The year's stem element (${elemEN}) is on the favourable side of your Useful God (用神) verdict.`, `流年天干五行（${ELEM_NAMES_ZH[y.elem]}）属您用神判断的有利一方。`) : '');
@@ -7890,7 +7936,7 @@ function generateYearlyInsightsOne(p, y) {
   // month table
   const rows = y.months.map(m => {
     const lyGz = `${stemCN[m.stemIdx]}${branchCN[m.branchIdx]}`;
-    const inter = m.interactions.map(i => yiTag(yiInteractionLabel(i), INTERACTION_POLARITY[i.kind], yiInteractionTip(i))).join('');
+    const inter = m.interactions.map(i => yiTag(yiInteractionLabel(i), yiInteractionPolarity(i, p), yiInteractionTip(i, p))).join('');
     const combos = m.combos.map(id => yiTag(yiComboLabel(id), TEN_GOD_COMBO_INFO[id].pol, g(`${YI_COMBO[id].en}: ${YI_COMBO[id].mean.en}.`, `${YI_COMBO[id].zh}：${YI_COMBO[id].mean.zh}。`))).join('');
     const stars = m.stars.map(yiStarTag).join('');
     const endMs = m.endMs;
@@ -8103,15 +8149,15 @@ function generateCrossSystemSynthesisHTML(p) {
       : (d.bazi.count > 0
           ? bt(`${d.bazi.count} ${TEN_GOD_FAMILY_THEME[domainKey === 'career' ? 'officer' : 'wealth'].en.split(',')[0]}-family Ten God${d.bazi.count===1?'':'s'} (${d.bazi.gods.map(g=>g.en).join(', ')}) found across your chart - traditionally associated with ${d.bazi.theme.en}.`,
              `您的命盘中找到${d.bazi.count}个${TEN_GOD_FAMILY_THEME[domainKey === 'career' ? 'officer' : 'wealth'].zh.split('，')[0]}相关十神（${d.bazi.gods.map(g=>g.cn).join('、')}）——传统上与${d.bazi.theme.zh}相关。`)
-          : bt(`No ${domainKey === 'career' ? 'Officer' : 'Wealth'}-family Ten God appears in your chart. Your chart's own dominant Ten God family is instead ${d.bazi.dominantFamily} (${d.bazi.dominantTheme.en}) - by this traditional lens, ${domainLabel.en.toLowerCase()} likely runs more through that theme than through this specific family.`,
-             `您的命盘中未出现${domainKey === 'career' ? '官杀' : '财星'}类十神。您命盘中真正主导的十神类别为${{officer:'官杀',wealth:'财星',output:'食伤',resource:'印枭',peer:'比劫'}[d.bazi.dominantFamily]}（${d.bazi.dominantTheme.zh}）——依此传统视角，${domainLabel.zh}方面更可能透过此主题展现，而非此特定类别。`));
+          : bt(`No ${domainKey === 'career' ? 'Officer' : 'Wealth'}-family Ten God appears in your chart. ${d.bazi.dominantFamilyLabel.includes(' and ') ? "Your chart's most numerous Ten God families, tied, are instead" : "Your chart's own dominant Ten God family is instead"} ${d.bazi.dominantFamilyLabel} (${d.bazi.dominantTheme.en}) - by this traditional lens, ${domainLabel.en.toLowerCase()} likely runs more through that theme than through this specific family.`,
+             `您的命盘中未出现${domainKey === 'career' ? '官杀' : '财星'}类十神。您命盘中真正主导的十神类别为${d.bazi.dominantFamilyZh}（${d.bazi.dominantTheme.zh}）——依此传统视角，${domainLabel.zh}方面更可能透过此主题展现，而非此特定类别。`));
     // NOTE: for the Wealth domain, d.qmdj is always populated (the natal Wealth Palace's own Door is a
     // dedicated, always-present QMDJ signal); for Career/Relationships, d.qmdj is only populated when
     // this profile's own Life Palace Door happens to map onto that specific domain (QMDJ_DOOR_TO_SYNTHESIS_DOMAIN)
     // - otherwise the honest fallback below names the Life Palace Door's own (differently-scoped) domain instead.
     const qmdjLine = domainKey === 'wealth'
       ? bt(`Your natal Wealth Palace (Palace ${d.qmdj.wealthPalace}, where 生门 stands in every chart) carries the ${d.qmdj.door} door${d.qmdj.domain ? `, traditionally governing ${d.qmdj.domain.en}` : ''}.${d.qmdj.lifeDoorAlsoMaps ? ' Your Life Palace Door independently maps to Wealth too - two separate QMDJ signals in agreement.' : ''}`,
-          `您的本命财帛宫（第${d.qmdj.wealthPalace}宫）落有${d.qmdj.door}${d.qmdj.domain ? `，传统上主管${d.qmdj.domain.zh}` : ''}。${d.qmdj.lifeDoorAlsoMaps ? '您的命宫之门亦同时指向财运——两个QMDJ信号相互呼应。' : ''}`)
+          `您的本命财帛宫（第${d.qmdj.wealthPalace}宫）落有${d.qmdj.door}${d.qmdj.domain ? `，传统上主管${d.qmdj.domain.zh}` : ''}。${d.qmdj.lifeDoorAlsoMaps ? '您的命宫之门亦同时指向财运——两个QMDJ信号相互呼应。' : ''}`) + (d.qmdj.voidNote ? ' ' + d.qmdj.voidNote : '')
       : d.qmdj
         ? bt(`Your natal Life Palace Door (${d.qmdj.door}) traditionally governs ${d.qmdj.domain ? d.qmdj.domain.en : 'a different domain'} - it maps directly onto ${domainLabel.en} for you.`,
             `您的本命命宫之门（${d.qmdj.door}）传统上主管${d.qmdj.domain ? d.qmdj.domain.zh : '其他领域'}——对您而言直接对应${domainLabel.zh}。`)
@@ -9482,7 +9528,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
         { label: 'Today\'s Solar Term / Dun', value: `${daily.todayQmdj.termName} · ${daily.todayQmdj.dun === 'yang' ? 'Yang Dun (阳遁)' : 'Yin Dun (阴遁)'}`, color: '#1565c0', bg: '#e3f2fd' },
         { label: 'Today\'s Ju Shu', value: `${daily.todayQmdj.ju} (${daily.todayQmdj.yuanLabel})`, color: '#1565c0', bg: '#e3f2fd' },
         { label: 'Your Palace Today', value: `Palace ${daily.personPalaceToday}`, color: 'var(--plum)', bg: 'var(--goldsoft)' },
-        { label: 'Your Door Today', value: `${daily.cellToday.door} (${daily.doorRatingToday})`, color: daily.doorRatingToday === 'Auspicious' ? 'var(--success)' : daily.doorRatingToday === 'Caution' ? 'var(--danger)' : 'var(--muted)', bg: daily.doorRatingToday === 'Auspicious' ? '#e8f5e9' : daily.doorRatingToday === 'Caution' ? '#fdeaea' : '#eee' },
+        { label: 'Your Door Today', value: `${daily.cellToday.door} (${daily.doorRatingToday})${qmdjIsVoid(daily.todayQmdj, daily.personPalaceToday) ? ` · ${bt('Void 空亡','空亡')}` : ''}`, color: daily.doorRatingToday === 'Auspicious' ? 'var(--success)' : daily.doorRatingToday === 'Caution' ? 'var(--danger)' : 'var(--muted)', bg: daily.doorRatingToday === 'Auspicious' ? '#e8f5e9' : daily.doorRatingToday === 'Caution' ? '#fdeaea' : '#eee' },
         { label: 'Yi Ma (Traveling Horse)', value: `${bt('Palace','宫')} ${daily.todayQmdj.yiMaPalace} (${QMDJ_DIR_LABEL[daily.todayQmdj.yiMaPalace] || ''})`, color: '#7a4f00', bg: '#fff3e0' },
         { label: 'Kong Wang (Void)', value: daily.todayQmdj.kongWangPalaces.map(pal => `${bt('Palace','宫')} ${pal} (${QMDJ_DIR_LABEL[pal] || ''})`).join(bt(' & ',' 及 ')), color: '#7a4f00', bg: '#fff3e0' }
       ])}
@@ -9591,7 +9637,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
         { label: 'Solar Term / Dun Type', value: `${q.termName} · ${p.dunType}`, color: '#1565c0', bg: '#e3f2fd' },
         { label: 'Ju Shu (Bureau Number)', value: `${q.ju} (${q.yuanLabel})`, color: '#1565c0', bg: '#e3f2fd' },
         { label: 'Life Palace', value: `Palace ${q.natalPalace} (${p.palaceName})`, color: 'var(--success)', bg: '#e8f5e9' },
-        { label: 'Door in Life Palace', value: q.lifeDoor, color: 'var(--success)', bg: '#e8f5e9' },
+        { label: 'Door in Life Palace', value: qmdjIsVoid(q, q.natalPalace) ? `${q.lifeDoor} · ${bt('Void 空亡','空亡')}` : q.lifeDoor, color: 'var(--success)', bg: '#e8f5e9' },
         { label: 'Wealth Palace', value: `Palace ${q.wealthPalace}`, color: '#1565c0', bg: '#e3f2fd' },
         { label: 'Yi Ma (Traveling Horse)', value: `${bt('Palace','宫')} ${q.yiMaPalace} (${QMDJ_DIR_LABEL[q.yiMaPalace] || ''})`, color: '#7a4f00', bg: '#fff3e0' },
         { label: 'Kong Wang (Void)', value: q.kongWangPalaces.map(pal => `${bt('Palace','宫')} ${pal} (${QMDJ_DIR_LABEL[pal] || ''})`).join(bt(' & ',' 及 ')), color: '#7a4f00', bg: '#fff3e0' }
@@ -11704,14 +11750,14 @@ function buildIntegratedSignals(p, prefix) {
     yrs.forEach(({ yr, dom, y }) => {
       const gz = stemCN[y.liuNian.stemIdx] + branchCN[y.liuNian.branchIdx], subj = { en: yr + ' ' + gz, zh: yr + '年' + gz };
       add('yearly', dom, 0, bt(`${yr} ${gz}: your Day Master stands at ${y.phase.en} (${y.phase.zh}) in the year's branch - ${YI_PHASE_MEAN[y.phase.index].en}`, `${yr}年${gz}：日主于流年地支处「${y.phase.zh}」——${YI_PHASE_MEAN[y.phase.index].zh}`));
-      y.interactions.forEach(i => add('yearly', [dom, palaceDom(i)], INTERACTION_POLARITY[i.kind], yiInteractionSentence(i, subj)));
+      y.interactions.forEach(i => add('yearly', [dom, palaceDom(i)], yiInteractionPolarity(i, p), yiInteractionSentence(i, subj, p)));
       y.combos.forEach(id => add('yearly', dom, TEN_GOD_COMBO_INFO[id].pol, bt(`${yr} ${gz} stem forms ${YI_COMBO[id].en} (${YI_COMBO[id].zh}): ${YI_COMBO[id].mean.en}.`, `${yr}年${gz}天干形成${YI_COMBO[id].zh}：${YI_COMBO[id].mean.zh}。`)));
       y.stars.forEach(id => { const st = SHEN_SHA_INFO[id]; add('yearly', dom, st.nature === 'auspicious' ? 1 : (st.nature === 'caution' ? -1 : 0), bt(`The ${yr} pillar carries ${st.en} (${st.zh}) - traditionally: ${st.mean.en}.`, `${yr}年流年柱带${st.zh}——传统上：${st.mean.zh}。`)); });
     });
     const cm = yrs[0].y.months.find(m => nowMs >= m.startMs && nowMs < m.endMs);
     if (cm) {
       const gz = stemCN[cm.stemIdx] + branchCN[cm.branchIdx], subj = { en: 'This solar month ' + gz, zh: '本节气月' + gz };
-      cm.interactions.forEach(i => add('yearly', 'now', INTERACTION_POLARITY[i.kind], yiInteractionSentence(i, subj)));
+      cm.interactions.forEach(i => add('yearly', 'now', yiInteractionPolarity(i, p), yiInteractionSentence(i, subj, p)));
       cm.combos.forEach(id => add('yearly', 'now', TEN_GOD_COMBO_INFO[id].pol, bt(`This solar month's stem forms ${YI_COMBO[id].en} (${YI_COMBO[id].zh}): ${YI_COMBO[id].mean.en}.`, `本节气月天干形成${YI_COMBO[id].zh}：${YI_COMBO[id].mean.zh}。`)));
     }
   });
@@ -11719,17 +11765,18 @@ function buildIntegratedSignals(p, prefix) {
   // ---- Qi Men Dun Jia ----
   safe('qmdj', () => {
     const q = p.qmdj, rate = QMDJ_DOOR_RATING[q.lifeDoor] || 'Neutral';
-    const pol = rate === 'Auspicious' ? 1 : (rate === 'Caution' ? -1 : 0);
+    const lifeVoid = qmdjIsVoid(q, q.natalPalace);
+    const pol = rate === 'Auspicious' ? (lifeVoid ? 0 : 1) : (rate === 'Caution' ? -1 : 0);
     const rateZh = { Auspicious: '吉门', Caution: '凶门', Neutral: '中性门' }[rate];
     const dd = QMDJ_DOOR_DOMAIN[q.lifeDoor];
     const lifeText = bt(`Natal palace ${q.natalPalace} (${p.palaceName}) with ${q.lifeDoor} (rated ${rate}), ${q.lifeStar} and ${q.lifeDeity}${dd ? ` - the door's own domain: ${dd.en}` : ''}.`, `命宫第${q.natalPalace}宫（${p.palaceName}），${q.lifeDoor}（${rateZh}）、${q.lifeStar}、${q.lifeDeity}${dd ? `——此门主：${dd.zh}` : ''}。`);
     const mapped = QMDJ_DOOR_TO_SYNTHESIS_DOMAIN[q.lifeDoor];
-    add('qmdj', mapped ? ['life', mapped] : 'life', pol, lifeText);
+    add('qmdj', mapped ? ['life', mapped] : 'life', pol, lifeVoid ? `${lifeText} ${qmdjVoidNote(q.natalPalace)}` : lifeText);
     const wDoor = q.grid[q.wealthPalace] && q.grid[q.wealthPalace].door;
     if (wDoor) {
       const wr = QMDJ_DOOR_RATING[wDoor] || 'Neutral';
       // The Wealth Palace is defined as where 生门 stands, so its door is Auspicious for everyone: shown, not counted.
-      add('qmdj', ['wealth', 'luck'], 0, bt(`Wealth Palace (where 生门 stands) is palace ${q.wealthPalace} (${integPalaceDir(q.wealthPalace)}). It gives a direction, not a verdict: every chart has one.`, `财帛宫（生门所落之宫）为第${q.wealthPalace}宫（${integPalaceDir(q.wealthPalace)}）。此为方位指引而非吉凶判断：人人皆有。`));
+      add('qmdj', ['wealth', 'luck'], 0, bt(`Wealth Palace (where 生门 stands) is palace ${q.wealthPalace} (${integPalaceDir(q.wealthPalace)}). It gives a direction, not a verdict: every chart has one.`, `财帛宫（生门所落之宫）为第${q.wealthPalace}宫（${integPalaceDir(q.wealthPalace)}）。此为方位指引而非吉凶判断：人人皆有。`) + (qmdjIsVoid(q, q.wealthPalace) ? ' ' + qmdjVoidNote(q.wealthPalace) : ''));
     }
     if (q.yiMaPalace) add('qmdj', 'luck', 0, bt(`Yi Ma (traveling horse) sits in palace ${q.yiMaPalace} (${integPalaceDir(q.yiMaPalace)}) - movement, travel and relocation are favoured from that direction.`, `驿马落第${q.yiMaPalace}宫（${integPalaceDir(q.yiMaPalace)}）——出行、迁移宜自该方位着手。`));
   });
@@ -11763,7 +11810,8 @@ function buildIntegratedSignals(p, prefix) {
   // ---- Daily & Hourly highlights (today's own Qi Men door, Da Liu Ren and two-hour blocks) ----
   safe('daily', () => {
     const dq = getDailyQmdjForProfile(p);
-    add('daily', 'now', dq.doorRatingToday === 'Auspicious' ? 1 : (dq.doorRatingToday === 'Caution' ? -1 : 0), bt(`Today's Qi Men door at your palace is ${dq.cellToday.door} (rated ${dq.doorRatingToday}).`, `今日奇门落在您所在宫位的门为${dq.cellToday.door}（${{ Auspicious: '吉门', Caution: '凶门', Neutral: '中性门' }[dq.doorRatingToday]}）。`));
+    const dqVoid = qmdjIsVoid(dq.todayQmdj, dq.personPalaceToday);
+    add('daily', 'now', dq.doorRatingToday === 'Auspicious' ? (dqVoid ? 0 : 1) : (dq.doorRatingToday === 'Caution' ? -1 : 0), bt(`Today's Qi Men door at your palace is ${dq.cellToday.door} (rated ${dq.doorRatingToday})${dqVoid ? ', in a Void (空亡) palace' : ''}.`, `今日奇门落在您所在宫位的门为${dq.cellToday.door}（${{ Auspicious: '吉门', Caution: '凶门', Neutral: '中性门' }[dq.doorRatingToday]}）${dqVoid ? '，且逢空亡' : ''}。`));
     const dl = getDailyDaLiuRenForProfile(p);
     add('daily', 'now', dl.chuChuanRating.score >= 1 ? 1 : (dl.chuChuanRating.score < 0 ? -1 : 0), bt(`Today's Da Liu Ren Chu Chuan is ${branchCN[dl.chuChuan]}, rated ${dl.chuChuanRating.tierEN} for your Day Master.`, `今日大六壬初传为${branchCN[dl.chuChuan]}，对您日主评级「${dl.chuChuanRating.tierZH}」。`));
     const blocks = computeHourlyHighlights(p, 0);
@@ -12044,6 +12092,8 @@ function generateDetailedReading(p, prefix) {
   );
   const g = a.dominantGod;
   const godNameBT = bt(g.en, g.cn);
+  const topGods = a.dominantGods && a.dominantGods.length ? a.dominantGods : [g];
+  const topEN = topGods.map(x => x.en).join(' and '), topZH = topGods.map(x => x.cn).join('」「');
   const careerHint = GOD_CAREER_HINTS[g.abbr] || GOD_CAREER_HINTS['P'];
 
   const sectionHTML = (num, titleEN, titleZH, bodyHTML) => `
@@ -12059,14 +12109,14 @@ function generateDetailedReading(p, prefix) {
     a.rootCount === 0 ? '四柱地支中日主无根' : `四柱地支中有${a.rootCount}支为日主之根${a.dmStrength === 'strong' ? '——日主根基稳固' : ''}`
   );
   const lifeHTML = bt(
-    `Born in a month commanding ${ELEM_NAMES_EN[MONTH_COMMANDING_ELEMENT[bazi.monthBranchIdx]]}, the seasonal state of your ${dmElemEN} Day Master is ${seasonLabel}; ${rootNote}. Weighed together (seasonal command, roots, and stem support - the season counting most; the weights are this app's own), the Day Master runs ${strengthLabel}, with ${g.en} the most prominent influence across your chart. ${
+    `Born in a month commanding ${ELEM_NAMES_EN[MONTH_COMMANDING_ELEMENT[bazi.monthBranchIdx]]}, the seasonal state of your ${dmElemEN} Day Master is ${seasonLabel}; ${rootNote}. Weighed together (seasonal command, roots, and stem support - the season counting most; the weights are this app's own), the Day Master runs ${strengthLabel}, with ${topEN} ${topGods.length > 1 ? 'equally the most prominent influences' : 'the most prominent influence'} across your chart. ${
       a.dmStrength === 'weak'
         ? `This tends to produce someone who absorbs pressure quietly rather than resisting it outright, converting demands placed on them into ${a.hasHurtingOfficer || a.hasEatingGod ? 'output and results' : 'endurance and consistency'} over time.`
         : a.dmStrength === 'strong'
           ? `This tends to produce someone with a clear, confident sense of self, generally more able to set terms on their own environment than to be shaped by it.`
           : `This tends to produce someone who moves between asserting themselves and adapting to circumstances, without a strong lean toward either.`
     } ${a.hasSevenKillings ? 'A recurring undertone of pressure or responsibility (Seven Killings) runs through the chart - rarely explosive, but persistent.' : ''} ${a.hasHurtingOfficer ? 'The Hurting Officer present gives a genuine outlet for turning obligation into cleverness or achievement.' : ''}`,
-    `您生于${ELEM_NAMES_ZH[MONTH_COMMANDING_ELEMENT[bazi.monthBranchIdx]]}当令之月，您的${dmElemZH}日主本季处于「${seasonLabel}」之态——${rootNote}。综合月令、根基与天干助力（月令权重最高，比重为本应用自定）判断，日主${strengthLabel}，命盘中以「${g.cn}」影响最为突出。${
+    `您生于${ELEM_NAMES_ZH[MONTH_COMMANDING_ELEMENT[bazi.monthBranchIdx]]}当令之月，您的${dmElemZH}日主本季处于「${seasonLabel}」之态——${rootNote}。综合月令、根基与天干助力（月令权重最高，比重为本应用自定）判断，日主${strengthLabel}，命盘中以「${topZH}」影响最为突出。${
       a.dmStrength === 'weak'
         ? `这类命局通常表现为默默承受压力而非正面抗衡，随时间将外在要求转化为${a.hasHurtingOfficer || a.hasEatingGod ? '产出与成果' : '耐力与稳定性'}。`
         : a.dmStrength === 'strong'
@@ -12191,7 +12241,7 @@ function generateDetailedReading(p, prefix) {
     ? `您所补充的资料（相术、姓名、资产、伴侣）已在${addedCons.rows.length}个生活领域与命盘相互对照：${addedCons.agree}项一致、${addedCons.differ}项有出入、${addedCons.addedOnly}项提供最明确倾向、${addedCons.descriptive}项补充描述。${integ.themes && integ.themes.recurring.length ? `面相与手相中重复出现的主题：${integ.themes.recurring.slice(0, 3).map(r => XS_THEME_LABEL[r.tag].zh).join('；')}。` : ''}`
     : '';
   const totalHTML = bt(
-    `${/^[AEIOU]/.test(dmElemEN) ? 'An' : 'A'} ${dmElemEN} Day Master, ${strengthLabel}, with ${g.en} as the dominant force shaping this chart.
+    `${/^[AEIOU]/.test(dmElemEN) ? 'An' : 'A'} ${dmElemEN} Day Master, ${strengthLabel}, with ${topEN} as the dominant ${topGods.length > 1 ? 'forces' : 'force'} shaping this chart.
      <ul style="margin:6px 0 0;padding-left:20px">
        <li><strong>Life:</strong> ${a.hasSevenKillings ? 'persistent, quiet pressure' : 'a comparatively steadier baseline'} met with ${a.hasHurtingOfficer || a.hasEatingGod ? 'genuine creative/problem-solving capacity' : 'consistency over time'}.</li>
        ${minor ? '' : `<li><strong>Career & Wealth:</strong> ${wealthDominant === 'indirect' ? 'entrepreneurial, opportunistic income suits better than a fixed salary path' : wealthDominant === 'direct' ? 'stable, structured income is the more natural lane' : 'both structured and opportunistic paths are viable'}.</li>
@@ -12200,7 +12250,7 @@ function generateDetailedReading(p, prefix) {
        <li><strong>Trajectory:</strong> ${a.isCycleTransitionNow ? `${a.nowYear} sits right at a genuine Luck Pillar turning point` : !a.curCycle ? (a.nextCycle ? `your first cycle, ${stemCN[a.nextCycle.stemIdx]}${branchCN[a.nextCycle.branchIdx]}, has not started yet (it begins at age ${a.nextCycle.age})` : 'the chart lists no luck cycle beyond age 100') : `you are in the ${stemCN[a.curCycle.stemIdx]}${branchCN[a.curCycle.branchIdx]} cycle`}${a.curCycle ? ` - the ${a.curCycle.rating.tierEN} rating on that cycle gives a general sense of its tenor, though real outcomes depend on choices made within it, not the rating alone` : ''}.</li>
        ${addedSummaryEN ? `<li><strong>Added information:</strong> ${addedSummaryEN}</li>` : ''}
      </ul>`,
-    `${dmElemZH}日主，${strengthLabel}，命盘以「${g.cn}」为主导影响力。
+    `${dmElemZH}日主，${strengthLabel}，命盘以「${topZH}」为主导影响力。
      <ul style="margin:6px 0 0;padding-left:20px">
        <li><strong>人生：</strong>${a.hasSevenKillings ? '持续而低调的压力' : '相对稳定的基调'}，配合${a.hasHurtingOfficer || a.hasEatingGod ? '真实的创意与解难能力' : '长期的稳定性'}。</li>
        ${minor ? '' : `<li><strong>事业与财富：</strong>${wealthDominant === 'indirect' ? '创业型、机会型收入比固定薪资更适合您' : wealthDominant === 'direct' ? '稳定结构化的收入是您更自然的路径' : '结构化与机会型路径皆可行'}。</li>

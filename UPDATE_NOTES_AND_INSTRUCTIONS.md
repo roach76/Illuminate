@@ -1,5 +1,34 @@
 # Illuminate — Update Notes & Instructions
 
+## 2027-01-02 — Every card line shown, star nature, Void palaces, combinations by element
+
+**Requested:** "fix all" on the 8 items of the latest deep dive.
+
+**Found and done:**
+1. Reading cards kept only the first 3 highlights, positives, negatives and cautions, so lines such as the Da Yun
+   "Overall table rating" never appeared. All lines are now shown (exact repeats once).
+2. Every Qi Men star was said to give an advantage. Each is now described by its traditional nature: 辅禽心 great
+   auspicious, 冲任 minor auspicious, 蓬芮 great inauspicious, 英柱 minor inauspicious ([烟波钓叟歌](https://zh.wikisource.org/wiki/%E7%85%99%E6%B3%A2%E9%87%A3%E5%8F%9F%E6%AD%8C),
+   [遁甲演义](https://zh.wikisource.org/wiki/%E9%81%81%E7%94%B2%E6%BC%94%E7%BE%A9)). Seasonal strength (旺相休囚) is not rated.
+3. Void (空亡) was ignored. A Void palace is no longer suggested or counted as favourable (natal, daily and
+   cross-system). Source: 《奇门遁甲秘笈大全》「吉者减昌而苦者更苦」, read at second hand
+   ([张志春's commentary](http://sino.newdu.com/m/view.php?aid=137313)), so weaker support than the others.
+4. Branch combinations always counted as supportive. One forming an unfavourable element is now a caution, with the
+   reason stated ([滴天髓](https://zh.wikisource.org/zh-hant/%E6%BB%B4%E5%A4%A9%E9%AB%93) 战合论: 合有宜不宜).
+5. The annual reading now lists the seasonal combination (三会), as Yearly Insights does.
+6. Tied Ten God families, and tied single gods, are all named.
+7. The name card says tradition weighs Ren, Di and Zong most, and that this app's percentage counts all five equally.
+8. The North/South Node opposition (true for everyone) is no longer listed as a natal aspect.
+
+Lines that became visible had some bad wording, also fixed: "need to feel values friendship…", a child style that
+repeated itself when Sun and Moon share a sign, a doubled "growth direction" phrase and the Jupiter luck sentence.
+
+**Verified:** new tests/test_dive13_fixes.js; all 16 reports (8 cases, English and Chinese) before and after, newly
+visible English lines read through; main, partner and business views and six PDFs in both languages; full suite.
+
+**Noticed, not changed:** on Chinese screens the Qi Men direction names in the suggested-positions list can stay in
+English ("East (宫 3…)"), because they are fixed when the app loads. This was so before this change.
+
 ## 2027-01-02: Fixes from the second deep dive (consistency and unsupported statements)
 
 **Requested:** fix the 12 items listed after the deep dive on the finished app.

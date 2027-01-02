@@ -1565,6 +1565,7 @@ function computeDetailedReadingAnalysis(p) {
   allNonDMGods.forEach(g => { godCounts[g.abbr] = (godCounts[g.abbr] || 0) + 1; });
   const dominantAbbr = Object.keys(godCounts).filter(a => a !== 'P').sort((a, b) => godCounts[b] - godCounts[a])[0] || 'P';
   const dominantGod = Object.values(TEN_GOD_INFO).find(g => g.abbr === dominantAbbr) || TEN_GOD_INFO.peer;
+  const dominantGods = [dominantGod, ...Object.keys(godCounts).filter(a => a !== 'P' && a !== dominantAbbr && godCounts[a] === godCounts[dominantAbbr]).map(a => Object.values(TEN_GOD_INFO).find(g => g.abbr === a)).filter(Boolean)];
 
   // --- Wealth type balance (for the Luck / Direct vs Indirect vs Windfall section) ---
   const directWealthCount = allNonDMGods.filter(g => g.abbr === 'DW').length;
@@ -1612,7 +1613,7 @@ function computeDetailedReadingAnalysis(p) {
     dmStrength, supportCount, drainCount, seasonalState, rootCount, heavenlyStemSupportCount, strengthScore,
     usefulGod, curYearFavourable: yearElemFavourable(curYearPillar), nextYearFavourable: yearElemFavourable(nextYearPillar),
     curCycleFavourable: cycleElemFavourable(curCycle), nextCycleFavourable: cycleElemFavourable(nextCycle),
-    dominantGod,
+    dominantGod, dominantGods,
     directWealthCount, indirectWealthCount,
     hasHurtingOfficer, hasEatingGod, hasSevenKillings, hasDirectOfficer, hasRobWealth,
     careerPalaceGods, spousePalaceGods,
@@ -3534,7 +3535,7 @@ function computeDaYunAnnualDeepReading(p, yearsCount) {
     const otherInteractions = computeFlowInteractions({ stemIdx: liuNian.stemIdx, branchIdx: liuNian.branchIdx }, [
       { key: 'year', stemIdx: bazi.yearStemIdx, branchIdx: bazi.yearBranchIdx }, { key: 'month', stemIdx: bazi.monthStemIdx, branchIdx: bazi.monthBranchIdx },
       { key: 'day', stemIdx: bazi.dayStemIdx, branchIdx: bazi.dayBranchIdx }, { key: 'hour', stemIdx: bazi.hourStemIdx, branchIdx: bazi.hourBranchIdx }
-    ], []).filter(i => ['punish', 'self-punish', 'harm', 'break', 'trine', 'half-trine'].includes(i.kind));
+    ], []).filter(i => ['punish', 'self-punish', 'harm', 'break', 'trine', 'half-trine', 'season'].includes(i.kind));
     const months = [];
     // The twelve solar months of the Li Chun year: February to the following January.
     for (const m of [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 1]) {
@@ -3687,6 +3688,9 @@ function computeFlowInteractions(flow, natal, flowTargets) {
 // Polarity of an interaction kind in the classical reading: bonds/combinations are supportive, clashes/punishments/
 // harms/breaks are cautionary, repeats are neutral ("a recurring theme").
 const INTERACTION_POLARITY = { 'stem-bond': 1, 'branch-bond': 1, trine: 1, 'half-trine': 1, season: 1, 'stem-clash': -1, clash: -1, punish: -1, 'self-punish': -1, harm: -1, break: -1, 'double-clash': -1, 'same-branch-stem-clash': -1, 'same-stem-branch-clash': -1, 'store-open': 0, repeat: 0, 'repeat-pillar': 0 };
+// A combination is good or bad by the element it forms (滴天髓·战合论: 合有宜不宜).
+function yiFormsUnfavourable(i, p) { return ['branch-bond', 'trine', 'half-trine', 'season'].includes(i.kind) && !!(p && p.unfavElems && p.unfavElems.includes(i.elem)); }
+function yiInteractionPolarity(i, p) { return yiFormsUnfavourable(i, p) ? -1 : INTERACTION_POLARITY[i.kind]; }
 
 // ---- ten-god patterns triggered by the flowing stem (子平真诠) ----
 // A pattern is reported when the flowing stem's ten god is one of its components AND the natal chart (visible stems plus
@@ -4319,12 +4323,13 @@ const HOUSE_LIFE_AREAS = {
 // Full natal aspect grid (all 45 unique pairs among the 10 points above), tightest orb first - the
 // real basis for "characteristics" text below, not just a list of isolated sign placements.
 function computeNatalAspectGrid(natalChart) {
+  const nodePair = (a, b) => (a === 'northnode' && b === 'southnode') || (a === 'southnode' && b === 'northnode');
   const aspects = [];
   for (let i = 0; i < NATAL_ASPECT_PLANET_ORDER.length; i++) {
     for (let j = i + 1; j < NATAL_ASPECT_PLANET_ORDER.length; j++) {
       const a = NATAL_ASPECT_PLANET_ORDER[i], b = NATAL_ASPECT_PLANET_ORDER[j];
       const found = findAspect(natalChart[a].lon, natalChart[b].lon);
-      if (found) aspects.push({ a, b, ...found });
+      if (found && !nodePair(a, b)) aspects.push({ a, b, ...found });
     }
   }
   aspects.sort((x, y) => x.orbUsed - y.orbUsed);
@@ -4556,7 +4561,7 @@ const DISCIPLINE_ELEMENT_FOCUS = {
 function describeDirectLuck(jupiterSign) {
   const em = ZODIAC_ELEMENT_MODALITY[jupiterSign.en];
   const arrival = LUCK_ELEMENT_ARRIVAL[em.element], timing = LUCK_MODALITY_TIMING[em.modality];
-  return bt(`Jupiter in ${jupiterSign.en}: your Direct Luck - the growth and opportunity that arrives with comparatively little resistance - ${arrival.en}, and ${timing.en}.`,
+  return bt(`Jupiter in ${jupiterSign.en}: your Direct Luck - the growth and opportunity that arrives with comparatively little resistance - ${arrival.en}. It also ${timing.en}.`,
     `木星在${jupiterSign.zh}：您的正财／直接福气——阻力相对较小的成长与机会——${arrival.zh}，且${timing.zh}。`);
 }
 function describeIndirectLuck(saturnSign) {
