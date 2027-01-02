@@ -1,5 +1,22 @@
 # Illuminate — Update Notes & Instructions
 
+## 2027-01-02 - Five wording fixes, 亹 stroke count, remedy source, limits completed
+
+**Requested:** make every recommendation grounded and defensible, fix all, and complete the checks that had limits.
+
+**Changed:**
+1. Eight Mansions card (Chinese): the star name is printed once, not twice.
+2. When four or more Ten God families tie, the cross-system traits say the influence is evenly spread and none dominates; a two or three way tie says "tied for most".
+3. Chinese yearly wording: the month counts read as a sentence, and the Da Yun comparison of two people says whether their general direction is the same.
+4. A "most cautious" or "lowest" month that is still rated Neutral or better is called the lowest-rated month, not a caution.
+5. Western yearly summary: no doubled punctuation where the strongest and the strongest difficult transit are joined.
+6. 亹 is 22 strokes in simplified counting: it stands as No. 8097 in the 通用规范汉字表, between a 22 and a 23 stroke character, and a published 22-stroke order and several dictionaries agree. Unihan gives 21, the Kangxi count.
+7. Remedy source, correcting the entry below: 《八宅明镜》 does state three of the pairings, 生气降五鬼, 天医欺绝命 and 延年制(压)六煞 (卷上「九星制伏」, 卷下「乾命之宅」). It names none for 祸害; 伏位消祸害 is later tradition, and the report now says which is which.
+
+**Limits completed:** the Chinese child report was read and new exports of the adult and child reports in both languages were scanned (no empty headings, doubled brackets or undefined values). Every lunar date that differs from the computer's own Chinese calendar (ICU) and could be settled with astronomy-engine (new moons and principal solar terms, 1920-2099) agrees with the app's table, including the leap months of 1922 and 1987.
+
+**Checked:** tests/test_dive17b_fixes.js (private, now 27 checks); full suite 3263 checks, 0 failed, across 148 files. Two older checks were updated: one expected the previous "dominant family" wording for a tied chart, and one ran a code block without the new helper.
+
 ## 2027-01-02 - Eight fixes from the last full check
 
 **Requested:** fix all the findings with grounded, defensible changes, and complete the checks that had limits.

@@ -6327,8 +6327,8 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
         // label. describeMonthlyHighlightMeaning (engine-metaphysics.js) now spells out the concrete life
         // domain this actually touches and what a month like this characteristically brings.
         const describeH = (m, h) => describeMonthlyHighlightMeaning(m, h);
-        chars = bt(`Monthly Deep Reading: ${forecast.months.length} months (${forecast.months[0].year}-${String(forecast.months[0].month).padStart(2,'0')} to ${forecast.months[forecast.months.length-1].year}-${String(forecast.months[forecast.months.length-1].month).padStart(2,'0')}). Best: ${best.year}-${String(best.month).padStart(2,'0')} (${best.tier.en}). Most cautious: ${worst.year}-${String(worst.month).padStart(2,'0')} (${worst.tier.en}).`,
-          `逐月深度解读：共${forecast.months.length}个月（${forecast.months[0].year}年${forecast.months[0].month}月至${forecast.months[forecast.months.length-1].year}年${forecast.months[forecast.months.length-1].month}月）。最佳月份：${best.year}年${best.month}月（${best.tier.zh}）。最宜谨慎月份：${worst.year}年${worst.month}月（${worst.tier.zh}）。`);
+        chars = bt(`Monthly Deep Reading: ${forecast.months.length} months (${forecast.months[0].year}-${String(forecast.months[0].month).padStart(2,'0')} to ${forecast.months[forecast.months.length-1].year}-${String(forecast.months[forecast.months.length-1].month).padStart(2,'0')}). Best: ${best.year}-${String(best.month).padStart(2,'0')} (${best.tier.en}). ${noCautionTier(worst.tier.en) ? 'Lowest-rated' : 'Most cautious'}: ${worst.year}-${String(worst.month).padStart(2,'0')} (${worst.tier.en}).`,
+          `逐月深度解读：共${forecast.months.length}个月（${forecast.months[0].year}年${forecast.months[0].month}月至${forecast.months[forecast.months.length-1].year}年${forecast.months[forecast.months.length-1].month}月）。最佳月份：${best.year}年${best.month}月（${best.tier.zh}）。${noCautionTier(worst.tier.en) ? '评分最低月份' : '最宜谨慎月份'}：${worst.year}年${worst.month}月（${worst.tier.zh}）。`);
         exp = bt(`Each month blends two real layers: (1) that year's slow-moving outer-planet-and-Node backdrop (from the Annual Deep Reading above, spread evenly across its 12 months), and (2) the transiting Sun's own real zodiac sign that month (a mid-month snapshot), checked against every one of your 12 natal points by the aspect between the two signs (Ptolemy, Tetrabiblos I: trine and sextile harmonious, square and opposition discordant, signs one or five apart not in aspect), taken as a weighted average - weighted so your Sun and Moon (the most personally significant points) carry the most weight, and your natal outer planets (a generational, not personal, signature) the least. Each highlighted month below spells out the concrete life area a strong pairing actually touches, not just which sign the Sun was transiting.`,
           `每月解读结合两层真实数据：(1) 该年份缓慢移动的外行星与交点背景（取自上方「流年深度解读」，平均分摊至该年12个月），及 (2) 当月太阳的真实行运星座（以月中为快照），依两星座之间的相位核对您全部12个本命点（据托勒密《占星四书》卷一：三分、六分为和谐，四分、对分为不和，相隔一宫或五宫者不成相位），取加权平均——并加权计算，使太阳与月亮（个人意义最重的本命点）权重最高，本命外行星（属世代而非个人印记）权重最低。以下每个重点月份皆说明其强关联实际触及的具体生活领域，而非仅列出太阳行运所在星座。`);
         traits = best.highlights.length
@@ -6336,7 +6336,7 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
           : bt('No single month stands out sharply from the rest - a fairly even window overall.', '并无单一月份特别突出——整体窗口起伏较为平均。');
         hl = [
           bt(`Best month: ${best.year}-${String(best.month).padStart(2,'0')} (${best.tier.en}).`, `最佳月份：${best.year}年${best.month}月（${best.tier.zh}）。`),
-          bt(`Most cautious month: ${worst.year}-${String(worst.month).padStart(2,'0')} (${worst.tier.en}).`, `最宜谨慎月份：${worst.year}年${worst.month}月（${worst.tier.zh}）。`),
+          bt(`${noCautionTier(worst.tier.en) ? 'Lowest-rated month' : 'Most cautious month'}: ${worst.year}-${String(worst.month).padStart(2,'0')} (${worst.tier.en}).`, `${noCautionTier(worst.tier.en) ? '评分最低月份' : '最宜谨慎月份'}：${worst.year}年${worst.month}月（${worst.tier.zh}）。`),
           bt('Scored from real transiting positions each month, not a fixed repeating template.', '每月均依真实行运位置评分，并非固定重复的模板。')
         ];
         pos = [
@@ -6372,8 +6372,11 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
           `事业、财富与人际关系三大领域，依八字（十神）、紫微斗数（宫位／星曜）、奇门遁甲（门之主管领域）及西方占星（太阳／金星星座）各自独立计算的结果并列呈现。`);
         exp = bt(`Each domain below shows exactly one real, already-computed signal from each of the 4 systems this app already tracks for this profile - the same Ten God engine, Zi Wei palace/star data, QMDJ Wealth Palace/Life Palace Door, and Sun/Venus sign tables already used in this app's own dedicated sections for each system, simply re-read through the lens of Career/Wealth/Relationships and placed together. No new astrological or Chinese-metaphysics math is introduced here - only the domain-bucketing logic that decides which of each system's existing outputs belongs under which of the 3 headings.`,
           `以下每个领域，皆直接取自本应用已针对此档案计算的4个体系中各一项真实信号——即本应用各体系自身专属章节中已使用的相同十神引擎、紫微宫位／星曜数据、奇门财帛宫／命宫之门，以及太阳／金星星座对照表，仅重新以事业／财富／人际关系为视角整理并列呈现。此处未引入任何新的占星或中华命理运算——唯一新增的是决定各体系既有输出应归入三大类别中哪一项的分类逻辑。`);
-        traits = bt(`${syn.career.bazi.dominantFamilyLabel.includes(' and ') ? 'The most numerous Ten God families across your whole chart, tied, are' : 'Your dominant Ten God family across your whole chart is'} ${syn.career.bazi.dominantFamilyLabel} (${syn.career.bazi.dominantTheme.en}) - worth reading alongside the domain-specific counts below.`,
-          `您整体命盘中真正主导的十神类别为${syn.career.bazi.dominantFamilyZh}（${syn.career.bazi.dominantTheme.zh}）——建议与下方各领域的具体数量一并参考。`);
+        const famZh = syn.career.bazi.dominantFamilyZh.split('、');
+        traits = famZh.length >= 4
+          ? bt(`The Ten God families in your chart are evenly spread: ${syn.career.bazi.dominantFamilyLabel} appear equally often, so none of them dominates. Read the domain counts below on their own.`, `您命盘中的十神分布平均：${syn.career.bazi.dominantFamilyZh}出现次数相同，并无单一主导类别。请分别参考下方各领域的数量。`)
+          : bt(`${famZh.length > 1 ? 'The most numerous Ten God families across your whole chart, tied, are' : 'Your dominant Ten God family across your whole chart is'} ${syn.career.bazi.dominantFamilyLabel} (${syn.career.bazi.dominantTheme.en}) - worth reading alongside the domain-specific counts below.`,
+            `您整体命盘中${famZh.length > 1 ? '数量并列最多' : '数量最多'}的十神类别为${syn.career.bazi.dominantFamilyZh}（${syn.career.bazi.dominantTheme.zh}）——建议与下方各领域的具体数量一并参考。`);
         hl = [
           bt(`Career: ${syn.career.bazi.count} Officer-family Ten God(s); Zi Wei Career Palace has ${syn.career.ziwei.stars.length} star(s); ${careerHasQmdj ? 'your QMDJ Life Palace Door maps directly to Career' : 'QMDJ Life Palace Door does not map to Career this time'}; Western Sun Sign ${syn.career.western.sign}.`,
             `事业：${syn.career.bazi.count}个官杀类十神；紫微官禄宫有${syn.career.ziwei.stars.length}颗星曜；${careerHasQmdj ? 'QMDJ命宫之门直接对应事业' : 'QMDJ命宫之门此次未对应事业'}；西方太阳星座为${syn.career.western.sign}。`),
@@ -6509,8 +6512,8 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       const star = BAZHAI_STARS[p.kuaNum] ? BAZHAI_STARS[p.kuaNum][dir] : null;
       const info = star ? BAZHAI_STAR_INFO[star] : null;
       if (star && info) {
-        chars = bt(`Main door facing [${dir}] activates the [${star} (${info.zh})] star for Kua ${p.kuaNum} (${p.kuaGroup}).`, `大门朝向 [${dir}] 为命卦 ${p.kuaNum}（${p.kuaGroup}）激活 [${star}（${info.zh}）] 星。`);
-        exp = bt(`In the 8 Mansions (Ba Zhai) system, each of the 8 compass directions maps to one of 8 stars relative to your personal Kua number. The [${dir}] facing specifically activates ${star}, rated ${info.rating}: ${info.desc}`, `在八宅系统中，8个方位分别对应您本命卦位的8个星曜。[${dir}] 朝向具体激活了 ${star}（${info.zh}），评级为${info.rating}：${info.desc}`);
+        chars = bt(`Main door facing [${dir}] activates the [${star} (${info.zh})] star for Kua ${p.kuaNum} (${p.kuaGroup}).`, `大门朝向 [${dir}] 为命卦 ${p.kuaNum}（${p.kuaGroup}）激活 [${info.zh}] 星。`);
+        exp = bt(`In the 8 Mansions (Ba Zhai) system, each of the 8 compass directions maps to one of 8 stars relative to your personal Kua number. The [${dir}] facing specifically activates ${star}, rated ${info.rating}: ${info.desc}`, `在八宅系统中，8个方位分别对应您本命卦位的8个星曜。[${dir}] 朝向具体激活了 ${info.zh}，评级为${info.rating}：${info.desc}`);
         traits = bt(`Rating: ${info.rating}. This assessment is entirely dependent on the exact direction selected and will change if the door facing changes.`, `评级：${info.rating}。此评估完全取决于所选的确切方位，若大门朝向改变，评估结果也会随之改变。`);
         const isGood = info.rating.includes('Auspicious') && !info.rating.includes('In');
         hl = isGood
@@ -6524,7 +6527,7 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
         // ENHANCEMENT 1 FIX: explicit remedies/suggestions countering the Negatives/Cautions above.
         opts = { remedies: isGood
           ? [bt(`Reinforce ${star}'s benefit with good lighting and an uncluttered, welcoming entrance.`, `以良好采光及整洁通畅的入口强化${star}星的助益。`), bt('Avoid introducing clashing Sha Qi elements (sharp corners, direct straight roads) right at the doorway.', '避免在门口引入冲突性的煞气元素（尖角、直冲道路）。'), bt('Schedule a periodic Qi audit (e.g. yearly) since flying-star influences shift year to year even when the door itself does not.', '建议定期（如每年）进行气场检视，因为即使大门不变，流年飞星影响仍会逐年变化。')]
-          : [bt(`The traditional Eight Mansions answer to ${star} is placement rather than an object: face your ${bazhaiCounterText(p.kuaNum, star)} with the bed head, desk and stove opening.`, `八宅传统以布局而非摆件化解${BAZHAI_STAR_INFO[star].zh}：床头、书桌与灶口朝向您的${bazhaiCounterText(p.kuaNum, star)}。`), bt('Where structurally possible, use a secondary/side door for daily use and reserve the main door for guests.', '若结构允许，日常可使用侧门/次门，大门则留给访客使用。')]
+          : [bt(`${star === 'Huo Hai' ? 'Later Eight Mansions tradition answers Huo Hai' : `The classic 《八宅明镜》 answers ${star}`} by direction: face your ${bazhaiCounterText(p.kuaNum, star)} with the bed head, desk and stove opening.`, `${star === 'Huo Hai' ? '后世八宅口诀' : '《八宅明镜》'}以朝向化解${BAZHAI_STAR_INFO[star].zh}：床头、书桌与灶口朝向您的${bazhaiCounterText(p.kuaNum, star)}。`), bt('Where structurally possible, use a secondary/side door for daily use and reserve the main door for guests.', '若结构允许，日常可使用侧门/次门，大门则留给访客使用。')]
         };
       } else {
         chars = bt(`Select a main door facing direction to generate your personalised Ba Zhai deep analysis.`, `请选择大门朝向以生成您的个人化八宅深度分析。`);
@@ -7034,7 +7037,7 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       }
 
       chars = bt(`Your current cycle (age ${myCycle.age}-${myCycle.age+9}, ${stems[myCycle.stemIdx]} ${branches[myCycle.branchIdx]}, rated ${myCycle.rating.tierEN}) against ${partnerP.displayName}'s current cycle (age ${theirCycle.age}-${theirCycle.age+9}, ${stems[theirCycle.stemIdx]} ${branches[theirCycle.branchIdx]}, rated ${theirCycle.rating.tierEN}): your broader life-phase timing is currently ${inSync ? 'moving in the same general direction' : 'moving in different directions'}.`,
-        `您目前的大运（${myCycle.age}-${myCycle.age+9}岁，${stemCN[myCycle.stemIdx]}${branchCN[myCycle.branchIdx]}，评级${myCycle.rating.tierZH}）与${partnerLabel}${partnerP.displayName}目前的大运（${theirCycle.age}-${theirCycle.age+9}岁，${stemCN[theirCycle.stemIdx]}${branchCN[theirCycle.branchIdx]}，评级${theirCycle.rating.tierZH}）相比：二人目前的大方向大运节奏${inSync ? '走向一致' : '走向不同'}。`);
+        `您目前的大运（${myCycle.age}-${myCycle.age+9}岁，${stemCN[myCycle.stemIdx]}${branchCN[myCycle.branchIdx]}，评级${myCycle.rating.tierZH}）与${partnerLabel}${partnerP.displayName}目前的大运（${theirCycle.age}-${theirCycle.age+9}岁，${stemCN[theirCycle.stemIdx]}${branchCN[theirCycle.branchIdx]}，评级${theirCycle.rating.tierZH}）相比：二人目前大运的大方向${inSync ? '一致' : '不同'}。`);
       exp = bt(`Beyond each person's own rating, Da Yun cycles also interact: your current cycle's element ${relDescEN[myEffectOnThem]} ${partnerP.displayName}'s Day Master, while theirs ${relDescEN[theirEffectOnMe]} yours. By the Useful God (用神), your cycle's element is ${mineForThem[0]} for them and theirs is ${theirsForMe[0]} for you. Over the next ${comparedCount} cycles, ${syncCount} out of ${comparedCount} share the same general direction (both favourable, both neutral, or both unfavourable at the same time).`,
         `除了各自的评级之外，大运彼此之间也会互相影响：您目前大运的五行${relDescZH[myEffectOnThem](`${partnerP.displayName}的日主`)}，而对方目前大运则${relDescZH[theirEffectOnMe]('您的日主')}。依用神而论，您的大运五行对对方属${mineForThem[1]}，对方的对您属${theirsForMe[1]}。未来${comparedCount}步大运中，有${syncCount}步的大方向（同为有利、同为中性、或同为不利）彼此一致。`);
       traits = bothBad
@@ -7365,7 +7368,7 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       traits = bt(`Tier distribution across this 36-month window: ${distEN}.`, `此36个月窗口内各评级分布：${distZH}。`);
       hl = [
         bt(`Most auspicious month: ${monthLabel(fc.best)} - ${fc.best.tier.en} (dominant factor: ${dominantEN(fc.best)}).`, `最吉利月份：${monthLabel(fc.best)} —— ${fc.best.tier.zh}（主导因素：${dominantZH(fc.best)}）。`),
-        bt(`Most cautioned month: ${monthLabel(fc.worst)} - ${fc.worst.tier.en} (dominant factor: ${dominantEN(fc.worst)}).`, `最需留意月份：${monthLabel(fc.worst)} —— ${fc.worst.tier.zh}（主导因素：${dominantZH(fc.worst)}）。`),
+        bt(`${noCautionTier(fc.worst.tier.en) ? 'Lowest-rated month' : 'Most cautioned month'}: ${monthLabel(fc.worst)} - ${fc.worst.tier.en} (dominant factor: ${dominantEN(fc.worst)}).`, `${noCautionTier(fc.worst.tier.en) ? '评分最低月份' : '最需留意月份'}：${monthLabel(fc.worst)} —— ${fc.worst.tier.zh}（主导因素：${dominantZH(fc.worst)}）。`),
         fc.months[0].dayunStemIdx === null
           ? bt('No 10-year cycle covers the start of this window: those months are rated on the year and month pillars only.', '此窗口起始时尚无大运：该些月份仅以流年、流月评分。')
           : bt(`Current Da Yun pillar governing the start of this window: ${stemCN[fc.months[0].dayunStemIdx]}${branchCN[fc.months[0].dayunBranchIdx]}.`, `此窗口起始时的大运干支：${stemCN[fc.months[0].dayunStemIdx]}${branchCN[fc.months[0].dayunBranchIdx]}。`)
@@ -7386,7 +7389,7 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       const d = describeDaYunAnnualYear(p, yd);
       const good = yd.months.filter(m => m.score >= 1.5).length, caution = yd.months.filter(m => m.score < -1.5).length;
       chars = bt(`${yd.year} (${d.pillar}): ${yd.tier.en} overall - ${good} of 12 months favourable or better, ${caution} cautionary or worse. The year's stem is ${yd.god.en} to your Day Master.`,
-        `${yd.year}年（${d.pillar}）：整体评级${yd.tier.zh}——12个月中${good}个吉月以上、${caution}个慎月以下。流年天干相对您的日主为「${yd.god.cn}」。`);
+        `${yd.year}年（${d.pillar}）：整体评级${yd.tier.zh}——12个月中${good}个月评为吉利或更好，${caution}个月评为谨慎或更差。流年天干相对您的日主为「${yd.god.cn}」。`);
       exp = bt(`Built from your own BaZi chart, not a generic yearly template: the Liu Nian (flowing year) pillar's Ten God relative to your Day Master and its hidden stems, whether its element is favourable per your Useful God (用神) verdict, the Da Yun pillar governing the year, and whether the year's branch clashes or combines (Six Clash 六冲 / Six Harmony 六合) with each of your four natal branches and the Da Yun branch. Punishment, harm, break and three-way combinations are listed too, but do not change the rating. The overall tier is the average of the 12 calendar months, scored as in the 36-month table in this section; where that average would point against the year stem's own Useful God verdict, the year reads Neutral.`,
         `依据您本人的八字命盘，而非通用的年度模板：流年柱相对日主的十神及其藏干、其五行依您的用神判断是否有利、当年当令的大运柱，以及流年地支与您本命四支及大运地支是否相冲（六冲）或相合（六合）；刑、害、破与三合半合亦一并列出，但不改变评级。整体评级取该年12个公历月份（评分方式同本节36个月表格）的平均；若平均值与流年天干的用神判断相反，则该年记为平和。`);
       const L = (en, zh, text) => `<strong>${bt(en, zh)}:</strong> ${text}`;
@@ -7694,6 +7697,8 @@ function generateNatalFullChartHTML(p) {
 
 // Annual Deep Reading: current year + the following 2 years (3 total, per the request), each with a
 // visible 5-tier badge and its own deep-analysis card. See computeAnnualDeepReading above.
+// A window with nothing rated below Neutral has a lowest-rated month, not a cautious one.
+const noCautionTier = (tierEN) => /^(Neutral|(Very |Extremely )?Auspicious)$/.test(tierEN);
 function generateAnnualDeepReadingHTML(p) {
   if (!p?.bazi?.birthMomentUTC) return '';
   // From January to Li Chun the Chinese sections are still in the previous year, so that year is listed here too.
@@ -8303,8 +8308,11 @@ function generateCrossSystemSynthesisHTML(p) {
       : (d.bazi.count > 0
           ? bt(`${d.bazi.count} ${TEN_GOD_FAMILY_THEME[domainKey === 'career' ? 'officer' : 'wealth'].en.split(',')[0]}-family Ten God${d.bazi.count===1?'':'s'} (${d.bazi.gods.map(g=>g.en).join(', ')}) found across your chart - traditionally associated with ${d.bazi.theme.en}.`,
              `您的命盘中找到${d.bazi.count}个${TEN_GOD_FAMILY_THEME[domainKey === 'career' ? 'officer' : 'wealth'].zh.split('，')[0]}相关十神（${d.bazi.gods.map(g=>g.cn).join('、')}）——传统上与${d.bazi.theme.zh}相关。`)
+          : d.bazi.dominantFamilyZh.split('、').length >= 4
+          ? bt(`No ${domainKey === 'career' ? 'Officer' : 'Wealth'}-family Ten God appears in your chart. The families that do appear are evenly spread (${d.bazi.dominantFamilyLabel}), so none of them dominates.`,
+             `您的命盘中未出现${domainKey === 'career' ? '官杀' : '财星'}类十神。其余出现的类别分布平均（${d.bazi.dominantFamilyZh}），并无单一主导类别。`)
           : bt(`No ${domainKey === 'career' ? 'Officer' : 'Wealth'}-family Ten God appears in your chart. ${d.bazi.dominantFamilyLabel.includes(' and ') ? "Your chart's most numerous Ten God families, tied, are instead" : "Your chart's own dominant Ten God family is instead"} ${d.bazi.dominantFamilyLabel} (${d.bazi.dominantTheme.en}) - by this traditional lens, ${domainLabel.en.toLowerCase()} likely runs more through that theme than through this specific family.`,
-             `您的命盘中未出现${domainKey === 'career' ? '官杀' : '财星'}类十神。您命盘中真正主导的十神类别为${d.bazi.dominantFamilyZh}（${d.bazi.dominantTheme.zh}）——依此传统视角，${domainLabel.zh}方面更可能透过此主题展现，而非此特定类别。`));
+             `您的命盘中未出现${domainKey === 'career' ? '官杀' : '财星'}类十神。您命盘中${d.bazi.dominantFamilyZh.includes('、') ? '数量并列最多' : '数量最多'}的十神类别为${d.bazi.dominantFamilyZh}（${d.bazi.dominantTheme.zh}）——依此传统视角，${domainLabel.zh}方面更可能透过此主题展现，而非此特定类别。`));
     // NOTE: for the Wealth domain, d.qmdj is always populated (the natal Wealth Palace's own Door is a
     // dedicated, always-present QMDJ signal); for Career/Relationships, d.qmdj is only populated when
     // this profile's own Life Palace Door happens to map onto that specific domain (QMDJ_DOOR_TO_SYNTHESIS_DOMAIN)
@@ -8730,8 +8738,8 @@ function renderChineseNameCompatBlock(p, prefix) {
 const ELEM_ZH = { Wood:'木', Fire:'火', Earth:'土', Metal:'金', Water:'水' };
 function ratingLabel(r) { return bt({favourable:'Favourable',neutral:'Neutral',unfavourable:'Unfavourable'}[r], {favourable:'有利',neutral:'中性',unfavourable:'不利'}[r]); }
 // Shared direction label dictionary (was previously duplicated as a local const inside renderSystemChart)
-// The traditional Eight Mansions saying 生气降五鬼、天医欺绝命、延年压六煞、伏位消祸害: each unfavourable star is answered by
-// facing one favourable star. It is a widely quoted later-tradition saying; no original classical text is claimed.
+// 《八宅明镜》 answers three unfavourable stars by facing a favourable one: 生气降五鬼、天医欺绝命、延年制(压)六煞 (卷上「九星制伏」,
+// 卷下「乾命之宅」). It names no counter for 祸害: 伏位消祸害 comes from later tradition, and the report says so.
 const BAZHAI_COUNTER_STAR = { 'Wu Gui': 'Sheng Qi', 'Jue Ming': 'Tian Yi', 'Liu Sha': 'Yan Nian', 'Huo Hai': 'Fu Wei' };
 function bazhaiCounterText(kuaNum, star) {
   const counter = BAZHAI_COUNTER_STAR[star], map = BAZHAI_STARS[kuaNum] || {};
@@ -11924,7 +11932,7 @@ function buildIntegratedSignals(p, prefix) {
     const ann = computeDaYunAnnualDeepReading(p, 2);
     ann.years.forEach((yd, i) => {
       const best = yd.bestMonths[0], worst = yd.worstMonths[0];
-      add('dayun', yearList[i].dom, pol7(yd.avgScore), bt(`${yd.year} Liu Nian ${stemCN[yd.liuNian.stemIdx]}${branchCN[yd.liuNian.branchIdx]}: rated ${yd.tier.en} overall across its 12 months (best ${yd.year}-${String(best.month).padStart(2, '0')}, most cautioned ${yd.year}-${String(worst.month).padStart(2, '0')}).`, `${yd.year}年流年${stemCN[yd.liuNian.stemIdx]}${branchCN[yd.liuNian.branchIdx]}：全年12个月综合评级「${yd.tier.zh}」（最佳${yd.year}-${String(best.month).padStart(2, '0')}，最需留意${yd.year}-${String(worst.month).padStart(2, '0')}）。`));
+      add('dayun', yearList[i].dom, pol7(yd.avgScore), bt(`${yd.year} Liu Nian ${stemCN[yd.liuNian.stemIdx]}${branchCN[yd.liuNian.branchIdx]}: rated ${yd.tier.en} overall across its 12 months (best ${yd.year}-${String(best.month).padStart(2, '0')}, ${noCautionTier(worst.tier.en) ? 'lowest-rated' : 'most cautioned'} ${yd.year}-${String(worst.month).padStart(2, '0')}).`, `${yd.year}年流年${stemCN[yd.liuNian.stemIdx]}${branchCN[yd.liuNian.branchIdx]}：全年12个月综合评级「${yd.tier.zh}」（最佳${yd.year}-${String(best.month).padStart(2, '0')}，${noCautionTier(worst.tier.en) ? '评分最低' : '最需留意'}${yd.year}-${String(worst.month).padStart(2, '0')}）。`));
     });
     [['thisCycle', a.curCycle], ['nextCycle', a.nextCycle]].forEach(([dom, dy]) => {
       if (dy) add('dayun', dom, dy.rating.score >= 1 ? 1 : (dy.rating.score < 0 ? -1 : 0), bt(`Da Yun ${stemCN[dy.stemIdx]}${branchCN[dy.branchIdx]} (ages ${dy.age}-${dy.age + 9}, ${dy.calendarYearStart}-${dy.calendarYearStart + 9}): rated ${dy.rating.tierEN} by your Useful God (用神); a clash or harmony with your Day Branch changes the strength.`, `大运${stemCN[dy.stemIdx]}${branchCN[dy.branchIdx]}（${dy.age}至${dy.age + 9}岁，${dy.calendarYearStart}至${dy.calendarYearStart + 9}年）：依用神评级「${dy.rating.tierZH}」，与日支冲合只改变强弱。`));
@@ -12006,7 +12014,7 @@ function buildIntegratedSignals(p, prefix) {
     add('daily', 'now', dl.chuChuanRating.score >= 1 ? 1 : (dl.chuChuanRating.score < 0 ? -1 : 0), bt(`Today's Da Liu Ren Chu Chuan is ${branchCN[dl.chuChuan]}, rated ${dl.chuChuanRating.tierEN} for your Day Master.`, `今日大六壬初传为${branchCN[dl.chuChuan]}，对您日主评级「${dl.chuChuanRating.tierZH}」。`));
     const blocks = computeHourlyHighlights(p, 0);
     const best = blocks.reduce((x, y) => (y.rating.score > x.rating.score ? y : x)), worst = blocks.reduce((x, y) => (y.rating.score < x.rating.score ? y : x));
-    add('daily', 'now', 0, bt(`Best two-hour block today: ${best.label} (${best.rating.tierEN}); most cautioned: ${worst.label} (${worst.rating.tierEN}).`, `今日最佳时辰：${best.label}（${best.rating.tierZH}）；最需留意：${worst.label}（${worst.rating.tierZH}）。`));
+    add('daily', 'now', 0, bt(`Best two-hour block today: ${best.label} (${best.rating.tierEN}); ${noCautionTier(worst.rating.tierEN) ? 'lowest-rated' : 'most cautioned'}: ${worst.label} (${worst.rating.tierEN}).`, `今日最佳时辰：${best.label}（${best.rating.tierZH}）；${noCautionTier(worst.rating.tierEN) ? '评分最低' : '最需留意'}：${worst.label}（${worst.rating.tierZH}）。`));
   });
 
   // ---- Zi Wei Dou Shu (natal palaces, natal Si Hua, and the annual overlay) ----
@@ -12112,9 +12120,11 @@ function buildIntegratedSignals(p, prefix) {
       const polW = (yd.tier.en === 'Very Auspicious' || yd.tier.en === 'Auspicious') ? 1 : ((yd.tier.en === 'Neutral') ? 0 : -1);
       const top = yd.aspects[0];
       const hard = polW < 0 ? yd.aspects.filter(a => a.weightedScore < 0).pop() : null; // sorted high to low
+      // A second clause follows with a semicolon, so the first sentence's own full stop is dropped.
+      const joined = hard && hard !== top, cut = (s) => joined ? s.replace(/[.。]\s*$/, '') : s;
       const hardEN = hard && hard !== top ? `; strongest difficult: ${describeTransitAspectMeaning(hard)}` : '';
       const hardZH = hard && hard !== top ? `；最显著的不利相位：${describeTransitAspectMeaning(hard)}` : '';
-      add('western', yearList[i].dom, polW, bt(`Calendar year ${yd.year} transits rated ${yd.tier.en} (${yd.aspects.length} real aspects to your natal chart)${top ? `; strongest: ${describeTransitAspectMeaning(top)}` : ''}${hardEN}`, `公历${yd.year}年行运评级「${yd.tier.zh}」（与本命盘共${yd.aspects.length}个真实相位）${top ? `；最显著：${describeTransitAspectMeaning(top)}` : ''}${hardZH}`));
+      add('western', yearList[i].dom, polW, bt(`Calendar year ${yd.year} transits rated ${yd.tier.en} (${yd.aspects.length} real aspects to your natal chart)${top ? `; strongest: ${cut(describeTransitAspectMeaning(top))}` : ''}${hardEN}`, `公历${yd.year}年行运评级「${yd.tier.zh}」（与本命盘共${yd.aspects.length}个真实相位）${top ? `；最显著：${cut(describeTransitAspectMeaning(top))}` : ''}${hardZH}`));
     });
   });
 
