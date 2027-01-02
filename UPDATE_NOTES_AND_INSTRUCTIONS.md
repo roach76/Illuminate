@@ -1,5 +1,28 @@
 # Illuminate — Update Notes & Instructions
 
+## 2027-01-02 - Monthly Western rule, address score, Ba Zhai facings, child pop-ups and Chinese text
+
+**Requested:** fix the 13 items listed after reading the remaining screens and pop-ups.
+
+**Fixed:**
+1. Hourly pop-ups no longer print "(undefined)" for a Chinese name; they name the core grid (人格) element.
+2. The summary card's home address score is now the same blended score (digits, Ba Zhai, Flying Star) as the analysis.
+3. Door facings listed pass both Ba Zhai tests: the house group (by sitting side) and the person's own star for the door direction.
+4. The factor named for a Western month points the same way as its rating.
+5. Monthly Western layer follows Ptolemy, Tetrabiblos I.16 and I.19 (checked in the Ashmand translation, Project Gutenberg): trine and sextile harmonious, square and opposition discordant, signs one or five apart not in aspect. The month is a weighted average of the natal points; the old plain sum put almost every month at an extreme. The point values and cut-offs are this app's own.
+6. The pillar named for a BaZi month points the same way as its total.
+7. The year a ten-year cycle starts, it is not also called the "next cycle".
+8. View Details pop-ups on the children screen get the under-18 wording.
+9. Under-18 wording added for money, assets, friction, management, partner, house areas, contracts and the spouse-palace label.
+10. The Chinese luck-cycle comparison no longer prints "..." inside its sentences.
+11. "摩羯座座" fixed.
+12. "Air元素" and the other elements are in Chinese.
+13. Flying Star Property and Vehicle Plate headings have Chinese titles.
+
+**Verified:** full suite 3158 passed, 0 failed; English and Chinese screens and pop-ups re-rendered in a browser with no page errors.
+
+**Read and left for a decision:** Children Affinity is shown for under-18s, and parent-child comparisons use the couple factors (spouse palace, romantic synastry).
+
 ## 2027-01-02 - Deep-dive wording and reading fixes (hourly, Qi Men, karmic, 81-number)
 
 **Requested:** apply the recommended fixes from the last screen-by-screen review, then read the parts not yet covered.

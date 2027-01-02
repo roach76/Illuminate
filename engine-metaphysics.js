@@ -3422,7 +3422,9 @@ function scoreDaYunMonth(favElems, dmBranchIdx, dyStemIdx, dyBranchIdx, lnStemId
   ];
   if (!noCycle) stages.unshift(Object.assign({ key: 'dayun', weighted: dayun.score * 0.5 }, dayun));
   const total = stages.reduce((t, x) => t + x.weighted, 0);
-  const dominant = stages.reduce((a, b) => Math.abs(b.weighted) > Math.abs(a.weighted) ? b : a);
+  // Named factor: the strongest pillar that points the same way as the month's total.
+  const agreeing = stages.filter(x => total && Math.sign(x.weighted) === Math.sign(total));
+  const dominant = (agreeing.length ? agreeing : stages).reduce((a, b) => Math.abs(b.weighted) > Math.abs(a.weighted) ? b : a);
   return { total, s1: dayun.score, s2: liunian.score, s3: liuyue.score, dominant };
 }
 // What the strongest stage says, in words.
@@ -3958,16 +3960,18 @@ function astroElementRelation(elemA, elemB) {
   if (ELEMENT_COMPLEMENT[elemA] === elemB) return 'complementary';
   return 'challenging';
 }
-// Score for one transiting sign against the natal Sun sign. The point values are this app's own; the same sign as the
-// natal Sun (the birth month) is given the highest.
+// Score for one transiting sign against a natal sign, by the aspect between the two signs. Ptolemy, Tetrabiblos I.16
+// ("Mutual Configurations of the Signs"): only opposition, trine, square and sextile are configurations; trine and
+// sextile are harmonious, opposition and square discordant. I.19 ("Signs Inconjunct"): signs one or five apart have
+// no familiarity, so they score nothing. Aspect points follow ASPECT_BASE_SCORE; the 5 points for the same sign
+// are this app's own.
+const SIGN_ASPECT_BY_DISTANCE = ['conjunction', null, 'sextile', 'square', 'trine', null, 'opposition'];
+const SIGN_ASPECT_SCORE = { conjunction: 5, sextile: 2, square: -2, trine: 3, opposition: -2.5 };
 function scoreAstroMonth(natalKey, transitKey) {
-  const natal = ZODIAC_ELEMENT_MODALITY[natalKey], transit = ZODIAC_ELEMENT_MODALITY[transitKey];
-  const elemRel = astroElementRelation(natal.element, transit.element);
-  const sameSign = natalKey === transitKey;
-  let score = sameSign ? 5 : (elemRel === 'same' ? 3 : (elemRel === 'complementary' ? 1.5 : -1.5));
-  const sameModality = !sameSign && natal.modality === transit.modality;
-  if (sameModality) score -= 1; // classically, same-modality pairings (excluding the solar-return month itself) add rivalry/friction
-  return { score, elemRel, sameSign, sameModality };
+  const signs = Object.keys(ZODIAC_ELEMENT_MODALITY);
+  const apart = Math.abs(signs.indexOf(natalKey) - signs.indexOf(transitKey));
+  const aspect = SIGN_ASPECT_BY_DISTANCE[Math.min(apart, 12 - apart)];
+  return { score: aspect ? SIGN_ASPECT_SCORE[aspect] : 0, aspect, sameSign: natalKey === transitKey };
 }
 
 // Drawings for SVGs
@@ -4443,7 +4447,7 @@ function describeMonthlyHighlightMeaning(m, h) {
   // into every monthly highlight description. Fixed by building a real {en,zh} pair instead, exactly
   // like houseNote just below, and resolving it with bt() only once, at the final return.
   const relNote = h.sameSign ? { en: ' (the Sun is in the same sign as this natal point)', zh: '（太阳行至此本命点所在星座）' }
-    : { en: ` (a ${h.elemRel} elemental relationship this month)`, zh: `（本月呈${{same:'相同',complementary:'互补',challenging:'挑战性'}[h.elemRel]}元素关系）` };
+    : { en: ` (${h.aspect} by sign)`, zh: `（星座${{ sextile: '六分', square: '四分', trine: '三分', opposition: '对分' }[h.aspect]}相）` };
   // ENHANCEMENT (house activation - see describeTransitAspectMeaning above for the same technique applied
   // to the Annual Deep Reading): names this natal point's house/life-area when the profile has house data.
   const houseNote = h.natalHouse
@@ -4768,7 +4772,7 @@ function computeMonthlyDeepReading(p, monthsCount) {
     const backdropScore = yearData.score / 12;
     const transitSign = getAstrologySign(month, 15);
     const transitKey = transitSign.en;
-    let monthlyScore = 0;
+    let monthlyScore = 0, weightSum = 0;
     const highlights = [];
     NATAL_ASPECT_PLANET_ORDER.forEach(natalKey => {
       const natalSignKey = natalChart[natalKey].sign.en;
@@ -4777,11 +4781,19 @@ function computeMonthlyDeepReading(p, monthsCount) {
       const natalHouse = natalPointHouses ? natalPointHouses[natalKey] : null;
       const s = scoredRel.score * weight * (natalHouse ? houseAngularityMultiplier(natalHouse) : 1);
       monthlyScore += s;
-      if (Math.abs(s) >= weight * 1.4) highlights.push({ natalKey, score: s, elemRel: scoredRel.elemRel, sameSign: scoredRel.sameSign, natalHouse });
+      weightSum += weight * (natalHouse ? houseAngularityMultiplier(natalHouse) : 1);
+      if (Math.abs(s) >= weight * 1.4) highlights.push({ natalKey, score: s, aspect: scoredRel.aspect, sameSign: scoredRel.sameSign, natalHouse });
     });
     highlights.sort((a, b) => Math.abs(b.score) - Math.abs(a.score));
+    // Weighted average over the natal points, so the month stays on the aspect-point scale the rating cut-offs use
+    // (a plain sum over 12 points put almost every month at one extreme or the other).
+    monthlyScore /= weightSum;
     const total = backdropScore + monthlyScore;
     const tier = classifyWestern5Tier(total);
+    // The factor named for a month is the strongest one that points the same way as its rating.
+    const lean = tier.en === 'Neutral' ? 0 : Math.sign(total);
+    if (lean) highlights.sort((a, b) => (Math.sign(b.score) === lean) - (Math.sign(a.score) === lean));
+    if (lean && highlights.length && Math.sign(highlights[0].score) !== lean) highlights.length = 0;
     months.push({ year, month, transitSign, transitKey, backdropScore, monthlyScore, score: total, tier, topYearAspects: yearData.aspects.slice(0, 2), highlights: highlights.slice(0, 3), hasHouses: !!houses });
   }
   let best = months[0], worst = months[0];
