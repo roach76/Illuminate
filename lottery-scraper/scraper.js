@@ -216,6 +216,30 @@ function parseTotoLive(text) {
   return { isoDate, date: formatIsoDate(isoDate, dayAbbr), drawNo, winning, additional };
 }
 
+// Backup for TOTO only: 4dlivetoday.com, whose data is licensed CC BY 4.0 (credited in the app). It is used to add draws
+// check4d.co has not shown, never to change one already stored.
+const BACKUP_TOTO_URL = 'https://4dlivetoday.com/api/v1/games/sg_toto?limit=30';
+function parseBackupToto(json) {
+  const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const results = (json && json.data && json.data.results) || [];
+  return results.map((r) => {
+    const winning = (r.numbers || []).map(Number), additional = Number((r.bonus || [])[0]);
+    const all = [...winning, additional];
+    const valid = /^\d+$/.test(String(r.draw_no)) && /^\d{4}-\d{2}-\d{2}$/.test(String(r.date)) && winning.length === 6
+      && all.every((n) => Number.isInteger(n) && n >= 1 && n <= 49) && new Set(all).size === 7;
+    if (!valid) return null;
+    const day = DAY[new Date(r.date + 'T00:00:00Z').getUTCDay()];
+    return { isoDate: r.date, date: formatIsoDate(r.date, day), drawNo: String(r.draw_no), winning, additional, source: '4dlivetoday.com' };
+  }).filter(Boolean);
+}
+// Adds the backup's draws that are missing by both draw number and date, no older than the oldest draw already stored.
+function fillTotoFromBackup(list, draws) {
+  const oldest = list.reduce((o, d) => (!o || d.isoDate < o ? d.isoDate : o), '');
+  const added = draws.filter((d) => d.isoDate >= oldest && !list.some((e) => e.isoDate === d.isoDate || String(e.drawNo) === d.drawNo));
+  list.push(...added);
+  return added;
+}
+
 async function main() {
   const history = loadHistory();
 
@@ -341,6 +365,13 @@ async function main() {
     console.log(`Upgraded ${upgradedCount}/${partialEntries.length} partial entries to full this run (any remaining will be retried on future runs).`);
   }
 
+  try {
+    const added = fillTotoFromBackup(history.toto, parseBackupToto(JSON.parse(await fetchPage(BACKUP_TOTO_URL))));
+    if (added.length) console.log(`Backup source added TOTO draw(s) ${added.map((d) => d.drawNo).join(', ')}.`);
+  } catch (e) {
+    console.warn('Backup TOTO fetch failed (non-fatal):', e.message);
+  }
+
   history.fourD = sortAndTrim(history.fourD);
   history.toto = sortAndTrim(history.toto);
 
@@ -350,7 +381,7 @@ async function main() {
 
   const output = {
     lastUpdated: new Date().toISOString(),
-    source: LIVE_URL,
+    source: LIVE_URL + ' (TOTO backup: 4dlivetoday.com, CC BY 4.0)',
     fourD: history.fourD,
     toto: history.toto
   };
@@ -368,7 +399,7 @@ function findTotoGaps(draws) {
 }
 
 // Exported for tests/test_lottery_scraper_parse.js; the scrape itself only runs when this file is executed directly.
-module.exports = { parseFourDLive, parsePast4DTable, htmlToText, mergeEntry, findTotoGaps };
+module.exports = { parseFourDLive, parsePast4DTable, htmlToText, mergeEntry, findTotoGaps, parseBackupToto, fillTotoFromBackup };
 if (require.main === module) {
   main().catch(err => {
     console.error('Scrape failed:', err.message);

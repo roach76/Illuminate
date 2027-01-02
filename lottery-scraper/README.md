@@ -98,6 +98,12 @@ legitimately starts at 0 entries, and the whole file (including your rich
 4D data) would have been thrown away. Fixed so the app accepts the file as
 long as at least one game has real data.
 
+## Backup source for TOTO
+
+check4d.co only shows the latest draw and can be late. Each run also reads
+`https://4dlivetoday.com/api/v1/games/sg_toto?limit=30` and adds any draw that is missing here. It never changes a draw
+already stored. That data is licensed CC BY 4.0, so the app credits 4dlivetoday.com beside the TOTO results.
+
 ## Why this project does not scrape singaporepools.com.sg directly
 
 It was suggested that live 4D/TOTO updates come directly from the official

@@ -1342,6 +1342,8 @@ const TIAN_YUAN_LONG_YANG = { N:false, S:false, E:false, W:false, NE:true, SE:tr
 // identically by multiple independent sources: Center -> NW -> W -> NE -> S -> N -> SW -> E -> SE.
 const FLYING_ORDER = ['NW','W','NE','S','N','SW','E','SE'];
 
+// The Flying Star year runs from Li Chun (about 4 February), so a property completed before it counts to the year before.
+function flyingStarYear(constructionYear, beforeLiChun) { return constructionYear && beforeLiChun ? Number(constructionYear) - 1 : constructionYear; }
 function computeFlyingStarPeriod(constructionYear) {
   // Period 1 begins 1864 (start of the current 180-year Great Cycle per the standard reference
   // table), each period spanning exactly 20 years, cycling 1-9 continuously.
@@ -1447,16 +1449,22 @@ function computeDailyFlyingStar(dateUTC) {
   const seed = forward ? mod(n, 9) + 1 : 9 - mod(n, 9);
   return { chart: buildFlyingChart(seed, forward), seed, forward, anchorDate: new Date(anchor.day * 86400000).toISOString().slice(0, 10) };
 }
+// The pillars of a calendar day: the day pillar from its noon, the solar month and year from its last minute, so a
+// day on which a solar term falls (even after 11.30 pm) counts wholly to the new month, as the almanacs do.
+function calendarDayPillars(year, month, day) {
+  const noon = getBaZiPillars(year, month, day, 12, 0, 120, 8), end = getBaZiPillars(year, month, day, 23, 59, 120, 8);
+  return { dayBranchIdx: noon.dayBranchIdx, dayStemIdx: noon.dayStemIdx, monthBranchIdx: end.monthBranchIdx, yearBranchIdx: end.yearBranchIdx, yearForPillar: end.yearForPillar };
+}
 function computeFlyingStarTemporalOverlay(now) {
-  const year = now.getUTCFullYear(), month = now.getUTCMonth() + 1, day = now.getUTCDate();
+  const year = now.getFullYear(), month = now.getMonth() + 1, day = now.getDate(); // the device's calendar day
   // Reuses the app's own already-verified Li Chun boundary correction (via getBaZiPillars) to
   // determine which zodiac year currently governs, rather than a naive calendar-year assumption -
   // the Monthly star's zodiac grouping needs the true solar year, not the Jan 1 calendar year.
-  const todayBazi = getBaZiPillars(year, month, day, 23, 30, 120, 8); // a solar-term day counts wholly to the new month
+  const todayBazi = calendarDayPillars(year, month, day);
   return {
     annual: { chart: computeAnnualFlyingStar(todayBazi.yearForPillar), year: todayBazi.yearForPillar },
     monthly: { chart: computeMonthlyFlyingStar(todayBazi.monthBranchIdx, todayBazi.yearBranchIdx), year, month, monthBranchIdx: todayBazi.monthBranchIdx },
-    daily: computeDailyFlyingStar(now)
+    daily: computeDailyFlyingStar(new Date(Date.UTC(year, month - 1, day, 12)))
   };
 }
 

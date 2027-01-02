@@ -153,8 +153,8 @@ function refreshStaticTips() {
 // calculation independent of any saved profile, so it takes raw inputs directly rather than a profile
 // object. `p` (a profile's computed data, optional) is only used to attach a "Go Deep" deep-analysis
 // button below the chart - the chart calculation itself never depends on it.
-function renderFlyingStarResult(constructionYear, facingDir, p) {
-  const chart = computeFlyingStarChart(constructionYear, facingDir);
+function renderFlyingStarResult(constructionYear, facingDir, p, beforeLiChun) {
+  const chart = computeFlyingStarChart(flyingStarYear(constructionYear, beforeLiChun), facingDir);
   // Grid layout matching the traditional 3x3 compass arrangement (NW-N-NE / W-Center-E / SW-S-SE)
   const gridOrder = ['NW','N','NE','W','center','E','SW','S','SE'];
   const cellHTML = gridOrder.map(dir => {
@@ -184,7 +184,7 @@ function renderFlyingStarResult(constructionYear, facingDir, p) {
   // column actually shrink to fit, and `overflow:hidden`/`overflow-wrap:break-word` on each cell is a
   // second line of defence for the rare label that still doesn't fit.
   return `
-    <div class="calc-box" style="font-size:12px">${bt(`Period ${chart.period} (construction year ${constructionYear}) - Facing ${FLYING_STAR_DIR_LABEL_EN[facingDir]}, Sitting ${FLYING_STAR_DIR_LABEL_EN[chart.sittingDirection]}.`, `第${chart.period}运（建造年份${constructionYear}）——向${FLYING_STAR_DIR_LABEL_ZH[facingDir]}，坐${FLYING_STAR_DIR_LABEL_ZH[chart.sittingDirection]}。`)}</div>
+    <div class="calc-box" style="font-size:12px">${bt(`Period ${chart.period} (construction year ${constructionYear}${beforeLiChun ? ', completed before Li Chun' : ''}) - Facing ${FLYING_STAR_DIR_LABEL_EN[facingDir]}, Sitting ${FLYING_STAR_DIR_LABEL_EN[chart.sittingDirection]}.`, `第${chart.period}运（建造年份${constructionYear}）——向${FLYING_STAR_DIR_LABEL_ZH[facingDir]}，坐${FLYING_STAR_DIR_LABEL_ZH[chart.sittingDirection]}。`)}</div>
     <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:4px; margin:10px 0; min-width:0; max-width:100%">${cellHTML}</div>
     <div style="font-size:10px; color:var(--muted)">${bt('Each cell: top-left = Mountain Star, top-right = Facing Star, bottom = Period Star.','每格：左上=山星，右上=向星，下方=运星。')}</div>
     ${fallbackNote}
@@ -205,9 +205,13 @@ function renderFlyingStarResult(constructionYear, facingDir, p) {
 // fixed prediction. NOT used for lottery predictions, which are persisted once and never
 // regenerated - those show their own stored generation date instead (see renderLotteryPredictions
 // in engine-predictions.js).
-function calculatedAsOfLine(dateObj) {
+// Today's date on the device as YYYY-MM-DD. toISOString() gives the UTC date, which in Singapore is yesterday until 8 am.
+function localISODate(dateObj) {
   const d = dateObj || new Date();
-  const dateStr = d.toISOString().slice(0, 10);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function calculatedAsOfLine(dateObj) {
+  const dateStr = localISODate(dateObj);
   return `<div class="calculated-as-of">${bt(`Calculated as of: ${dateStr}`, `计算基准日期：${dateStr}`)}</div>`;
 }
 function renderFlyingStarTemporalOverlay(p) {
@@ -526,7 +530,7 @@ function ensureHomeAddressModel(u) {
 function syncLegacyHomeFields(u) {
   const profAddr = u.home.addresses && u.home.addresses.profile;
   if (profAddr && !isAddressEmpty(profAddr)) u.home.address = composeAddressString(profAddr);
-  if (profAddr && profAddr.constructionYear) u.home.constructionYear = profAddr.constructionYear;
+  if (profAddr && profAddr.constructionYear) { u.home.constructionYear = profAddr.constructionYear; u.home.beforeLiChun = !!profAddr.beforeLiChun; }
 }
 // UPDATED (reported: "Street Name should be mandatory" - dropped the "(Optional)" wording now that it's
 // required, same as every other mandatory field) and (reported: "Check Address does not have year
@@ -554,7 +558,8 @@ function renderAddressFieldsHTML(idPrefix, a, includeYear, includeFacing) {
       ${field('country', bt('Country', '国家'))}
       ${field('postalCode', bt('Postal Code', '邮政编码'))}
       ${includeYear ? `<label class="field" style="margin:0"><span style="font-size:11px">${bt('Construction Year', '建造年份')}</span>
-        <input type="number" id="${idPrefix}ConstructionYear" class="addrField" data-key="constructionYear" data-idprefix="${idPrefix}" value="${a.constructionYear || ''}" min="1864" max="2043" placeholder="e.g. 2015" style="width:100%; padding:8px; margin-top:4px; border:1px solid #ccc; border-radius:4px" autocomplete="off"></label>` : ''}
+        <input type="number" id="${idPrefix}ConstructionYear" class="addrField" data-key="constructionYear" data-idprefix="${idPrefix}" value="${a.constructionYear || ''}" min="1864" max="2043" placeholder="e.g. 2015" style="width:100%; padding:8px; margin-top:4px; border:1px solid #ccc; border-radius:4px" autocomplete="off">
+        <span style="font-size:10px;display:flex;align-items:center;gap:5px;margin-top:4px"><input type="checkbox" autocomplete="off" id="${idPrefix}BeforeLiChun" ${a.beforeLiChun ? 'checked' : ''} style="width:auto;margin:0">${bt('Completed 1 Jan – 3 Feb (before Li Chun)', '于1月1日至2月3日（立春前）建成')}</span></label>` : ''}
       ${includeFacing ? `<label class="field" style="margin:0"><span style="font-size:11px">${bt('Home Main Door Facing', '住家大门朝向')}</span>
         <select id="${idPrefix}Facing" class="addrField" data-key="facing" data-idprefix="${idPrefix}" style="width:100%; padding:8px; margin-top:4px; border:1px solid #ccc; border-radius:4px" autocomplete="off">
           <option value="" ${!a.facing ? 'selected' : ''}>${bt('-- Select Direction --','-- 请选择方向 --')}</option>
@@ -604,8 +609,8 @@ function renderHomeDetailsBlock(u, fsDirVal) {
   const profP = getProfileData(getProfileByPrefix('i') || u.profile);
   // Home Address's facing direction lives on the profile itself (fsDirVal, param) not on the address
   // entry - so both are passed through to get the blended Ba Zhai + Flying Star score described above.
-  const profScorePct = profReady ? computeAddressFullCompatibility(profComposed, profP, profPartnerForScore, fsDirVal, profAddr.constructionYear).score : null;
-  const addressResultHTML = profReady ? (scoreLineHTML(profScorePct) + computeAddressDeepAnalysisHTML(profComposed, !!profAddr.shared, fsDirVal, profAddr.constructionYear)) : '';
+  const profScorePct = profReady ? computeAddressFullCompatibility(profComposed, profP, profPartnerForScore, fsDirVal, flyingStarYear(profAddr.constructionYear, profAddr.beforeLiChun)).score : null;
+  const addressResultHTML = profReady ? (scoreLineHTML(profScorePct) + computeAddressDeepAnalysisHTML(profComposed, !!profAddr.shared, fsDirVal, flyingStarYear(profAddr.constructionYear, profAddr.beforeLiChun))) : '';
   const mandatoryReminderHTML = buildAddressMandatoryReminderHTML(profAddr);
 
   // ENHANCEMENT (reported: "There should an option to add work address to check for compatibility and
@@ -639,8 +644,8 @@ function renderHomeDetailsBlock(u, fsDirVal) {
     const checkedP = getProfileData(getProfileByPrefix('i') || u.profile);
     // Checked addresses already collect their own facing direction + construction year on the "Check
     // Another Address" form, so the blended Ba Zhai + Flying Star score applies here too, same as Home.
-    const checkedScorePct = computeAddressFullCompatibility(composed, checkedP, checkedPartnerForScore, a.facing, a.constructionYear).score;
-    const deepHTML = computeAddressDeepAnalysisHTML(composed, !!a.shared, a.facing, a.constructionYear);
+    const checkedScorePct = computeAddressFullCompatibility(composed, checkedP, checkedPartnerForScore, a.facing, flyingStarYear(a.constructionYear, a.beforeLiChun)).score;
+    const deepHTML = computeAddressDeepAnalysisHTML(composed, !!a.shared, a.facing, flyingStarYear(a.constructionYear, a.beforeLiChun));
     return `
       <div class="calc-box" style="margin-top:6px">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px">
@@ -2265,7 +2270,7 @@ function pdfFileName(prefix, kind) {
   const prof = getProfileByPrefix(prefix);
   const p = prof ? getProfileData(prof) : getProfileData();
   const safeName = (p?.englishName || 'profile').replace(/[^a-z0-9]+/gi, '_');
-  return `Illuminate_${safeName}_${new Date().toISOString().slice(0,10)}${kind ? '_' + kind : ''}.pdf`;
+  return `Illuminate_${safeName}_${localISODate()}${kind ? '_' + kind : ''}.pdf`;
 }
 
 // BUG FIX (found while investigating a reported "612 DevTools issues while generating PDF" -
@@ -2333,7 +2338,7 @@ async function exportProfileToPdfInner(prefix) {
   const prof0 = getProfileByPrefix(prefix);
   const p0 = prof0 ? getProfileData(prof0) : getProfileData();
   const safeName0 = (p0?.englishName || 'profile').replace(/[^a-z0-9]+/gi, '_');
-  const filename0 = `Illuminate_${safeName0}_${new Date().toISOString().slice(0,10)}.pdf`;
+  const filename0 = `Illuminate_${safeName0}_${localISODate()}.pdf`;
 
   // ENHANCEMENT (this round - background PDF pre-rendering, see the full design comment above
   // buildProfilePdfBlob's __pdfPreRenderCache block): if a background pre-render already produced a
@@ -2460,7 +2465,7 @@ async function exportProfileToPdfInner(prefix) {
     const prof = getProfileByPrefix(prefix);
     const p = prof ? getProfileData(prof) : getProfileData();
     const safeName = (p?.englishName || 'profile').replace(/[^a-z0-9]+/gi, '_');
-    const filename = `Illuminate_${safeName}_${new Date().toISOString().slice(0,10)}.pdf`;
+    const filename = `Illuminate_${safeName}_${localISODate()}.pdf`;
 
     const pdfDoc = await captureChunksIntoPdf(topLevelNodes, wrapperStyle, (label, pct) => updatePdfExportProgress(label, pct));
     if (!pdfDoc) throw new Error('No content was captured - nothing to save.');
@@ -4606,7 +4611,7 @@ function renderPersonFieldsForm(person, formIdPrefix) {
       <label class="field" style="margin:0;flex:1;min-width:90px"><span style="font-size:11px">${bt('Chinese First Name','中文名字')}</span><input type="text" id="${formIdPrefix}-cf" value="${v('chineseFirstName')}" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px" autocomplete="off"></label>
       <label class="field" style="margin:0;flex:1;min-width:90px"><span style="font-size:11px">${bt('Chinese Last Name','中文姓氏')}</span><input type="text" id="${formIdPrefix}-cl" value="${v('chineseLastName')}" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px" autocomplete="off"></label>
       <label class="field" style="margin:0;flex:1;min-width:90px"><span style="font-size:11px">${bt('Gender *','性别 *')}</span><select id="${formIdPrefix}-g" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px" autocomplete="off"><option value="">--</option><option value="male" ${person.gender==='male'?'selected':''}>${bt('Male','男')}</option><option value="female" ${person.gender==='female'?'selected':''}>${bt('Female','女')}</option></select></label>
-      <label class="field" style="margin:0;flex:1;min-width:130px"><span style="font-size:11px">${bt('Birth Date *','出生日期 *')}</span><input type="date" id="${formIdPrefix}-d" value="${v('birthdate')}" min="1920-01-01" max="${new Date().toISOString().slice(0,10)}" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px" autocomplete="off"></label>
+      <label class="field" style="margin:0;flex:1;min-width:130px"><span style="font-size:11px">${bt('Birth Date *','出生日期 *')}</span><input type="date" id="${formIdPrefix}-d" value="${v('birthdate')}" min="1920-01-01" max="${localISODate()}" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px" autocomplete="off"></label>
       <label class="field" style="margin:0;flex:1;min-width:100px"><span style="font-size:11px">${bt('Birth Time','出生时间')}</span><input type="time" id="${formIdPrefix}-t" value="${v('birthtime')}" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px" autocomplete="off"></label>
       <label class="field" style="margin:0;flex:1;min-width:110px"><span style="font-size:11px">${bt('Birth Country *','出生国家 *')}</span><select id="${formIdPrefix}CountrySelect" class="countrySelect" data-target="${formIdPrefix}" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px" autocomplete="off"><option value="">${bt('-- Select Country --','-- 请选择国家 --')}</option>${renderCountryOptionsHTML(matchedCountry)}</select></label>
       <label class="field" id="${formIdPrefix}CityWrap" style="margin:0;flex:1;min-width:130px;${hasCities ? '' : 'display:none'}"><span style="font-size:11px">${bt('State / Region','州／省／地区')}</span><select id="${formIdPrefix}CitySelect" class="citySelect" data-target="${formIdPrefix}" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px" autocomplete="off"><option value="">${bt('-- Select City/Region --','-- 请选择城市／地区 --')}</option>${renderCityOptionsHTML(matchedCountry, matchedCityIdx)}</select></label>
@@ -4690,7 +4695,7 @@ function validatePersonFields(fields, errId, roles) {
   // NOTE: validateNotFutureDate (used by the older intake/partner/biz/child forms) is a function-local
   // helper defined INSIDE initListeners() - not reachable from this top-level function - so the same
   // future-date check is inlined here rather than calling it (calling it would throw a ReferenceError).
-  if (fields.birthdate && fields.birthdate > new Date().toISOString().slice(0, 10)) {
+  if (fields.birthdate && fields.birthdate > localISODate()) {
     if (errEl) errEl.textContent = bt('Birth date cannot be in the future.', '出生日期不可为未来日期。');
     return false;
   }
@@ -4994,7 +4999,7 @@ async function runPdfBackgroundPreRenderQueue() {
           const safeName = (prof.name || 'profile').replace(/[^a-z0-9]+/gi, '_');
           accountCache[prof.prefix] = {
             blob, fingerprint: currentFingerprint, builtAt: Date.now(),
-            filename: `Illuminate_${safeName}_${new Date().toISOString().slice(0,10)}.pdf`,
+            filename: `Illuminate_${safeName}_${localISODate()}.pdf`,
           };
         }
       } catch (e) {
@@ -5064,7 +5069,7 @@ async function exportAllProfilesAsZip() {
     const zipBlob = await zip.generateAsync({ type: 'blob' });
     const url = URL.createObjectURL(zipBlob);
     const a = document.createElement('a');
-    a.href = url; a.download = `Illuminate_All_Profiles_${new Date().toISOString().slice(0,10)}.zip`;
+    a.href = url; a.download = `Illuminate_All_Profiles_${localISODate()}.zip`;
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     URL.revokeObjectURL(url);
   } catch (e) {
@@ -8222,7 +8227,7 @@ const ZERI_AZURE_DRAGON_START = [8,10,0,2,4,6,8,10,0,2,4,6]; // by month (or day
 function zeriPathGod(branchIdx, fromBranchIdx) { return ZERI_PATH_GODS[mod(branchIdx - ZERI_AZURE_DRAGON_START[fromBranchIdx], 12)]; }
 function zeriPairs(list) { return list.map(([en, zh]) => bt(en, zh)); }
 function zeriDayInfo(dateObj) {
-  const bz = getBaZiPillars(dateObj.getFullYear(), dateObj.getMonth() + 1, dateObj.getDate(), 23, 30, 120, 8); // almanacs give the whole Jie day to the new month
+  const bz = calendarDayPillars(dateObj.getFullYear(), dateObj.getMonth() + 1, dateObj.getDate());
   const dayBranchIdx = bz.dayBranchIdx;
   return { dayBranchIdx, monthBranchIdx: bz.monthBranchIdx, officer: ZERI_OFFICERS[mod(dayBranchIdx - bz.monthBranchIdx, 12)], god: zeriPathGod(dayBranchIdx, bz.monthBranchIdx) };
 }
@@ -8780,7 +8785,7 @@ function renderOccupantsListHTML(prefix, occupants) {
     ${canAdd ? `
     <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:flex-end">
       <label class="field" style="margin:0;flex:1;min-width:100px"><span style="font-size:11px">${bt('Name (optional)','姓名（可选）')}</span><input type="text" id="occ-name-${prefix}" maxlength="60" placeholder="${bt('e.g. Grandma','例如：奶奶')}" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px" autocomplete="off"></label>
-      <label class="field" style="margin:0;flex:1;min-width:130px"><span style="font-size:11px">${bt('Birth Date *','出生日期 *')}</span><input type="date" id="occ-birthdate-${prefix}" min="1920-01-01" max="${new Date().toISOString().slice(0,10)}" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px" autocomplete="off"></label>
+      <label class="field" style="margin:0;flex:1;min-width:130px"><span style="font-size:11px">${bt('Birth Date *','出生日期 *')}</span><input type="date" id="occ-birthdate-${prefix}" min="1920-01-01" max="${localISODate()}" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px" autocomplete="off"></label>
       <label class="field" style="margin:0;flex:1;min-width:100px"><span style="font-size:11px">${bt('Birth Time (optional)','出生时间（可选）')}</span><input type="time" id="occ-birthtime-${prefix}" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px" autocomplete="off"></label>
       <label class="field" style="margin:0;flex:1;min-width:90px"><span style="font-size:11px">${bt('Gender','性别')}</span><select id="occ-gender-${prefix}" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px" autocomplete="off"><option value="male">${bt('Male','男')}</option><option value="female">${bt('Female','女')}</option></select></label>
       <button class="btnAddOccupant" data-prefix="${prefix}" style="padding:8px 14px;background:var(--gold);color:#fff;border:none;border-radius:4px;font-weight:700;cursor:pointer">${bt('Add','添加')}</button>
@@ -10058,6 +10063,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
         <div class="field-row">
           <label class="field" style="margin:0"><span style="font-size:12px">${bt('Construction Year','建造年份')}</span>
             <input type="number" id="fsYearInput_${prefix}" placeholder="e.g. 2015" min="1864" max="2043" value="${u?.home?.constructionYear || ''}" style="margin-top:5px; width:100%; padding:10px; border:1px solid #ccc; border-radius:4px" autocomplete="off">
+            <span style="font-size:10px;display:flex;align-items:center;gap:5px;margin-top:4px"><input type="checkbox" autocomplete="off" id="fsBeforeLiChun_${prefix}" ${u?.home?.beforeLiChun ? 'checked' : ''} style="width:auto;margin:0">${bt('Completed 1 Jan – 3 Feb (before Li Chun)', '于1月1日至2月3日（立春前）建成')}</span>
           </label>
           <label class="field" style="margin:0"><span style="font-size:12px">${bt('Facing Direction','朝向')}</span>
             <select id="fsFacingInput_${prefix}" style="margin-top:5px; width:100%; padding:10px; border:1px solid #ccc; border-radius:4px" autocomplete="off">
@@ -10068,7 +10074,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
         </div>
         <button class="secondary btnCalcFlyingStar" data-prefix="${prefix}" style="width:100%; padding:12px; background:var(--gold); color:#fff; border:none; border-radius:4px; font-weight:bold; cursor:pointer; margin-top:8px">${bt('Calculate Flying Star Chart','计算飞星盘')}</button>
       </div>
-      <div id="fsFlyingStarResult_${prefix}" style="margin-top:15px; ${(u?.home?.constructionYear && fsDirVal) ? 'display:block' : 'display:none'}">${(u?.home?.constructionYear && fsDirVal) ? renderFlyingStarResult(u.home.constructionYear, DIR_FULL_TO_SHORT[fsDirVal], p) : ''}</div>
+      <div id="fsFlyingStarResult_${prefix}" style="margin-top:15px; ${(u?.home?.constructionYear && fsDirVal) ? 'display:block' : 'display:none'}">${(u?.home?.constructionYear && fsDirVal) ? renderFlyingStarResult(u.home.constructionYear, DIR_FULL_TO_SHORT[fsDirVal], p, u.home.beforeLiChun) : ''}</div>
     </article>
     ${prefix === 'i' && u?.home?.constructionYear && fsDirVal ? (() => {
       // ENHANCEMENT (Phase 2 - "House/Feng-Shui compatibility... driven off the address and birth
@@ -10081,7 +10087,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
       // that exact direction - i.e. does the property's own fixed energy reinforce or undercut each
       // person's individual best zone, rather than the two systems being reported side by side with
       // no link between them.
-      const fsHouseholdChart = computeFlyingStarChart(u.home.constructionYear, DIR_FULL_TO_SHORT[fsDirVal]);
+      const fsHouseholdChart = computeFlyingStarChart(flyingStarYear(u.home.constructionYear, u.home.beforeLiChun), DIR_FULL_TO_SHORT[fsDirVal]);
       const fsRoster = buildHouseholdPeopleList(p, u, occupants);
       const kuaFsHTML = generateDeepAnalysisData('flyingstar_household_kua', p, { title: 'Household Kua x Flying Star Deep Analysis', chart: fsHouseholdChart, roster: fsRoster });
       return `
@@ -10914,6 +10920,7 @@ function prefillMainProfileForm() {
     if ($('#intakeWorkPostalCode')) $('#intakeWorkPostalCode').value = workAddr.postalCode || '';
   }
   if ($('#intakeHomeConstructionYear')) $('#intakeHomeConstructionYear').value = u?.home?.constructionYear || '';
+  if ($('#intakeHomeBeforeLiChun')) $('#intakeHomeBeforeLiChun').checked = !!u?.home?.beforeLiChun;
   // ENHANCEMENT (reported: "Address input missing home facing direction"): prefill from the same
   // prof.fsDir the Ba Zhai Compass School / Home Address block on the Feng Shui page reads and writes.
   if ($('#intakeFsDir')) $('#intakeFsDir').value = prof.fsDir || '';
@@ -12526,7 +12533,7 @@ function initListeners() {
   // theoretical failure point in a 680-line function, but removes the two most likely, most recently
   // introduced ones, and establishes the defensive pattern for future additions.
   try {
-    const todayISO = new Date().toISOString().slice(0, 10);
+    const todayISO = localISODate();
     ['birthdate', 'partnerDate', 'bizDate', 'biz2Date', 'childDate'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.setAttribute('max', todayISO);
@@ -12684,7 +12691,7 @@ function initListeners() {
   // bypassed (e.g. a value set programmatically rather than through the picker).
   function validateNotFutureDate(dateStr, errorElId) {
     const errEl = document.getElementById(errorElId);
-    if (dateStr && dateStr > new Date().toISOString().slice(0, 10)) {
+    if (dateStr && dateStr > localISODate()) {
       if (errEl) errEl.textContent = bt('Birth date cannot be in the future.', '出生日期不可为未来日期。');
       return false;
     }
@@ -12780,6 +12787,7 @@ function initListeners() {
         if (el) addresses.profile[key] = el.value.trim();
       });
       if (homeYearInput && homeYearInput >= 1864 && homeYearInput <= 2043) addresses.profile.constructionYear = homeYearInput;
+      if ($('#intakeHomeBeforeLiChun')) addresses.profile.beforeLiChun = $('#intakeHomeBeforeLiChun').checked;
       // ENHANCEMENT (reported: "Address input should have a checkbox to indicate if the address is a
       // shared address"): same field intakeAddrShared writes into, prefilled from on load above.
       if ($('#intakeAddrShared')) addresses.profile.shared = $('#intakeAddrShared').checked;
@@ -12802,6 +12810,7 @@ function initListeners() {
       }
     } else if (homeYearInput && homeYearInput >= 1864 && homeYearInput <= 2043) {
       u0.home.constructionYear = homeYearInput;
+      u0.home.beforeLiChun = !!$('#intakeHomeBeforeLiChun')?.checked;
     }
     saveState(); renderAllViews(); go('home');
   });
@@ -13129,6 +13138,7 @@ function initListeners() {
           const yearEl = document.getElementById('newAddrConstructionYear');
           const yearVal = yearEl ? parseInt(yearEl.value, 10) : NaN;
           entry.constructionYear = (yearVal && yearVal >= 1864 && yearVal <= 2043) ? yearVal : '';
+          entry.beforeLiChun = !!document.getElementById('newAddrBeforeLiChun')?.checked;
           const facingEl = document.getElementById('newAddrFacing');
           entry.facing = facingEl ? facingEl.value : '';
           const sharedEl = document.getElementById('newAddrShared');
@@ -13194,7 +13204,7 @@ function initListeners() {
           if (fsResDiv) {
               if (u.home.constructionYear && prof?.fsDir) {
                   const flyingStarP = prof ? getProfileData(prof) : getProfileData();
-                  fsResDiv.innerHTML = renderFlyingStarResult(u.home.constructionYear, DIR_FULL_TO_SHORT[prof.fsDir], flyingStarP);
+                  fsResDiv.innerHTML = renderFlyingStarResult(u.home.constructionYear, DIR_FULL_TO_SHORT[prof.fsDir], flyingStarP, u.home.beforeLiChun);
                   fsResDiv.style.display = 'block';
               } else {
                   fsResDiv.style.display = 'none';
@@ -13736,7 +13746,7 @@ function initListeners() {
               return;
           }
           const flyingStarP = getProfileByPrefix(prefix) ? getProfileData(getProfileByPrefix(prefix)) : getProfileData();
-          resBox.innerHTML = renderFlyingStarResult(year, facing, flyingStarP);
+          resBox.innerHTML = renderFlyingStarResult(year, facing, flyingStarP, !!document.getElementById(`fsBeforeLiChun_${prefix}`)?.checked);
           resBox.style.display = 'block';
       }
 

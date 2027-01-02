@@ -1,5 +1,21 @@
 # Illuminate — Update Notes & Instructions
 
+_Last updated: 2027-01-02._ Local date, late solar terms, Li Chun property year, backup TOTO source.
+
+**Requested:** find another TOTO source, verify the Flying Stars, then fix the three issues found and add the source.
+
+**Flying Star checks:** all 16 Period 8 and 9 property charts (144 palaces) match the published tables on Wikibooks; annual, monthly and daily stars match the open-source lunar-javascript calendar (1950-2059) apart from the late-night solar terms below (the library's daily star also jumps at 1 January in some years, where this app counts on without a break).
+
+**Fixed**
+1. Before 8 am Singapore time, "today" was the UTC date: the daily flying star, "Calculated as of", the latest birth date accepted and file names. They now use the device's calendar day.
+2. A solar term after 11.30 pm left that day in the old month for the monthly star and date selection. The day now counts to the new month.
+3. A property's period used the year only. A "Completed 1 Jan – 3 Feb (before Li Chun)" box counts it to the year before.
+4. TOTO backup source: 4dlivetoday.com (data CC BY 4.0, credited beside the TOTO results). It only adds missing draws.
+
+**Verification:** full regression suite, including 14 new checks.
+
+---
+
 _Last updated: 2027-01-02._ Year-boundary, lucky number and wording fixes from the deep-dive audit.
 
 **Requested:** audit all engines, list issues, then fix all of them and check what was not yet checked.

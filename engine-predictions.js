@@ -1180,7 +1180,7 @@ function renderLotteryPredictions(p, _unusedRefreshSeed) {
      : (lastLotteryFetchStatus === 'error'
         ? (isZh ? `⚠️ 实时数据获取失败，显示最后已知快照（核实于 ${LOTTERY_DATA_LAST_UPDATED}）。` : `⚠️ Live fetch failed - showing last known snapshot (verified ${LOTTERY_DATA_LAST_UPDATED}).`)
         : (isZh ? `数据核实于 ${LOTTERY_DATA_LAST_UPDATED}（快照，尚未连接实时数据源）。` : `Verified as of ${LOTTERY_DATA_LAST_UPDATED} (static snapshot - live source not yet configured).`));
-   let htmlToto = `<h4 style="margin-top:10px;color:var(--plum);border-bottom:1px solid var(--sand);padding-bottom:5px">${isZh ? '最近 3 期实际开奖' : 'Most Recent 3 Draws (Verified Results)'}</h4><div style="font-size:11px;color:var(--muted);margin-bottom:8px">${statusLineToto}</div>${renderCorrelationBlock(correlationToto, historyDrawCountToto)}`;
+   let htmlToto = `<h4 style="margin-top:10px;color:var(--plum);border-bottom:1px solid var(--sand);padding-bottom:5px">${isZh ? '最近 3 期实际开奖' : 'Most Recent 3 Draws (Verified Results)'}</h4><div style="font-size:11px;color:var(--muted);margin-bottom:8px">${statusLineToto}<br>${isZh ? '备用开奖资料：' : 'Back-up results: '}<a href="https://4dlivetoday.com" target="_blank" rel="noopener">4dlivetoday.com</a> (CC BY 4.0)</div>${renderCorrelationBlock(correlationToto, historyDrawCountToto)}`;
    const favToto = getFavouriteNumbers('toto');
    htmlToto += renderFavouriteInputBlock('toto', favToto, isZh);
    factualTotoDraws.forEach(draw => {
