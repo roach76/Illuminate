@@ -14,7 +14,7 @@
 
 **Verification of the other engines:**
 - Da Liu Ren: four classes match kinliuren in 8,637 casts. Three Transmissions match all 720 cases of a second implementation ([liguanhao1](https://github.com/liguanhao1/liguanhao1.github.io)) under the 涉害 count of 御定六壬直指 / 大六壬探原 (6 cases differ under the other count). kinliuren's transmissions depart from the classical rules and were not used. Nobleman table and order of the twelve generals match.
-- Tai Yi (yearly, 1900-2059): bureau, palace, host eye, 计神, 臣基 and 民基 match kintaiyi. Its other differences contradict the classical 72-bureau table or its counting rules.
+- Tai Yi (yearly, 1900-2059): bureau, palace, host eye, 计神, 臣基 and 民基 match kintaiyi. Its 君基 differs in 5 years (the last year of a 30-year stay, which this app counts as still in the palace, as it does for 臣基 and 民基). Its other differences contradict the classical 72-bureau table or its counting rules.
 - Qi Men placement: bureau and earth plate match kinqimen; 227 of 232 charts match every palace. In the other 5 the library moves the stems without the stars.
 - Symbolic stars (神煞): tables match the classical lookup verses. 红艳 on a 乙 day has two traditions (午 used here; one verse gives 申).
 - BaZi, calendar, solar terms, planets, Flying Stars, Zi Wei, hexagrams, stroke counts: same results as the earlier rounds.
