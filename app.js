@@ -5977,7 +5977,15 @@ const MINOR_WORDING = [
   ['Month Pillar (career, parents)', 'Month Pillar (parents, siblings)'],
   ['月柱（事业、父母）', '月柱（父母、手足）'],
   ['Hour Pillar (children, later life)', 'Hour Pillar (later life)'],
-  ['时柱（子女、晚年）', '时柱（晚年）']
+  ['时柱（子女、晚年）', '时柱（晚年）'],
+  ['Vitality, career growth, and wealth-generating opportunity.', 'Vitality, growth and new opportunity.'],
+  ['活力充沛、事业成长与生财机会。', '活力充沛、成长与新机会。'],
+  ['Zodiac branch adds a stable, easy-to-communicate layer to introductions and networking.', 'Zodiac branch adds a stable, easy-to-communicate layer to making friends.'],
+  ['生肖为初次结识与人脉拓展提供稳定、易于沟通的切入点。', '生肖为结识朋友提供稳定、易于沟通的切入点。'],
+  ['agree matters in writing', 'talk matters through'],
+  ['事项写明', '把事情说清楚'],
+  ['read the fine print before you sign', 'keep agreed rules'],
+  ['签字之前细读条款', '遵守约定的规则']
 ];
 function minorText(s) {
   return typeof s === 'string' ? MINOR_WORDING.reduce((out, [from, to]) => out.split(from).join(to), s) : s;
@@ -12283,7 +12291,8 @@ function renderIntegratedCoverage(integ) {
     daily: bt('Today\'s snapshot - it changes every day, so it appears only in the "right now" lines.', '今日快照——每天都会变化，故只出现在「当下」的说明中。'),
     yearly: bt('Follows the Li Chun year (Feb to Feb) with real solar-term month boundaries and the exact Jiao Yun moment; its signals come from clashes, bonds, ten-god patterns, stars and the growth phase.', '依立春年（立春至立春）、真实节气月界与精确交运时刻；其信号来自冲合、十神组合、神煞与长生阶段。')
   };
-  const rows = INTEG_SYSTEMS.map(sys => {
+  // Partner compatibility is only ever worked for the main adult profile, so a child's table has no such row.
+  const rows = INTEG_SYSTEMS.filter(sys => !(integ.minor && sys.key === 'compat')).map(sys => {
     const n = integ.signals.filter(s => s.sys === sys.key).length;
     const bad = integ.unavailable.includes(sys.key);
     const status = bad ? bt('could not be computed', '无法计算') : (n ? bt(`${n} signal${n === 1 ? '' : 's'} used`, `已纳入${n}项信号`) : bt('nothing to add yet', '暂无内容'));
@@ -12309,7 +12318,8 @@ function generateDetailedReading(p, prefix) {
   const g = a.dominantGod;
   const godNameBT = bt(g.en, g.cn);
   const topGods = a.dominantGods && a.dominantGods.length ? a.dominantGods : [g];
-  const topEN = topGods.map(x => x.en).join(' and '), topZH = topGods.map(x => x.cn).join('」「');
+  const godNames = topGods.map(x => x.en);
+  const topEN = godNames.length > 2 ? `${godNames.slice(0, -1).join(', ')} and ${godNames[godNames.length - 1]}` : godNames.join(' and '), topZH = topGods.map(x => x.cn).join('」「');
   const topHints = topGods.map(x => GOD_CAREER_HINTS[x.abbr] || GOD_CAREER_HINTS['P']);
   const careerHint = { en: topHints.map(h => h.en).join('; or '), zh: topHints.map(h => h.zh).join('；或') };
   const structuredTop = topGods.some(x => x.abbr === 'DO' || x.abbr === 'DW');

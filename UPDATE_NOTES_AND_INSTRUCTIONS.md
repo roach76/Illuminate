@@ -1,5 +1,15 @@
 # Illuminate — Update Notes & Instructions
 
+## 2027-01-02 - Five more lines reworded for children, and the list of tied influences
+
+**Requested:** make the six changes listed after the reports were read.
+
+**Changed:**
+1. Under-18 reports: the Sheng Qi direction reads "growth and new opportunity"; the Zodiac highlight speaks of making friends, not business introductions; the clash-sign advice says to talk matters through; the metal-month advice says to keep agreed rules; and the systems table has no Partner Compatibility row.
+2. All reports: three tied Ten God influences read "A, B and C".
+
+**Checked:** tests/test_dive17b_fixes.js (private); new exports of the adult and child reports in both languages (old wording gone from the child report, adult report unchanged apart from the list). Full suite 3314 checks, 0 failed, across 148 files.
+
 ## 2027-01-02 - Child reports: month and hour pillar wording, remaining limits completed
 
 **Requested:** remove "work" from the month pillar line in under-18 reports, and complete the checks that still had limits.
