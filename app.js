@@ -6214,7 +6214,7 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
           bt('The best/most-cautious months are picked from genuine score differences across the window, not evenly spaced for appearance.', '最佳／最宜谨慎月份取自窗口内真实的评分差异，而非为求美观而均匀分布。')
         ];
         neg = [
-          bt('The monthly Sun-sign layer is a sign-level (not exact-degree) approximation - see the note on scope beside the 36-month Sun-sign forecast.', '月度太阳星座层面为星座层级（非精确度数）的近似值——具体涵盖范围请参见36个月太阳星座预测旁的说明。'),
+          bt('The monthly Sun-sign layer is a sign-level approximation: it works from the Sun sign, not the exact degree.', '月度太阳星座层面为星座层级的近似值：依太阳所在星座而非精确度数推算。'),
           bt('Mercury/Venus/Mars transits (which change sign multiple times a year) are not tracked monthly here - only their NATAL positions feed into the weighting.', '水星／金星／火星的行运（每年多次换座）未在此逐月追踪——仅其本命位置纳入加权计算。'),
           bt('A single month\'s tier can shift quickly if read too literally - treat the tier as a general lean, not a precise daily forecast.', '若过度按字面解读，单月评级可能显得起伏较大——请将其视为大致倾向，而非精确的每日预测。'),
           forecast.houses
@@ -6282,8 +6282,8 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       })();
       const elementLine = cr?.breakdown?.[0] || bt('Elemental Day Master interaction analysed.', '已分析日主五行互动关系。');
 
-      chars = bt(`${partnerLabel} compatibility score: ${score}%. Each factor below is marked for (✔), against (✘) or neutral (•): BaZi (day stems, day and year branches, NaYin, Useful God), Ba Zhai Kua group, I Ching, Numerology, Western astrology, Qi Men and the current Da Yun, where both charts have the data. Bone Weight and Zi Wei are shown (–) but not scored, as there is no rule here for counting them against a pairing. Da Liu Ren, Tai Yi, face, palm and name readings have no rule for pairing two people and are not scored.`,
-        `${isBiz?'事业伙伴':'伴侣'}契合度评分：${score}%。下列各项标示有利（✔）、不利（✘）或中性（•）：八字（日干、日支与年支、纳音、用神）、八宅命卦、易经、数字命理、西方占星、奇门遁甲与当前大运（以双方资料齐备者计）。称骨与紫微斗数仅列示（–），不计分：本应用并无据以扣分之规则。大六壬、太乙、面相、手相与姓名并无合婚规则，故不计分。`);
+      chars = bt(`${partnerLabel} compatibility score: ${score}%. Each factor below is marked for (✔), against (✘) or neutral (•): BaZi (day stems, day and year branches, NaYin, Useful God), ${isBiz ? 'Ba Zhai Kua group' : 'the marriage matching of the two Kua numbers (吕才合婚)'}, I Ching, Numerology, Western astrology, Qi Men and the current Da Yun, where both charts have the data. Bone Weight and Zi Wei are shown (–) but not scored, as there is no rule here for counting them against a pairing. Da Liu Ren, Tai Yi, face, palm and name readings have no rule for pairing two people and are not scored.`,
+        `${isBiz?'事业伙伴':'伴侣'}契合度评分：${score}%。下列各项标示有利（✔）、不利（✘）或中性（•）：八字（日干、日支与年支、纳音、用神）、${isBiz?'八宅命卦':'两人命卦的吕才合婚'}、易经、数字命理、西方占星、奇门遁甲与当前大运（以双方资料齐备者计）。称骨与紫微斗数仅列示（–），不计分：本应用并无据以扣分之规则。大六壬、太乙、面相、手相与姓名并无合婚规则，故不计分。`);
       exp = `${cr ? cr.breakdown.join(' ') : bt(isBiz ? 'Business compatibility strips emotion, targeting core profit distribution and execution speed.' : 'This compatibility chart reveals deep resonance and friction points in the emotional relationship.', isBiz ? '事业契合度分析剔除情感因素，聚焦核心利润分配与执行效率。' : '此契合度分析揭示情感关系中的深层共鸣与摩擦点。')} ${zodiacLine}`;
       traits = score >= 75 ? bt(`A high-resonance pairing - the elemental and Zodiac factors are more supportive than conflicting, giving the ${isBiz?'partnership':'relationship'} a naturally stable foundation.`, `高度共鸣的组合——五行与生肖因素相助多于相冲，为${isBiz?'合作关系':'感情关系'}奠定天然稳定的基础。`)
         : score > 50 ? bt(`A workable pairing with a healthy mix of natural resonance and friction points that both parties will need to consciously manage.`, `可行的组合，天然共鸣与摩擦点兼而有之，双方需刻意加以管理。`)
@@ -6369,7 +6369,7 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       traits = bt(`A well-balanced chart shows resource and output elements in reasonable proportion around the Day Master; a lopsided chart leans heavily toward support or heavily toward challenge, which shapes which Da Yun cycles will feel easiest.`, `平衡的命盘中，印星与食伤元素围绕日主保持合理比例；失衡的命盘则明显偏向生扶或明显偏向克泄，这决定了哪些大运周期会感觉更顺遂。`);
       hl = [bt('Year Pillar frames your family/ancestral context and early conditioning.', '年柱反映您的家族背景与早年成长环境。'), bt('Month Pillar carries the most weight for career/social positioning.', '月柱在事业与社会定位上权重最大。'), bt('Hour Pillar reflects later-life outlook and inner world.', '时柱反映晚年境况与内心世界。')];
       pos = [bt('A full-chart view avoids over-reading any single pillar in isolation.', '整体命盘视角避免对单一柱位的过度解读。'), bt('Clarifies which Da Yun cycles will likely feel most supportive.', '明确哪些大运周期可能感觉最为顺遂。'), bt('Gives a consistent structural basis for every other reading in this app.', '为本应用中其他所有分析提供一致的结构基础。')];
-      neg = [bt('A complete strength assessment also weighs seasonal timing (Month Branch) in more depth than shown here.', '完整的强弱评估还需更深入权衡季节时令（月支），本处未完全展开。'), bt('Interactions between pillars (combinations, clashes) add further nuance not fully expanded here.', '柱位之间的互动（合、冲）会带来更多细节，本处未完全展开。'), bt('Best treated as a structural overview, not a full professional BaZi consultation.', '此处应视为结构性概览，而非完整的专业八字咨询。')];
+      neg = [bt('This card does not repeat the strength calculation: the Useful God (用神) reading, which gives the birth month the most weight, does that.', '本卡不重复强弱计算：该计算见用神解读，并以出生月令权重最高。'), bt('Interactions between pillars (combinations, clashes) add further nuance not fully expanded here.', '柱位之间的互动（合、冲）会带来更多细节，本处未完全展开。'), bt('Best treated as a structural overview, not a full professional BaZi consultation.', '此处应视为结构性概览，而非完整的专业八字咨询。')];
       cau = [bt('Use this as an orientation, not a final structural verdict.', '请将此作为方向性参考，而非最终结构定论。'), bt('A professional reading can go deeper into pillar-to-pillar interactions.', '专业解读可更深入分析柱位间的互动关系。'), bt('Recheck if birth time precision is ever improved (affects the Hour Pillar).', '若出生时间精度日后有所修正，应重新核算（会影响时柱）。')];
   } else if (type === 'bazhai') {
       // BUG 7 FIX: driven by the real 8-Mansions (Ba Zhai) star lookup for the profile's own Kua Number
@@ -6488,7 +6488,8 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       const pairs = [];
       for (let i = 0; i < roster.length; i++) {
         for (let j = i + 1; j < roster.length; j++) {
-          const cr = calculateTrueCompatibility(roster[i].profile, roster[j].profile, false);
+          // You and your Life Partner are a married pair: the same marriage matching as the Life Partner page.
+          const cr = calculateTrueCompatibility(roster[i].profile, roster[j].profile, false, i === 0 && !!roster[j].isLifePartner);
           pairs.push({ a: roster[i], b: roster[j], cr });
         }
       }
@@ -6498,7 +6499,7 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
         const weakest = pairs.reduce((worst, pr) => pr.cr.score < worst.cr.score ? pr : worst, pairs[0]);
         const tableRows = pairs.map(pr => bt(`${pr.a.label} ↔ ${pr.b.label}: ${pr.cr.score}%`, `${pr.a.label} ↔ ${pr.b.label}：${pr.cr.score}%`)).join(bt('; ', '；'));
         chars = bt(`Full household compatibility: ${roster.length} people, ${pairs.length} pair${pairs.length===1?'':'s'} compared, overall household score ${overall}%. ${tableRows}.`, `完整家庭契合度：共 ${roster.length} 人，比对 ${pairs.length} 对，家庭总体评分 ${overall}%。${tableRows}。`);
-        exp = bt(`This score is computed the same way as this app's own Life Partner and Business Partner compatibility readings - Day Master elements, day and year branches, NaYin, Useful God, Kua group, I Ching, Numerology, Qi Men Dun Jia, Western Astrology and the current Da Yun - just applied to EVERY pair of people living in the household at once, not only you against one other person.`, `此评分的计算方式与本应用的伴侣及事业伙伴契合度解读完全相同——基于日主五行、日支与年支、纳音、用神、命卦组别、易经、数字命理、奇门遁甲、西方占星及当前大运——只是同时应用于家中每一对成员，而不仅是您与单一一人之间的比对。`);
+        exp = bt(`This score is computed the same way as this app's own Life Partner and Business Partner compatibility readings - Day Master elements, day and year branches, NaYin, Useful God, Kua group (for you and your Life Partner, the marriage matching 吕才合婚), I Ching, Numerology, Qi Men Dun Jia, Western Astrology and the current Da Yun - just applied to EVERY pair of people living in the household at once, not only you against one other person.`, `此评分的计算方式与本应用的伴侣及事业伙伴契合度解读完全相同——基于日主五行、日支与年支、纳音、用神、命卦组别（您与生活伴侣则用吕才合婚）、易经、数字命理、奇门遁甲、西方占星及当前大运——只是同时应用于家中每一对成员，而不仅是您与单一一人之间的比对。`);
         traits = bt(overall >= 75 ? `A strongly harmonious household overall - most pairings reinforce rather than clash.` : overall >= 50 ? `A workable, ordinary household mix - some pairings are naturally easier than others, which is the norm rather than a concern.` : `A household with more friction points than usual across its pairings - worth using the individual pairwise readings below to plan around specific relationships rather than treating the household as a single unit.`,
           overall >= 75 ? `整体上是一个和谐度很高的家庭 —— 大多数配对彼此增益而非冲突。` : overall >= 50 ? `属于普通、可运作的家庭组合 —— 部分配对本就比其他配对更轻松相处，这是常态而非隐忧。` : `此家庭在各配对之间的摩擦点多于一般水平 —— 建议参考下方各对的个别解读，针对具体关系分别规划，而非将整个家庭视为单一整体。`);
         hl = [bt(`Overall household score: ${overall}%.`, `家庭总体评分：${overall}%。`), bt(`Strongest pairing: ${strongest.a.label} ↔ ${strongest.b.label} (${strongest.cr.score}%).`, `契合度最高：${strongest.a.label} ↔ ${strongest.b.label}（${strongest.cr.score}%）。`)].concat(pairs.length > 1 ? [bt(`Most in need of active management: ${weakest.a.label} ↔ ${weakest.b.label} (${weakest.cr.score}%).`, `最需主动经营：${weakest.a.label} ↔ ${weakest.b.label}（${weakest.cr.score}%）。`)] : []);
@@ -6605,10 +6606,9 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       const other = partnerP.displayName;
       chars = bt(`Your Bone Weight (${bw1.displayStr}) beside ${partnerLabel} ${other}'s (${bw2.displayStr}).`, `您的骨重（${bw1.displayStr}）与${partnerLabel}${other}的骨重（${bw2.displayStr}）并列。`);
       exp = bt('The classical Bone Weight text (称骨歌) gives one verse for each weight. It has no rule for comparing or adding two weights, so the two verses are set side by side and nothing is scored.', '称骨歌每一重量各有一首歌诀；原典并无比较或相加两人骨重之法，故仅并列两首歌诀，不作评分。');
-      traits = bt(`Your verse: ${v1.en}`, `您的歌诀：${v1.zh}`);
+      traits = bt(`Your verse: ${v1.zh} ${v1.en}<br>${other}'s verse: ${v2.zh} ${v2.en}`, `您的歌诀：${v1.zh}<br>${other}的歌诀：${v2.zh}`);
       hl = bt([`Your weight: ${bw1.displayStr}.`, `${other}'s weight: ${bw2.displayStr}.`, 'Not counted in the compatibility score.'], [`您的骨重：${bw1.displayStr}。`, `${other}的骨重：${bw2.displayStr}。`, '不计入契合度评分。']);
-      pos = [bt(`Your verse: ${v1.zh} ${v1.en}`, `您的歌诀：${v1.zh}`)];
-      neg = [bt(`${other}'s verse: ${v2.zh} ${v2.en}`, `${other}的歌诀：${v2.zh}`)];
+      pos = []; neg = [];
       cau = bt(['A folk text with no fixed edition: published copies differ in some characters and weights.', 'The English is this app\'s translation of the Chinese verse; the Chinese is the source.', 'Recalculate if either party\'s birth details are corrected.'],
         ['此为民间歌诀，并无定本：各刊本个别字句与重量略有出入。', '英文为本应用之翻译，应以中文原文为准。', '若任一方出生资料有更正，请重新计算。']);
       opts = { summary: bt(`Two verses, read side by side: yours at ${bw1.displayStr}, ${other}'s at ${bw2.displayStr}.`, `两首歌诀并读：您为${bw1.displayStr}，${other}为${bw2.displayStr}。`) };
@@ -6756,7 +6756,7 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
         ? bt([`${door} is traditionally favourable specifically for ${domain.en}.`, `Supports proactive, forward-moving action in that domain.`, `Every chart has all eight doors; what is personal is the palace it stands in.`], [`${door}传统上尤其有利于${domain.zh}。`, `有助于该领域中积极、向前推进的行动。`, `人人命盘皆有八门；因人而异的是其所落之宫。`])
         : bt([`${door} calls for heightened care specifically around ${domain.en}.`, `Not inherently harmful - a timing/awareness signal, not a fixed fate.`, `Manageable with the remedies below.`], [`${door}提示在${domain.zh}方面需格外谨慎。`, `并非必然有害——是择时／觉察的提示，而非既定命运。`, `透过下方化解建议可妥善应对。`]);
       pos = isGood
-        ? bt([`Genuine structural advantage for ${domain.en} in your natal chart.`, 'Can be actively leveraged when decisions in that domain arise.'], [`命盘中针对${domain.zh}的真实结构性优势。`, '当该领域出现决策时，可主动运用。'])
+        ? bt([`${door} is one of the three auspicious doors, read as favouring ${domain.en} where it stands.`, 'Can be actively leveraged when decisions in that domain arise.'], [`${door}为三吉门之一，其所落之宫利于${domain.zh}。`, '当该领域出现决策时，可主动运用。'])
         : bt(['Purely a caution signal - fully manageable with awareness.', 'Does not affect palaces/doors elsewhere in your chart.'], ['纯属提示性质——透过觉察即可妥善应对。', '不影响命盘中其他宫位／门。']);
       neg = isGood
         ? bt([`Can be under-utilised if you never consciously time ${domain.en} to this palace's active periods.`, 'Not a substitute for sound judgement in that domain.'], [`若从未有意识地将${domain.zh}安排在此宫位当旺之时，可能被浪费。`, '不能替代该领域中应有的审慎判断。'])
@@ -6856,6 +6856,7 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       const relDescZH = { peer: '与...形成相近立场', supports: '生扶', drains: '消耗...的精力', channels_wealth_to: '将资源导向', pressures: '对...形成压力' };
 
       const cycleVerdict = (cycle, who) => { const e = Math.floor(cycle.stemIdx / 2); return who.favElems.includes(e) ? ['favourable', '喜用'] : who.unfavElems.includes(e) ? ['unfavourable', '忌神'] : ['neutral', '中性']; };
+      const nowDir = direction(myCycle.rating.tierEN), bothGood = inSync && nowDir > 0, bothBad = inSync && nowDir < 0;
       const mineForThem = cycleVerdict(myCycle, partnerP), theirsForMe = cycleVerdict(theirCycle, p);
 
       // Near-term synchrony: next 3 cycles, how many share the same direction (favourable/neutral/
@@ -6873,24 +6874,36 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
         `您目前的大运（${myCycle.age}-${myCycle.age+9}岁，${stemCN[myCycle.stemIdx]}${branchCN[myCycle.branchIdx]}，评级${myCycle.rating.tierZH}）与${partnerLabel}${partnerP.displayName}目前的大运（${theirCycle.age}-${theirCycle.age+9}岁，${stemCN[theirCycle.stemIdx]}${branchCN[theirCycle.branchIdx]}，评级${theirCycle.rating.tierZH}）相比：二人目前的大方向大运节奏${inSync ? '走向一致' : '走向不同'}。`);
       exp = bt(`Beyond each person's own rating, Da Yun cycles also interact: your current cycle's element ${relDescEN[myEffectOnThem]} ${partnerP.displayName}'s Day Master, while theirs ${relDescEN[theirEffectOnMe]} yours. By the Useful God (用神), your cycle's element is ${mineForThem[0]} for them and theirs is ${theirsForMe[0]} for you. Over the next ${comparedCount} cycles, ${syncCount} out of ${comparedCount} share the same general direction (both favourable, both neutral, or both unfavourable at the same time).`,
         `除了各自的评级之外，大运彼此之间也会互相影响：您目前大运的五行${relDescZH[myEffectOnThem]}${partnerP.displayName}的日主，而对方目前大运则${relDescZH[theirEffectOnMe]}您的日主。依用神而论，您的大运五行对对方属${mineForThem[1]}，对方的对您属${theirsForMe[1]}。未来${comparedCount}步大运中，有${syncCount}步的大方向（同为有利、同为中性、或同为不利）彼此一致。`);
-      traits = inSync
+      traits = bothBad
+        ? bt(`Both current cycles are rated unfavourable: you are in step, but in a harder decade for both. It is a time for care with major joint moves rather than for starting them.`, `二人当前大运皆评为不利：节奏一致，但同处较艰难的十年。重大共同行动宜审慎，而非贸然启动。`)
+        : inSync && !bothGood
+        ? bt(`Both current cycles are rated neutral: you are in step, and neither decade pushes strongly for or against major joint moves.`, `二人当前大运皆为中性：节奏一致，两个十年对重大共同行动均无明显助力或阻力。`)
+        : inSync
         ? bt(`Being in sync means major life transitions (career shifts, big moves, high-stakes decisions) are more likely to feel like the "right time" for both of you simultaneously.`, `节奏同步代表人生重大转折（转职、搬迁、重大决策）更可能让二人同时感觉「时机恰当」。`)
         : bt(`Being out of sync doesn't mean incompatibility - it often means one of you is better positioned to lead during a given decade while the other provides steadying support, then the roles may reverse in a later cycle.`, `节奏不同步并不代表不合——通常代表在某个十年中一方更适合主导，另一方提供稳定支持，角色可能在后续大运中互换。`);
       hl = bt([`Current cycles: you=${myCycle.rating.tierEN}, ${partnerP.displayName}=${theirCycle.rating.tierEN}.`, `Cross-elemental effect: your cycle ${relDescEN[myEffectOnThem]} theirs; theirs ${relDescEN[theirEffectOnMe]} yours.`, `Near-term synchrony: ${syncCount}/${comparedCount} of the next cycles share the same direction.`],
         [`目前大运：您为${myCycle.rating.tierZH}，${partnerP.displayName}为${theirCycle.rating.tierZH}。`, `五行互动：您的大运${relDescZH[myEffectOnThem]}对方；对方大运${relDescZH[theirEffectOnMe]}您。`, `近期同步度：未来${comparedCount}步大运中有${syncCount}步方向一致。`]);
-      pos = inSync
+      pos = bothBad
+        ? bt(['Neither of you is likely to push ahead while the other is still holding back.'], ['较不会出现一方急于推进、另一方仍在观望的情况。'])
+        : inSync && !bothGood
+        ? bt(['Neither of you is pulled to move much faster than the other.'], ['双方步伐相近，较不会一快一慢。'])
+        : inSync
         ? bt(['Shared sense of "momentum" or "caution" makes joint major decisions feel naturally aligned.', 'Less risk of one party feeling ready to act while the other feels the timing is wrong.', 'Easier to commit to big joint plans (relocation, major investment, career pivots) together.'],
              ['共同的「顺势」或「谨慎」感，使重大共同决策自然一致。', '较少出现一方认为时机成熟、另一方认为时机未到的落差。', '更容易共同投入重大计划（搬迁、重大投资、职涯转折）。'])
         : bt(['Complementary timing means one of you can steady the other during a harder cycle.', 'Reduces the risk of both of you facing a difficult decade at the same time.', 'Encourages healthy division of "who leads, who supports" across different life phases.'],
              ['互补的节奏代表一方能在另一方较艰难的大运期间提供支撑。', '降低二人同时面临困难十年的风险。', '有助于在不同人生阶段中健康划分「谁主导、谁辅助」。']);
-      neg = inSync
+      neg = bothBad
+        ? bt(['Both cycles are unfavourable now, so neither of you may have much to spare for the other.', 'Shared blind spots during a jointly weak cycle - an outside perspective becomes more valuable.'], ['二人大运目前同为不利，彼此可支援的余力可能有限。', '共同弱运期间可能有共同盲点——外部视角更显重要。'])
+        : inSync
         ? bt(['If both cycles turn unfavourable together, there may be less internal stability to draw on.', 'Shared blind spots during a jointly weak cycle - an outside perspective becomes more valuable then.'],
              ['若二人大运同时转弱，可能缺乏彼此可依靠的内部稳定力量。', '共同弱运期间可能有共同盲点——此时外部视角更显重要。'])
         : bt(['Mismatched timing can occasionally read as one partner "not being on the same page" about urgency.', 'Requires more explicit communication about whose cycle should take priority for a given decision.'],
              ['节奏不同步有时会被解读为一方在急迫感上「不同步」。', '需要更明确沟通，判断特定决策应以哪一方的大运为优先考量。']);
       cau = bt(['Da Yun compatibility reflects broad decade-scale timing, not day-to-day compatibility - pair with the main compatibility reading above, not in isolation.', 'Recalculate if either person\'s birth details are corrected, since Da Yun timing is sensitive to exact birth data.'],
         ['大运契合度反映的是十年尺度的宏观时机，并非日常相处契合度——请与上方主要契合度解读合并参考，勿单独使用。', '若任一方出生资料有更正，请重新计算，因大运时机对精确出生数据较为敏感。']);
-      opts = { remedies: inSync
+      opts = { remedies: bothBad
+        ? bt([`Lean on outside support (mentors, advisors) during this decade, and keep joint commitments reversible where you can.`], ['本十年宜借助外部支持（导师、顾问），共同承诺尽量保留退路。'])
+        : inSync
         ? bt([`During your shared favourable cycles, prioritise the joint big moves you've been considering.`, `During a shared unfavourable cycle, lean more heavily on outside support (mentors, advisors) since neither of you has a "steadying" cycle to draw on internally.`],
              ['在二人共同的有利大运期间，优先推进原先考虑的重大共同计划。', '在共同不利的大运期间，更多借助外部支持（导师、顾问），因二人皆无内部「稳定」大运可依靠。'])
         : bt([`Let whoever is in the stronger cycle take the lead on major decisions during that decade, with the other providing a grounding second opinion.`, `Explicitly revisit "whose cycle leads" as you both move into your next Da Yun, since the roles may reverse.`],
@@ -6908,20 +6921,20 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       chars = bt(`Your Life Palace (${p.palaceName}, ${p.dunType}) against ${partnerP.displayName}'s (${partnerLabel}) Life Palace (${partnerP.palaceName}, ${partnerP.dunType}): ${/^[aeiou]/.test(relation) ? 'an' : 'a'} ${relation} strategic pairing${sameGroup ? ', both operating under the same Dun type' : ', operating under different Dun types'}.`,
         `您的命宫（${p.palaceName}，${p.dunType}）与${partnerLabel}${partnerP.displayName}的命宫（${partnerP.palaceName}，${partnerP.dunType}）：属${relZh}的策略配对${sameGroup ? '，且同属同一遁类型' : '，分属不同遁类型'}。`);
       exp = relation === 'aligned'
-        ? bt(`You and ${partnerP.displayName} track to the same natal palace, meaning your strategic instincts and sense of timing for decisive action tend to move in step - useful for fast joint decisions, but with less natural checks-and-balances.`,
-             `您与${partnerP.displayName}命宫相同，代表二人的策略直觉与行动时机感往往同步——有利于快速共同决策，但天然的相互制衡较少。`)
+        ? bt(`You and ${partnerP.displayName} track to the same natal palace, which this comparison reads as the same strategic footing: easy to agree, with less natural checks-and-balances.`,
+             `您与${partnerP.displayName}命宫相同，本比对视为相同的策略立足点：易于一致，但天然的相互制衡较少。`)
         : relation === 'harmonious'
         ? bt(`Your natal palaces have the same or generating elements, which Qi Men reads as agreeing - similar enough to coordinate easily, different enough to bring complementary angles to a decision.`,
              `二人命宫五行比和或相生，奇门以为相合——足够相似以便协调，又有足够差异带来互补视角。`)
         : bt(`Your natal palaces have overcoming elements, so your strategic instincts and preferred timing for action likely differ more - a source of strength if coordinated deliberately, or friction if not.`,
              `二人命宫五行相克，代表策略直觉与偏好的行动时机差异较大——若能刻意协调，可成为互补优势；若否，则易生摩擦。`);
-      traits = sameGroup ? bt(`Operating under the same ${p.dunType} means your broader yearly/seasonal timing sense (Yang vs Yin Dun) is naturally synchronised.`, `同属${p.dunType}，代表二人在更宏观的年度／季节时机感（阳遁与阴遁）上天然同步。`)
-        : bt(`Operating under different Dun types (one Yang, one Yin) means your broader seasonal timing instincts differ - worth an explicit check-in before major joint timing decisions.`, `分属不同遁类型（一阳一阴），代表二人宏观的季节时机直觉有所不同——重大共同时机决策前，宜明确沟通确认。`);
-      hl = bt([`Your Life Palace: ${p.palaceName}. Their Life Palace: ${partnerP.palaceName}.`, `Palace relationship: ${relation} (palace elements).`, sameGroup ? 'Same Dun type - synchronised seasonal timing instinct.' : 'Different Dun types - differing seasonal timing instinct.'],
-        [`您的命宫：${p.palaceName}。对方命宫：${partnerP.palaceName}。`, `宫位五行关系：${relZh}。`, sameGroup ? '遁类型相同——季节时机直觉同步。' : '遁类型不同——季节时机直觉有差异。']);
+      traits = sameGroup ? bt(`Both charts are ${p.dunType} charts.`, `二人同属${p.dunType}局。`)
+        : bt(`One chart is Yang Dun and the other Yin Dun.`, `二人一为阳遁、一为阴遁。`);
+      hl = bt([`Your Life Palace: ${p.palaceName}. Their Life Palace: ${partnerP.palaceName}.`, `Palace relationship: ${relation} (palace elements).`, sameGroup ? 'Same Dun type.' : 'Different Dun types.'],
+        [`您的命宫：${p.palaceName}。对方命宫：${partnerP.palaceName}。`, `宫位五行关系：${relZh}。`, sameGroup ? '遁类型相同。' : '遁类型不同。']);
       pos = relation === 'aligned'
-        ? bt(['Fast, low-friction joint decision-making under pressure.', 'Shared strategic instincts reduce miscommunication in high-stakes moments.', 'Natural mutual understanding of each other\'s approach to timing and action.'],
-             ['压力下能快速、低摩擦地共同决策。', '共同的策略直觉减少高风险时刻的沟通误差。', '天然理解彼此对时机与行动的处理方式。'])
+        ? bt(['Fast, low-friction joint decision-making under pressure.', 'Shared strategic instincts reduce miscommunication in high-stakes moments.', 'A common starting point when discussing how to act.'],
+             ['压力下能快速、低摩擦地共同决策。', '共同的策略直觉减少高风险时刻的沟通误差。', '讨论行动方式时有共同的出发点。'])
         : bt(['Complementary strategic angles strengthen joint decision-making.', 'Each of you can catch blind spots the other might miss.', 'Healthy diversity of perspective on timing and approach.'],
              ['互补的策略视角强化共同决策。', '双方能互相察觉对方可能忽略的盲点。', '在时机与做法上具备健康的观点多样性。']);
       neg = relation === 'opposed'
@@ -6934,8 +6947,8 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       opts = { remedies: relation === 'opposed'
         ? bt([`Before major joint decisions, explicitly compare each other's instinct on timing ("act now" vs "wait") rather than assuming agreement.`, `Assign the palace-aligned partner (whoever's instinct suits the specific decision) to lead that call, with the other providing the complementary check.`, `Schedule a brief strategic check-in before high-stakes moments specifically to surface any timing-instinct mismatch early.`],
              ['重大共同决策前，明确比较双方对时机的直觉（「立即行动」抑或「静观其变」），切勿假设一致。', '由命宫直觉较适合该决策的一方主导，另一方负责互补把关。', '在高风险时刻前安排简短的策略沟通，及早发现时机直觉的落差。'])
-        : bt(['Continue leaning on your naturally synchronised timing sense for fast joint decisions.', 'Periodically invite an outside perspective to counter shared blind spots.'],
-             ['共同快速决策时，可继续倚重双方天然同步的时机感。', '定期引入外部视角，以弥补共同盲点。'])
+        : bt(['Use your shared footing for quick joint decisions, and check the date in the Ze Ri tab for the important ones.', 'Periodically invite an outside perspective to counter shared blind spots.'],
+             ['可借相同的立足点快速共同决策，要事仍请查阅择日分页。', '定期引入外部视角，以弥补共同盲点。'])
       };
   } else if (type === 'ziwei_compat') {
       // ENHANCEMENT 5/6 FIX: Zi Wei Dou Shu compatibility deep analysis vs Life/Business Partner, with remedies.
@@ -6949,34 +6962,34 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       chars = bt(`Your Life Palace (${z1.lifePalaceName}) against ${partnerP.displayName}'s (${partnerLabel}) Life Palace (${z2.lifePalaceName}): ${/^[aeiou]/.test(relation) ? 'an' : 'a'} ${relation} destiny-axis pairing.`,
         `您的命宫（${z1.lifePalaceName}）与${partnerLabel}${partnerP.displayName}的命宫（${z2.lifePalaceName}）：属${relZh}的命运轴线配对。`);
       exp = relation === 'mirrored'
-        ? bt(`You share the same Life Palace branch, meaning your core destiny axes point in the same direction - life themes and major turning points tend to rhyme with each other, for better and for worse.`,
-             `二人命宫地支相同，代表核心命运轴线指向同一方向——人生主题与重大转折点往往彼此呼应，好坏皆然。`)
+        ? bt(`You share the same Life Palace branch, so the twelve palaces of both charts start from the same branch.`,
+             `二人命宫地支相同，故二人十二宫自同一地支起排。`)
         : relation === 'complementary-opposite'
         ? bt(`Your Life Palaces sit directly opposite each other on the twelve-palace wheel - a classic complementary pairing where each of you naturally covers ground the other doesn't, though it can also mean pulling toward different priorities if not coordinated.`,
              `二人命宫在十二宫命盘上正好相对——属经典的互补配对，各自天然涵盖对方较弱的领域；但若不加协调，也可能各自偏重不同的优先事项。`)
         : bt(`Your Life Palaces sit independently of each other - no strong mirrored or opposite relationship, meaning your core destiny axes run on largely separate tracks.`,
              `二人命宫彼此独立——既非同宫也非对宫，代表核心命运轴线大致各自运行、互不重叠。`);
-      traits = relation === 'mirrored' ? bt(`Expect shared life-stage timing (career shifts, major decisions) to cluster around similar periods.`, `人生阶段的重大时机（转职、重大决策）往往会集中在相近的时期出现。`)
+      traits = relation === 'mirrored' ? bt(`Read each chart's own periods for timing; a shared Life Palace branch does not set it.`, `时机须分别查看各自的运限；命宫地支相同并不决定时机。`)
         : relation === 'complementary-opposite' ? bt(`Expect one of you to naturally lead in domains the other finds harder, and vice versa - a classic complementary dynamic if actively coordinated.`, `预期其中一方在对方较吃力的领域中自然领先，反之亦然——若主动协调，即成经典的互补动态。`)
-        : bt(`Life-stage timing and major turning points are likely to run on independent schedules.`, `人生阶段时机与重大转折点，可能各自依循独立的时间表运行。`);
+        : bt(`Read each chart's own periods for timing; the two Life Palaces do not set it.`, `时机须分别查看各自的运限；两人命宫位置并不决定时机。`);
       hl = bt([`Your Life Palace: ${z1.lifePalaceName}. Their Life Palace: ${z2.lifePalaceName}.`, `Relationship: ${relation.replace('-', ' ')}.`, `Body Palace comparison: ${z1.bodyPalaceName} vs ${z2.bodyPalaceName}.`],
         [`您的命宫：${z1.lifePalaceName}。对方命宫：${z2.lifePalaceName}。`, `关系：${relZh}。`, `身宫比较：${z1.bodyPalaceName} 对 ${z2.bodyPalaceName}。`]);
       pos = relation === 'complementary-opposite'
         ? bt(['Natural division of labour across life domains.', 'Each partner\'s strength offsets the other\'s stretch areas.', 'Reduces the risk of both of you missing the same blind spot.'],
              ['在人生各领域中天然形成分工。', '双方的强项能弥补对方较弱之处。', '降低二人同时忽略同一盲点的风险。'])
         : relation === 'mirrored'
-        ? bt(['Shared understanding of each other\'s major life themes.', 'Easier empathy during major turning points, since timing tends to align.', 'Simplifies joint long-term planning.'],
-             ['对彼此的人生主题有共同理解。', '由于时机往往一致，重大转折期更容易互相体谅。', '简化共同的长期规划。'])
-        : bt(['Independent destiny axes reduce the risk of compounding the same setback simultaneously.', 'Each partner brings a genuinely distinct perspective.', 'Lower risk of shared blind spots.'],
-             ['独立的命运轴线降低二人同时遭遇同一挫折的风险。', '双方各自带来真正不同的视角。', '共同盲点的风险较低。']);
+        ? bt(['Shared understanding of each other\'s major life themes.', 'The same palace sits on the same branch in both charts, which makes them easy to compare.', 'Simplifies joint long-term planning.'],
+             ['对彼此的人生主题有共同理解。', '两盘同一宫位落在同一地支，便于对照。', '简化共同的长期规划。'])
+        : bt(['The two charts put their Life Palaces on different branches, so each reads separately.', 'Each partner brings a genuinely distinct perspective.', 'Lower risk of shared blind spots.'],
+             ['两盘命宫落在不同地支，宜各自分别解读。', '双方各自带来真正不同的视角。', '共同盲点的风险较低。']);
       neg = relation === 'complementary-opposite'
         ? bt(['Can pull toward different priorities if not actively coordinated.', 'Requires explicit division-of-labour conversations rather than assuming it.', 'Risk of feeling like you\'re "running in different directions" without check-ins.'],
              ['若不主动协调，可能各自偏向不同的优先事项。', '需要明确讨论分工，而非想当然。', '若缺乏沟通，可能感觉「各自朝不同方向前进」。'])
         : relation === 'mirrored'
         ? bt(['Shared major turning points can compound stress if they land simultaneously.', 'Less natural diversity of perspective on big decisions.', 'Risk of reinforcing the same blind spot together.'],
              ['若重大转折点同时出现，压力可能相互叠加。', '重大决策上天然的视角多样性较低。', '存在共同强化同一盲点的风险。'])
-        : bt(['Independent tracks require more deliberate effort to stay in sync on major life planning.', 'Less natural intuitive understanding of each other\'s big-picture timing.', 'Joint long-term planning needs more explicit conversation.'],
-             ['独立的运行轨迹需要更刻意的努力才能在重大人生规划上保持同步。', '对彼此大方向时机的天然默契较低。', '共同长期规划需要更明确的沟通。']);
+        : bt(['Independent tracks require more deliberate effort to stay in sync on major life planning.', 'A point about one person\'s palaces cannot be assumed to hold for the other.', 'Joint long-term planning needs more explicit conversation.'],
+             ['独立的运行轨迹需要更刻意的努力才能在重大人生规划上保持同步。', '一方宫位的解读不能直接套用于另一方。', '共同长期规划需要更明确的沟通。']);
       cau = bt(['Treat as a life-stage/destiny-axis lens, not a standalone relationship verdict.', 'This compares the Life and Body Palaces only, not the stars in every palace.', `Revisit if either party's birth time is corrected, since palace placement is time-sensitive.`],
         ['请将此视为人生阶段／命运轴线的参考角度，而非独立的关系定论。', '此处仅比较命宫与身宫，并非各宫星曜。', '若任一方出生时间有更正，请重新查阅，因宫位推算对时间敏感。']);
       opts = { remedies: relation === 'complementary-opposite'
@@ -6985,8 +6998,8 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
         : relation === 'mirrored'
         ? bt([`When a major turning point hits both of you at once, actively bring in an outside perspective (mentor, advisor) to counter the shared blind spot.`, `Deliberately seek differing viewpoints on big decisions rather than assuming agreement.`],
              ['当重大转折点同时降临二人时，主动引入外部视角（导师、顾问）以弥补共同盲点。', '重大决策上刻意寻求不同观点，而非假设意见一致。'])
-        : bt([`Schedule deliberate joint planning check-ins, since your destiny axes do not naturally sync on their own.`, `Make major life-stage timing explicit in conversation rather than assuming shared intuition.`],
-             ['刻意安排共同规划的沟通时段，因二人命运轴线不会自行同步。', '重大人生阶段时机应明确说出，而非假设默契天成。'])
+        : bt([`Schedule deliberate joint planning check-ins.`, `Make major life-stage timing explicit in conversation rather than assuming shared intuition.`],
+             ['刻意安排共同规划的沟通时段。', '重大人生阶段时机应明确说出，而非假设默契天成。'])
       };
   } else if (type === 'daily_qmdj') {
       // ENHANCEMENT 8 FIX: Daily QMDJ Chart deep analysis - advice for today vs this profile's natal chart.
@@ -7154,7 +7167,7 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       pos = [flyingStarNatureLine(wang), bt('Knowing exactly which direction is currently active lets you time renovations, big purchases, or new ventures around it rather than guessing.', '掌握当前确切的当旺方位，可据以安排装修、大额支出或新计划的时机，而非凭空猜测。')];
       neg = [flyingStarNatureLine(5), flyingStarNatureLine(2), bt('This overlay has not been combined with this specific property\'s own fixed Mountain/Facing chart above - the two together (not either alone) give the complete picture for a specific room or palace.', '此叠加盘尚未与上方该物业本身固定的山星／向星盘进行组合解读——两者合参（而非单看其一）方为该方位完整的判断依据。')];
       cau = [
-        bt('The Daily star (least verified of the three per the honesty note above) is best treated as a rough same-day indicator, not a precise timing tool.', '流日星（按上方诚实说明为三者中把握最低者）宜视为当日粗略参考，而非精确择时工具。'),
+        bt('The Daily star changes every day, so treat it as a same-day indicator only.', '流日星逐日更替，仅宜视为当日指标。'),
         bt('Avoid major renovation, groundbreaking, or prolonged occupancy in the current Five Yellow palace at either the Annual or Monthly level while it is active there.', '流年或流月五黄所在方位活跃期间，宜避免大规模装修、动土或长时间逗留。'),
       ];
   } else if (type === 'dayun_3year_monthly' && extraData && extraData.forecast) {
@@ -7205,8 +7218,8 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       const good = yd.months.filter(m => m.score >= 1.5).length, caution = yd.months.filter(m => m.score < -1.5).length;
       chars = bt(`${yd.year} (${d.pillar}): ${yd.tier.en} overall - ${good} of 12 months favourable or better, ${caution} cautionary or worse. The year's stem is ${yd.god.en} to your Day Master.`,
         `${yd.year}年（${d.pillar}）：整体评级${yd.tier.zh}——12个月中${good}个吉月以上、${caution}个慎月以下。流年天干相对您的日主为「${yd.god.cn}」。`);
-      exp = bt(`Built from your own BaZi chart, not a generic yearly template: the Liu Nian (flowing year) pillar's Ten God relative to your Day Master and its hidden stems, whether its element is favourable per your Useful God (用神) verdict, the Da Yun pillar governing the year, and whether the year's branch clashes or combines (Six Clash 六冲 / Six Harmony 六合) with each of your four natal branches and the Da Yun branch. The overall tier is the average of the 12 calendar months, scored as in the 36-month table in this section; where that average would point against the year stem's own Useful God verdict, the year reads Neutral.`,
-        `依据您本人的八字命盘，而非通用的年度模板：流年柱相对日主的十神及其藏干、其五行依您的用神判断是否有利、当年当令的大运柱，以及流年地支与您本命四支及大运地支是否相冲（六冲）或相合（六合）。整体评级取该年12个公历月份（评分方式同本节36个月表格）的平均；若平均值与流年天干的用神判断相反，则该年记为平和。`);
+      exp = bt(`Built from your own BaZi chart, not a generic yearly template: the Liu Nian (flowing year) pillar's Ten God relative to your Day Master and its hidden stems, whether its element is favourable per your Useful God (用神) verdict, the Da Yun pillar governing the year, and whether the year's branch clashes or combines (Six Clash 六冲 / Six Harmony 六合) with each of your four natal branches and the Da Yun branch. Punishment, harm, break and three-way combinations are listed too, but do not change the rating. The overall tier is the average of the 12 calendar months, scored as in the 36-month table in this section; where that average would point against the year stem's own Useful God verdict, the year reads Neutral.`,
+        `依据您本人的八字命盘，而非通用的年度模板：流年柱相对日主的十神及其藏干、其五行依您的用神判断是否有利、当年当令的大运柱，以及流年地支与您本命四支及大运地支是否相冲（六冲）或相合（六合）；刑、害、破与三合半合亦一并列出，但不改变评级。整体评级取该年12个公历月份（评分方式同本节36个月表格）的平均；若平均值与流年天干的用神判断相反，则该年记为平和。`);
       const L = (en, zh, text) => `<strong>${bt(en, zh)}:</strong> ${text}`;
       traits = [
         L('Year theme', '年度主题', d.theme),
@@ -7356,7 +7369,8 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
   // than trying to parse it back out of rendered HTML/images. The live app's own rendering path
   // (rawOnly left false/undefined) is completely unaffected.
   const noFeatures = (type === 'face' && !computeXiangShuReading((extraData && extraData.face) || {})) || (/^palm_/.test(type) && !computePalmReading(extraData && extraData.palm));
-  if (!noFeatures) opts = { ...(opts || {}), advice: deepAdvice(type, p, extraData) };
+  // The Bone Weight pairing only sets two verses side by side, so it carries no advice.
+  if (!noFeatures && type !== 'boneweight_compat') opts = { ...(opts || {}), advice: deepAdvice(type, p, extraData) };
   const hourBased = /^(qmdj|ziwei|boneweight|iching|da_liu_ren|da_yun|dayun|astro|cross_system|compat_|chart|bazi)/.test(type);
   if (hourBased && [p, extraData?.partnerP, extraData?.otherP].some((x) => x && x.timeUnknown)) cau = [unknownTimeNote(), ...[].concat(cau || [])];
   if (rawOnly) return { title: extraData?.title || type.toUpperCase(), chars, exp, traits, hl, pos, neg, cau, opts };
@@ -7525,7 +7539,7 @@ function generateAnnualDeepReadingHTML(p) {
       <span class="pill">${trPill(`${yearData.year} Annual Deep Reading`)}</span>
       <div style="display:flex;align-items:center;gap:10px;margin:8px 0">
         <span style="display:inline-block;color:#fff;background:${yearData.tier.color};padding:3px 12px;border-radius:10px;font-size:12px;font-weight:700">${bt(yearData.tier.en, yearData.tier.zh)}</span>
-        <span style="font-size:11px;color:var(--muted)">${bt(`${goodCount} favourable, ${badCount} cautionary aspect(s) found`, `发现${goodCount}个吉相、${badCount}个慎相`)}</span>
+        <span style="font-size:11px;color:var(--muted)">${bt(`${goodCount} favourable, ${badCount} cautionary aspect(s) found. The rating weighs each by its strength, so it can differ from the count.`, `发现${goodCount}个吉相、${badCount}个慎相。评级按各相位强弱加权，故未必与个数一致。`)}</span>
       </div>
       ${generateDeepAnalysisData('astro_annual_deep', p, { title: `${yearData.year} Annual Deep Reading`, yearData })}
     </article>`;
@@ -7669,7 +7683,9 @@ function describeDaYunAnnualYear(p, yd) {
   const monthLine = (m) => {
     const lyPillar = `${stemCN[m.liuYueStemIdx]}${branchCN[m.liuYueBranchIdx]}`;
     const rel = describeMonthFactor(m.dominant);
-    const dayRel = m.dayBranchRelation === 'clash' ? bt(' The month branch also clashes your Day Branch.', ' 当月地支亦冲您的日支。')
+    // describeMonthFactor already says so when the month itself is the strongest factor.
+    const dayRel = m.dominant.key === 'liuyue' && m.dominant.relation === m.dayBranchRelation ? ''
+      : m.dayBranchRelation === 'clash' ? bt(' The month branch also clashes your Day Branch.', ' 当月地支亦冲您的日支。')
       : m.dayBranchRelation === 'harmony' ? bt(' The month branch also combines with your Day Branch.', ' 当月地支亦与您的日支相合。') : '';
     return bt(`${m.year}-${String(m.month).padStart(2, '0')} (Liu Yue ${lyPillar}, ${m.liuYueGod.en}): ${m.tier.en} - strongest factor ${stageEN[m.dominant.key]}, which ${rel.en}.${dayRel}`,
       `${m.year}-${String(m.month).padStart(2, '0')}（流月${lyPillar}，${m.liuYueGod.cn}）：${m.tier.zh}——主导因素为${stageZH[m.dominant.key]}，${rel.zh}。${dayRel}`);
@@ -8023,8 +8039,10 @@ function generateMonthlyDeepReadingHTML(p) {
     const topHighlight = m.highlights[0];
     const houseSuffixEN = topHighlight?.natalHouse ? ` (House ${topHighlight.natalHouse})` : '';
     const houseSuffixZH = topHighlight?.natalHouse ? `（第${topHighlight.natalHouse}宫）` : '';
-    const reasonEN = topHighlight ? `${m.transitSign.en} transit vs natal ${PLANET_INFO_FULL[topHighlight.natalKey].en}${houseSuffixEN}` : bt('No standout monthly aspect', 'No standout monthly aspect');
-    const reasonZH = topHighlight ? `行运${m.transitSign.zh}对本命${PLANET_INFO_FULL[topHighlight.natalKey].zh}${houseSuffixZH}` : '无突出的月度相位';
+    const leanEN = topHighlight?.score > 0 ? 'supportive: ' : topHighlight?.score < 0 ? 'challenging: ' : '';
+    const leanZH = topHighlight?.score > 0 ? '助力：' : topHighlight?.score < 0 ? '挑战：' : '';
+    const reasonEN = topHighlight ? `${leanEN}${m.transitSign.en} transit vs natal ${PLANET_INFO_FULL[topHighlight.natalKey].en}${houseSuffixEN}` : bt('No standout monthly aspect', 'No standout monthly aspect');
+    const reasonZH = topHighlight ? `${leanZH}行运${m.transitSign.zh}对本命${PLANET_INFO_FULL[topHighlight.natalKey].zh}${houseSuffixZH}` : '无突出的月度相位';
     return `<tr style="${isBest ? 'background:#e8f5e9' : isWorst ? 'background:#fdeaea' : ''}">
       <td style="padding:4px 6px;border:1px solid #eee;font-size:10px;text-align:center">${m.year}</td>
       <td style="padding:4px 6px;border:1px solid #eee;font-size:10px;text-align:center">${String(m.month).padStart(2,'0')}</td>
@@ -8621,7 +8639,7 @@ function buildHouseholdCompatibilityRoster(p, u, occupants) {
   const roster = [{ label: bt('You', '本人'), profile: p }];
   if (u?.partner) {
     const pp = getProfileData(u.partner);
-    if (pp) roster.push({ label: `${pp.displayName} (${bt('Life Partner', '生活伴侣')})`, profile: pp });
+    if (pp) roster.push({ label: `${pp.displayName} (${bt('Life Partner', '生活伴侣')})`, profile: pp, isLifePartner: true });
   }
   (u?.children || []).forEach(c => {
     const cp = getProfileData(c);
@@ -9256,8 +9274,8 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
     // reading is in the Da Yun Annual Deep Reading cards above this table.
     const monthGod = getTenGod(p.bazi.dayStemIdx, m.liuYueStemIdx);
     const monthDayRel = SIX_CLASH[m.liuYueBranchIdx] === p.bazi.dayBranchIdx ? 'clash' : (SIX_HARMONY[m.liuYueBranchIdx] === p.bazi.dayBranchIdx ? 'harmony' : null);
-    const reasonEN = `${dayunStageNameEN[m.dominant.key]}: ${describeMonthFactor(m.dominant).en}. Liu Yue ${stemCN[m.liuYueStemIdx]}${branchCN[m.liuYueBranchIdx]} = ${monthGod.en}${monthDayRel === 'clash' ? '; clashes your Day Branch' : monthDayRel === 'harmony' ? '; combines with your Day Branch' : ''}.`;
-    const reasonZH = `${dayunStageNameZH[m.dominant.key]}：${describeMonthFactor(m.dominant).zh}。流月${stemCN[m.liuYueStemIdx]}${branchCN[m.liuYueBranchIdx]}＝${monthGod.cn}${monthDayRel === 'clash' ? '；冲您的日支' : monthDayRel === 'harmony' ? '；与您的日支相合' : ''}。`;
+    const reasonEN = `${dayunStageNameEN[m.dominant.key]}: ${describeMonthFactor(m.dominant).en}. Liu Yue ${stemCN[m.liuYueStemIdx]}${branchCN[m.liuYueBranchIdx]} = ${monthGod.en}${m.dominant.key === 'liuyue' && m.dominant.relation === monthDayRel ? '' : monthDayRel === 'clash' ? '; clashes your Day Branch' : monthDayRel === 'harmony' ? '; combines with your Day Branch' : ''}.`;
+    const reasonZH = `${dayunStageNameZH[m.dominant.key]}：${describeMonthFactor(m.dominant).zh}。流月${stemCN[m.liuYueStemIdx]}${branchCN[m.liuYueBranchIdx]}＝${monthGod.cn}${m.dominant.key === 'liuyue' && m.dominant.relation === monthDayRel ? '' : monthDayRel === 'clash' ? '；冲您的日支' : monthDayRel === 'harmony' ? '；与您的日支相合' : ''}。`;
     // Tooltip: the full cascade behind this month - the three pillars with their Ten Gods, and each stage's own
     // score, so the one-line Reason above can be traced to the exact numbers (same scoreDaYunMonth the table uses).
     const sc = scoreDaYunMonth(p.favElems, p.bazi.dayBranchIdx, m.dayunStemIdx, m.dayunBranchIdx, m.liuNianStemIdx, m.liuNianBranchIdx, m.liuYueStemIdx, m.liuYueBranchIdx);
@@ -9977,7 +9995,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
       <div style="margin:12px 0">${getHexagramSVG(p.meiHua.upperTrigramNum, p.meiHua.lowerTrigramNum, p.meiHua.movingLine)}</div>
       <div class="chart-caption" style="font-size:10px;color:var(--muted);margin:-8px 0 8px">${bt('Gold line marks the moving line (动爻).','金色爻线为动爻。')}</div>
       ${ichingRows}
-      <div class="calc-box" style="font-size:11px">${bt('Cast via the Mei Hua Yi Shu (梅花易数) Year-Month-Day-Hour method using your own birth data, then mapped to its genuine King Wen sequence position and traditional name (verified against the classical inner/outer trigram record for all 64 hexagrams, not reconstructed from memory) - see the Deep Analysis below for how this was calculated. The "#N" compatible/incompatible references below are real King Wen sequence numbers.', '依梅花易数「年月日时起卦法」，以您本人的出生数据实际起卦，并对应至真实的周易卦序及传统卦名（依六十四卦完整的上下卦记录逐一核实，而非凭记忆重建）——详细推算方式见下方深度分析。以下「#N」相合／相冲编号均为真实的周易卦序编号。')}</div>
+      <div class="calc-box" style="font-size:11px">${bt('Cast via the Mei Hua Yi Shu (梅花易数) Year-Month-Day-Hour method using your own birth data, then mapped to its genuine King Wen sequence position and traditional name (verified against the classical inner/outer trigram record for all 64 hexagrams, not reconstructed from memory) - see the Deep Analysis below for how this was calculated.', '依梅花易数「年月日时起卦法」，以您本人的出生数据实际起卦，并对应至真实的周易卦序及传统卦名（依六十四卦完整的上下卦记录逐一核实，而非凭记忆重建）——详细推算方式见下方深度分析。')}</div>
       ${generateDeepAnalysisData('iching', p, {title: 'I-Ching Natal Hexagram Profile'})}
     </article>
     ${(() => {
@@ -11137,7 +11155,7 @@ const GOD_CAREER_HINTS = {
 //    birth data), and are not claimed to "agree" in any deeper sense - the counts are shown so you can
 //    see where indicators line up or pull apart, nothing more.
 //  - Ze Ri: Day Officer, Yellow/Black Path and the person's clashes and combinations (see zeriScore).
-//  - Predicted Life Expectancy (a different tradition from the rest) and the marriage years (ranked by this app's own
+//  - Predicted Life Expectancy (a different tradition from the rest) and the marriage years (ranked in an order of priority set by this app's own
 //    weighting of the traditional signs) are not used.
 // ============================================================================================
 const INTEG_SYSTEMS = [
@@ -12008,7 +12026,7 @@ function renderIntegratedCoverage(integ) {
     return `<tr><td style="padding:3px 6px;border:1px solid #eee;font-size:10px;white-space:nowrap">${bt(sys.en, sys.zh)}</td><td style="padding:3px 6px;border:1px solid #eee;font-size:10px">${bt(INTEG_TAB_LABEL[sys.tab].en, INTEG_TAB_LABEL[sys.tab].zh)}</td><td style="padding:3px 6px;border:1px solid #eee;font-size:10px">${status}${notes[sys.key] ? `<div style="color:var(--muted)">${notes[sys.key]}</div>` : ''}</td></tr>`;
   }).join('');
   return `<div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%"><tr style="background:#f4f4f4"><th style="padding:3px 6px;border:1px solid #eee;font-size:10px">${bt('System', '体系')}</th><th style="padding:3px 6px;border:1px solid #eee;font-size:10px">${bt('Tab', '分页')}</th><th style="padding:3px 6px;border:1px solid #eee;font-size:10px">${bt('Used in this reading', '本解读中的使用情况')}</th></tr>${rows}</table></div>
-    <div style="margin-top:6px;font-size:11px;color:var(--muted)">${bt('Not used on purpose: Predicted Life Expectancy (a different tradition from the rest) and the marriage years (ranked by this app\'s own weighting of the traditional signs).', '刻意不采用：预测寿命（出自另一传统体系）与婚姻应期（按本应用对传统迹象的权重排序）。')}</div>`;
+    <div style="margin-top:6px;font-size:11px;color:var(--muted)">${bt('Not used on purpose: Predicted Life Expectancy (a different tradition from the rest) and the marriage years (ranked by the traditional signs, in an order of priority this app chose).', '刻意不采用：预测寿命（出自另一传统体系）与婚姻应期（按传统迹象排序，先后次序为本应用所定）。')}</div>`;
 }
 
 function generateDetailedReading(p, prefix) {
@@ -12087,11 +12105,9 @@ function generateDetailedReading(p, prefix) {
   // 4) Luck (Direct/Indirect/Windfall)
   const luckHTML = bt(
     `<strong>Direct Wealth:</strong> ${a.directWealthCount === 0 ? 'not present in hidden stems - stable fixed-salary income is not your natural strong suit.' : `present (${a.directWealthCount}x) - some genuine capacity for stable income exists.`}<br>
-     <strong>Indirect Wealth:</strong> ${a.indirectWealthCount === 0 ? 'not present - opportunistic deal-making is less of a natural lane for you.' : `present (${a.indirectWealthCount}x) - deal-making and multiple income streams are within your natural range.`}<br>
-     <strong>Windfall potential:</strong> ${a.indirectWealthCount >= 2 ? 'above-average, given how exposed Indirect Wealth is in this chart - though periods that add pressure without matching support tend to make gains feel costly rather than easy.' : 'unremarkable on this specific indicator - windfalls are possible but not a standout theme here.'}`,
+     <strong>Indirect Wealth:</strong> ${a.indirectWealthCount === 0 ? 'not present - opportunistic deal-making is less of a natural lane for you.' : `present (${a.indirectWealthCount}x) - deal-making and multiple income streams are within your natural range.`}`,
     `<strong>正财：</strong>${a.directWealthCount === 0 ? '藏干中未见——稳定固定薪资并非您的天然强项。' : `命中出现（${a.directWealthCount}次）——具备一定稳定收入的能力。`}<br>
-     <strong>偏财：</strong>${a.indirectWealthCount === 0 ? '未见——机会型交易并非您的天然领域。' : `命中出现（${a.indirectWealthCount}次）——交易与多元收入在您能力范围之内。`}<br>
-     <strong>横财潜力：</strong>${a.indirectWealthCount >= 2 ? '因偏财在命盘中较为外显，潜力高于平均——但若某段时期压力增加而缺乏相应支持，所得往往伴随代价，而非轻松而来。' : '就此项指标而言并不突出——横财并非不可能，但非此命盘的主要主题。'}`
+     <strong>偏财：</strong>${a.indirectWealthCount === 0 ? '未见——机会型交易并非您的天然领域。' : `命中出现（${a.indirectWealthCount}次）——交易与多元收入在您能力范围之内。`}`
   );
 
   // 5) Love
@@ -12112,8 +12128,8 @@ function generateDetailedReading(p, prefix) {
     ? `健康分析指出您命盘中${hdFlags.map(([i, , zh]) => `${hd.systems[i].elemZH}${zh}`).join('、')}——相应系统宜优先预防保健`
     : '命盘五行大致均衡，未有单一脏腑系统需特别标注';
   const healthHTML = bt(
-    `Following the standard Five-Element to organ-system mapping, ${hdEN}. ${a.hasSevenKillings ? 'The recurring Seven Killings pressure theme commonly shows up as chronic, low-grade stress affecting digestion or sleep rather than any single acute issue.' : ''} Build in active recovery rather than just pushing through, given the chart's general tendency to absorb and carry pressure.`,
-    `依五行与脏腑对应的一般原则，${hdZH}。${a.hasSevenKillings ? '七杀带来的持续压力主题，常以慢性、低强度的压力形式影响消化或睡眠，而非单一急性病症。' : ''} 鉴于命盘整体偏向默默承受压力，建议主动安排恢复时间，而非一味硬撑。`
+    `Following the standard Five-Element to organ-system mapping, ${hdEN}.`,
+    `依五行与脏腑对应的一般原则，${hdZH}。`
   ) + `<div style="margin-top:6px;font-size:11px;color:var(--muted)">${bt('This traditional symbolic framework is for reflection only, never a substitute for medical advice.','此传统象征性框架仅供参考反思，绝不可取代专业医疗建议。')}</div>`;
 
   // 7) Current Year Summary

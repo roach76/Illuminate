@@ -1,5 +1,26 @@
 # Illuminate — Update Notes & Instructions
 
+## 2027-01-02: Fixes from the second deep dive (consistency and unsupported statements)
+
+**Requested:** fix the 12 items listed after the deep dive on the finished app.
+
+**Fixed**
+1. The household list now scores you and your Life Partner with marriage matching (吕才合婚), so it agrees with the Life Partner page.
+2. The Life Partner description names marriage matching instead of the East/West Kua group.
+3. The Bone Weight partner reading shows both verses together, with no positives, negatives or advice.
+4. Removed or corrected out-of-date references (36-month Sun-sign table, Daily Flying Star note, annual-reading relations, marriage-age "weighting").
+5. Qi Men door text no longer calls a door a personal advantage; it names it as one of the three auspicious doors.
+6. Two current Da Yun cycles that are both unfavourable (or both neutral) are no longer called the "right time".
+7. The Western monthly table marks each Top Influence as supportive or challenging.
+8. The annual Western rating is said to be weighted, beside the favourable/cautionary counts.
+9. The "month branch combines/clashes your Day Branch" note is printed once.
+10. Corrected the strength note; removed a note about "#N" references that are not shown.
+11. Removed statements with no source found: windfall "above-average", Seven Killings affecting digestion or sleep, "synchronised timing" from a shared Dun type or palace, and life events "rhyming" from a shared Zi Wei Life Palace (with the related Zi Wei and Qi Men lines).
+
+**Checked and not a fault:** item 12 (English "West" and animal names in Chinese). The Chinese screens and PDFs already translate them; they appeared only in raw text taken before translation.
+
+**Verified:** new test tests/test_dive12_fixes.js (9 checks); household and partner scores agree in all 16 test pairs; all 8 test cases generate in English and Chinese; browser check with no page errors; six PDFs scanned; full suite run.
+
 _Last updated: 2027-01-02._ Deep-dive fixes: one month rating, marriage matching and ages, contradictions and stale wording removed.
 
 **Requested:** "fix all" for the audit findings and the four recommendations.
