@@ -432,11 +432,8 @@ function computeTaiYiGeneral(count) {
   };
 }
 
-// BUG 2 FIX: proper English-name Five Grids analysis, structurally parallel to the Chinese version -
-// each LETTER contributes a Pythagorean numerology value (A=1..I=9, J=1..R=9, S=1..Z=8), analogous to
-// how each Chinese CHARACTER contributes its stroke count, then the same Tian/Ren/Di/Wai/Zong formulas
-// and Day Master rating are applied. Depends on gridElement(), defined later in this file - safe since
-// both are function declarations and are hoisted.
+// Chinese names are read by the Five Grids below; English names by Cheiro's method (computeCheiroName).
+// Western name numerology (Expression, Soul Urge, Personality) below uses the Pythagorean letter values.
 const PYTHAGOREAN_LETTER_VALUES = { A:1,J:1,S:1, B:2,K:2,T:2, C:3,L:3,U:3, D:4,M:4,V:4, E:5,N:5,W:5, F:6,O:6,X:6, G:7,P:7,Y:7, H:8,Q:8,Z:8, I:9,R:9 };
 function getLetterValues(str) { return [...(str || '').toUpperCase().replace(/[^A-Z]/g, '')].map(ch => PYTHAGOREAN_LETTER_VALUES[ch] || 1); }
 
@@ -477,35 +474,72 @@ function computeWesternNameNumerology(fullName) {
   };
 }
 
-function calculateEnglishNameBaziCompat(englishLastName, englishFirstName, dayStemIdx, useful) {
-  if (!englishLastName && !englishFirstName) return null;
-  const surnameVals = getLetterValues(englishLastName);
-  const givenVals = getLetterValues(englishFirstName);
-  if (!surnameVals.length && !givenVals.length) return null;
-  const sSum = surnameVals.reduce((a,b)=>a+b,0) || 1;
-  const gSum = givenVals.reduce((a,b)=>a+b,0) || 1;
-  const tianGe = surnameVals.length >= 2 ? sSum : sSum + 1;
-  const renGe = (surnameVals.length ? surnameVals[surnameVals.length-1] : 0) + (givenVals.length ? givenVals[0] : 0);
-  const diGe = givenVals.length >= 2 ? gSum : gSum + 1;
-  const zongGe = sSum + gSum;
-  const waiGe = Math.max(1, tianGe + diGe - renGe); // 天格 + 地格 - 人格: two single characters give 2
-
-  const dmElemIdx = Math.floor(dayStemIdx / 2);
-  const WUXING = ['Wood','Fire','Earth','Metal','Water'];
-  const dmElem = WUXING[dmElemIdx];
-  const god = useful || { favourable: [], unfavourable: [] };
-  const grids = [
-    { name: 'Tian Ge (天格)', value: tianGe, elem: gridElement(tianGe) },
-    { name: 'Ren Ge (人格)', value: renGe, elem: gridElement(renGe) },
-    { name: 'Di Ge (地格)', value: diGe, elem: gridElement(diGe) },
-    { name: 'Wai Ge (外格)', value: waiGe, elem: gridElement(waiGe) },
-    { name: 'Zong Ge (总格)', value: zongGe, elem: gridElement(zongGe) }
-  ].map(g => ({ ...g, rating: rateNameElement(g.elem, god) }));
-  const favCount = grids.filter(g => g.rating === 'favourable').length;
-  const unfavCount = grids.filter(g => g.rating === 'unfavourable').length;
-  // Five Grids on English letter values is a Western adaptation; the score is this app's own.
-  const percent = useful ? namePercent(favCount, unfavCount) : null;
-  return { grids, dmElem, favCount, unfavCount, percent, favElems: god.favourable, unfavElems: god.unfavourable, tianGe, renGe, diGe, waiGe, zongGe };
+// English names by Cheiro's method (Cheiro, "Cheiro's Book of Numbers", 1926;
+// archive.org/details/cheirosbookofnumbers): the Chaldean letter values; each word reduced to a single digit and the
+// digits added to give the name's "compound" number (10-52), whose meaning Cheiro lists; and the single digit compared
+// with the birth number (day of the month). The meanings below are summaries of Cheiro's text. It gives a verdict, not
+// a score, and has no link to BaZi elements.
+const CHALDEAN_VALUES = { A:1,I:1,J:1,Q:1,Y:1, B:2,K:2,R:2, C:3,G:3,L:3,S:3, D:4,M:4,T:4, E:5,H:5,N:5,X:5, U:6,V:6,W:6, O:7,Z:7, F:8,P:8 };
+// [verdict: 1 fortunate, -1 unfortunate, 0 mixed, English, Chinese]
+const CHEIRO_COMPOUND = {
+  10: [1,"the Wheel of Fortune - honour, faith and self-confidence; plans are likely to be carried out","命运之轮——荣誉、信念与自信，所谋易成"],
+  11: [-1,"a warning of hidden dangers, trial and treachery from others","警示暗藏危机、考验与他人背信"],
+  12: [-1,"suffering and anxiety of mind; being sacrificed to the plans of others","心神忧苦，易为他人计谋所牺牲"],
+  13: [0,"change of plans and place; power that destroys if wrongly used","计划与居处多变；权力用之不当则招毁"],
+  14: [0,"movement and dealings with people; good for money and change, with risk attached","变动与往来；利财利变，但带风险"],
+  15: [0,"magic, eloquence and magnetism; fortunate for obtaining money, gifts and favours","口才与吸引力；利于得财、得赠与助力"],
+  16: [-1,"the Shattered Citadel - a warning of accidents and defeated plans","倾覆之塔——警示意外与计划受挫"],
+  17: [1,"the Star of the Magi - rising above trials; peace and love","贤者之星——超越困境，和平与仁爱"],
+  18: [-1,"bitter quarrels, treachery and deception, danger from the elements","激烈争执、欺诈背信，防水火风雨之险"],
+  19: [1,"the Sun - happiness, success, esteem and honour","太阳——喜乐、成功、受人敬重"],
+  20: [0,"the Awakening - a call to duty; doubtful for worldly success","觉醒——使命召唤；世俗成就难定"],
+  21: [1,"the Crown of the Magi - advancement and victory after a long fight","贤者之冠——久经磨炼而后胜利、晋升"],
+  22: [-1,"illusion and false judgement; awakening only when in danger","幻想与误判，临危方醒"],
+  23: [1,"the Royal Star of the Lion - success, help from superiors, protection","狮子王星——成功、得上级扶助与庇护"],
+  24: [1,"assistance of people of rank; gain through affection","得贵人之助；因情缘得益"],
+  25: [0,"strength gained through experience; success after early trials","经历练而得力；先苦后成"],
+  26: [-1,"grave warnings - losses through association with others, bad advice or speculation","严重警示——因合伙、劝言或投机而受损"],
+  27: [1,"the Sceptre - authority, power and reward from a creative mind","权杖——权威，才思得报"],
+  28: [-1,"great promise likely to be lost through trust in others, competition or law","前景虽好，易因轻信、竞争或诉讼而失"],
+  29: [-1,"uncertainty, deception, unreliable friends and unexpected dangers","多疑难定、受欺、友不可靠、意外之险"],
+  30: [0,"thought and mental superiority; neither fortunate nor unfortunate","深思与才智；非吉非凶"],
+  31: [-1,"self-contained and isolated; not fortunate for worldly matters","孤独自守；于世俗事务不利"],
+  32: [1,"a magical number of combinations of people - fortunate if one holds to one's own judgement","众缘和合之数——坚持己见则吉"],
+  37: [1,"good and fortunate friendships and partnerships","友情与合伙皆吉"],
+  43: [-1,"revolution, upheaval, strife and failure","变乱、冲突与失败"],
+  51: [0,"the warrior - sudden advancement, together with enemies and danger","武士——骤然晋升，但树敌招险"],
+};
+// Numbers Cheiro says carry the same meaning as an earlier one.
+const CHEIRO_SAME_AS = {"33":24,"34":25,"35":26,"36":27,"38":29,"39":30,"40":31,"41":32,"42":24,"44":26,"45":27,"46":37,"47":29,"48":30,"49":31,"50":32,"52":43};
+const CHEIRO_SINGLE_VERDICT_EN = { 1: 'fortunate', 0: 'mixed', '-1': 'unfortunate' };
+const CHEIRO_SINGLE_VERDICT_ZH = { 1: '吉', 0: '吉凶参半', '-1': '凶' };
+function cheiroDigit(n) { while (n > 9) n = String(n).split('').reduce((t, d) => t + Number(d), 0); return n; }
+// Birth and name numbers agree when equal, or within Cheiro's sympathetic series 1-2-4-7 or 3-6-9. A 4 against an 8
+// (either way) is the pairing he advises changing.
+function cheiroHarmony(nameNum, birthNum) {
+  if (nameNum === birthNum) return 'same';
+  if ([4, 8].includes(nameNum) && [4, 8].includes(birthNum)) return 'clash';
+  if ([[1, 2, 4, 7], [3, 6, 9]].some((g) => g.includes(nameNum) && g.includes(birthNum))) return 'series';
+  return 'none';
+}
+function computeCheiroName(firstName, lastName, birthdate) {
+  const words = `${firstName || ''} ${lastName || ''}`.toUpperCase().split(/[^A-Z]+/).filter(Boolean);
+  if (!words.length) return null;
+  const parts = words.map((word) => {
+    const total = [...word].reduce((t, ch) => t + CHALDEAN_VALUES[ch], 0);
+    return { word, total, digit: cheiroDigit(total) };
+  });
+  let compound = parts.length === 1 ? parts[0].total : parts.reduce((t, p) => t + p.digit, 0);
+  while (compound > 52) compound = String(compound).split('').reduce((t, d) => t + Number(d), 0);
+  const number = cheiroDigit(compound);
+  const entry = compound >= 10 ? CHEIRO_COMPOUND[CHEIRO_SAME_AS[compound] || compound] : null;
+  const day = Number(String(birthdate || '').split('-')[2]) || null;
+  const birthNumber = day ? cheiroDigit(day) : null;
+  return {
+    parts, compound, number, verdict: entry ? entry[0] : null,
+    meaning: entry ? { en: entry[1], zh: entry[2] } : null,
+    birthNumber, harmony: birthNumber ? cheiroHarmony(number, birthNumber) : null
+  };
 }
 function getKua(yy, isMale) { let sum = [...String(yy)].reduce((a, b) => a + +b, 0); while (sum > 9) sum = [...String(sum)].reduce((a, b) => a + +b, 0); let kua = isMale ? 11 - sum : 4 + sum; while (kua > 9) kua -= 9; if (kua === 5) kua = isMale ? 2 : 8; return kua; }
 
@@ -2334,12 +2368,12 @@ function getProfileData(customProfile = null) {
   // CHINESE name when available (strictly, per Bug 1) - previously this always used a crude English
   // charCode-sum regardless of whether a Chinese name existed.
   const chineseNameCompat = calculateChineseNameBaziCompat(p.chineseLastName, p.chineseFirstName, bazi.dayStemIdx, useful);
-  const englishNameCompat = calculateEnglishNameBaziCompat(p.englishLastName, p.englishFirstName, bazi.dayStemIdx, useful);
+  const englishNameCompat = computeCheiroName(p.englishFirstName, p.englishLastName, p.birthdate);
   // Genuine Western Name Numerology (Expression/Soul Urge/Personality) - computed from the full
   // English name regardless of whether a Chinese name is also on file, since this is a distinct,
   // legitimate system in its own right rather than a substitute for missing Chinese characters.
   const westernNameNumerology = computeWesternNameNumerology(`${p.englishFirstName || ''} ${p.englishLastName || ''}`);
-  const primaryNameGrids = chineseNameCompat || englishNameCompat || { tianGe: 1, renGe: 1, diGe: 1, waiGe: 1, zongGe: 1 };
+  const primaryNameGrids = chineseNameCompat || {}; // the Five Grids need Chinese characters
   const lifeNum = reduceNum(sum);
   const qmdjPalaceNames = ['','Kan (坎 / N)','Kun (坤 / SW)','Zhen (震 / E)','Xun (巽 / SE)','Center (中)','Qian (乾 / NW)','Dui (兑 / W)','Gen (艮 / NE)','Li (离 / S)'];
 
@@ -3118,16 +3152,68 @@ function calculateBoneWeight(yy, mm, dd, hh, min, bazi) {
   };
 }
 
-function getBoneWeightTier(total) {
-  // BUG 5 FIX: this function is defined in engine-metaphysics.js (loaded before app.js, so `lang`
-  // and `bt` are not guaranteed to exist here yet) - each tier now carries its own tierZh field
-  // instead, which app.js reads directly wherever the tier name is displayed or embedded in prose.
-  if (total < 3.0) return { tier: 'Humble Beginnings', tierZh: '白手起家格', color: 'var(--danger)', summary: 'A life requiring extra effort and resilience; hardship in early years gives way to hard-won stability.', summaryZh: '需要格外努力与韧性的人生；早年的艰辛换来后期得来不易的稳定。' };
-  if (total < 3.6) return { tier: 'Modest Fate', tierZh: '平稳格', color: 'var(--warning)', summary: 'A steady, unremarkable path; success comes through patience and consistent effort rather than luck.', summaryZh: '平稳而不张扬的人生道路；成功来自耐心与持续努力，而非运气。' };
-  if (total < 4.2) return { tier: 'Balanced Fate', tierZh: '中和格', color: '#b8860b', summary: 'A reasonably smooth life with occasional ups and downs, broadly balanced between effort and reward.', summaryZh: '人生较为顺遂，偶有起伏，努力与回报大致平衡。' };
-  if (total < 5.0) return { tier: 'Fortunate Fate', tierZh: '福泽格', color: 'var(--success)', summary: 'Good fortune supports major life decisions; opportunities tend to arrive at the right time.', summaryZh: '福气助力重大人生决策；机遇往往适时而来。' };
-  if (total < 6.0) return { tier: 'Highly Auspicious Fate', tierZh: '大吉格', color: '#1565c0', summary: 'Strong natural advantages in wealth, status, or relationships; life unfolds with notable ease.', summaryZh: '在财富、地位或人际关系上具备先天优势；人生展开较为顺畅。' };
-  return { tier: 'Extremely Auspicious Fate', tierZh: '极贵格', color: 'var(--plum)', summary: 'A rare, exceptionally favourable destiny associated with high achievement and lasting prosperity.', summaryZh: '罕见的极佳命格，与卓越成就及长久昌盛相关联。' };
+// The Song of Weighing Bones (称骨歌, attributed to Yuan Tiangang): one traditional four-line verse for each weight from
+// 2 Liang 1 Qian to 7 Liang 2 Qian, keyed by the weight in Qian. A folk text that circulates without a fixed
+// edition: four published copies were compared (github.com/jangviktor-web/nihaixia-app, Qore-Origins/Jeenith,
+// jaraim/chenggu-web, feigebaobei/web-stone) and the majority reading taken; they may share one origin. The
+// English is this app's translation, given in the song's own old-fashioned terms.
+const BONE_VERSES = {
+  21: ['短命非业谓大空，平生灾难事重重，凶祸频临陷逆境，终世困苦事不成。', 'A short and empty life by fate / Troubles weigh heavy all one\'s days / Misfortune presses into hardship / A hard life where little succeeds'],
+  22: ['身寒骨冷苦伶仃，此命推来行乞人，劳劳碌碌无度日，终年打拱过平生。', 'Cold to the bone and poor and alone / This fate points to a life of asking alms / Toiling day on day with no rest / Bowing for a living all one\'s life'],
+  23: ['此命推来骨肉轻，求谋做事事难成，妻儿兄弟应难许，别处他乡作散人。', 'This fate is light in weight / What one seeks is hard to achieve / Family support is hard to expect / One lives apart in another place'],
+  24: ['此命推来福禄无，门庭困苦总难荣，六亲骨肉皆无靠，流浪他乡作老翁。', 'This fate brings little fortune / The household struggles to prosper / Kin give no support / One wanders and grows old away from home'],
+  25: ['此命推来祖业微，门庭营度似稀奇，六亲骨肉如冰炭，一世勤劳自把持。', 'The family inheritance is small / Building a household is a curious struggle / Kin are cold as ice to hot coals / A lifetime of hard work sustains oneself'],
+  26: ['平生衣禄苦中求，独自营谋事不休，离祖出门宜早计，晚来衣禄自无休。', 'Food and clothing are earned through hardship / One plans alone without pause / Leaving the family home early is wise / Later years bring lasting provision'],
+  27: ['一生作事少商量，难靠祖宗作主张，独马单枪空做去，早年晚岁总无长。', 'One acts with little consultation / The family is hard to lean on / Alone one pushes ahead / Neither early nor late years bring much gain'],
+  28: ['一生行事似飘蓬，祖宗产业在梦中，若不过房改名姓，也当移徙二三通。', 'Life drifts like tumbleweed / The family estate exists only in dreams / Without adoption or a change of name / One moves home two or three times'],
+  29: ['初年运限未曾亨，纵有功名在后成，须过四旬才可立，移居改姓始为良。', 'Early years do not go smoothly / Honour comes only later / After forty one can stand firm / Moving and renaming bring improvement'],
+  30: ['劳劳碌碌苦中求，东奔西走何日休，若使终身勤与俭，老来稍可免忧愁。', 'Toil and labour in hardship / Running east and west without rest / With lifelong diligence and thrift / Old age is spared much worry'],
+  31: ['忙忙碌碌苦中求，何日云开见日头，难得祖基家可立，中年衣食渐无忧。', 'Busy and toiling in hardship / When will the clouds part to show the sun / The family base is hard to build / By middle age food and clothing cease to worry'],
+  32: ['初年运蹇事难谋，渐有财源如水流，到得中年衣食旺，那时名利一齐收。', 'Early luck is slow and plans are hard / Money gradually flows like water / By middle age one is well provided / Name and gain arrive together'],
+  33: ['早年作事事难成，百计徒劳枉费心，半世自如流水去，后来运到得黄金。', 'Early efforts rarely succeed / Many plans spend the heart in vain / Half a life flows by like water / Later luck turns and brings gold'],
+  34: ['此命福气果如何，僧道门中衣禄多，离祖出家方为妙，朝晚拜佛念弥陀。', 'What is the fortune of this fate / Plenty is found in a life of faith / Leaving home to follow a calling suits it / Morning and evening in prayer'],
+  35: ['生平福量不周全，祖业根基觉少传，营事生涯宜守旧，时来衣食胜从前。', 'Fortune in this life is incomplete / Little is handed down from ancestors / Keep to the old ways in business / In time provision surpasses what came before'],
+  36: ['不须劳碌过平生，独自成家福不轻，早有福星常照命，任君行去百般成。', 'No need to toil through life / Building a household alone brings fair fortune / A lucky star has long been watching / Whatever one takes up succeeds'],
+  37: ['此命般般事不成，弟兄少力自孤行，虽然祖业须微有，来得明时去不明。', 'Matters do not readily succeed / With little help from brothers one walks alone / Though there is a small inheritance / It comes clearly and goes unclearly'],
+  38: ['一身骨肉最清高，早入簧门姓氏标，待到年将三十六，蓝衫脱去换红袍。', 'A character of the highest kind / Early entry to study brings a name / At about thirty-six / Plain robes give way to robes of office'],
+  39: ['此命终身运不通，劳劳作事尽皆空，苦心竭力成家计，到得那时在梦中。', 'Luck does not open through this life / Labour and effort come to nothing / However hard one builds the household / By then it seems a dream'],
+  40: ['平生衣禄是绵长，件件心中自主张，前面风霜多受过，后来必定享安康。', 'Provision lasts long in this life / One decides every matter oneself / After much wind and frost early on / Later days bring certain peace'],
+  41: ['此命推来事不同，为人能干异凡庸，中年还有逍遥福，不比前时运未通。', 'This fate is out of the ordinary / Capable and unlike the common run / Middle age brings ease and fortune / Unlike the blocked years before'],
+  42: ['得宽怀处且宽怀，何用双眉皱不开，若使中年命运济，那时名利一齐来。', 'Be broad-minded where you can / Why keep the brows knotted / If middle-age luck comes through / Name and gain arrive together'],
+  43: ['为人心性最聪明，作事轩昂近贵人，衣禄一生天数定，不须劳碌过平生。', 'By nature very clever / Bearing is lofty and one draws near the noble / Provision for life is set by heaven / No need to toil through life'],
+  44: ['万事由天莫苦求，须知福禄命里收，少壮名利难如意，晚景欣然更不忧。', 'All is heaven\'s doing so do not strain / Fortune is received according to fate / Youthful ambitions are hard to meet / Later years are content and carefree'],
+  45: ['名利推来竟若何，前番辛苦后奔波，命中难养男与女，骨肉扶持也不多。', 'What do name and gain come to / Hardship first and then more running about / Raising sons and daughters is difficult / Support from kin is slight'],
+  46: ['东西南北尽皆通，出姓移居更觉隆，衣禄无亏天数定，中年晚景一般同。', 'Ways open in every direction / Moving away or taking a new name brings more / Provision is sure by heaven\'s measure / Middle and later years are alike'],
+  47: ['此命推为旺末年，妻荣子贵自怡然，平生原有滔滔福，财源滚滚似水流。', 'This fate flourishes in later years / Partner honoured and children prized bring contentment / Fortune has been abundant all along / Wealth rolls in like flowing water'],
+  48: ['初年运道未曾亨，若是蹉跎再不兴，兄弟六亲皆无靠，一身事业晚年成。', 'Early luck does not go smoothly / Delay and it will not rise / Brothers and kin give no support / The life\'s work succeeds late'],
+  49: ['此命推来福不轻，自成自立显门庭，从来富贵人钦敬，使婢差奴过一生。', 'This fate carries no small fortune / Self-made, one raises the family name / Wealth and honour win others\' respect / Helpers serve through one\'s life'],
+  50: ['为利为名终日劳，中年福禄也多遭，老来是有财星照，不比前番目下高。', 'Busy all day for gain and name / Middle age brings much fortune too / A wealth star shines in old age / Far better than the present'],
+  51: ['一世荣华事事通，不须劳碌自亨通，弟兄叔侄皆如意，家业成时福禄宏。', 'A lifetime of glory where matters go through / Success without heavy toil / Brothers and relatives are all content / When the estate is built fortune is wide'],
+  52: ['一世荣华事事能，不须劳思自然宁，宗族欣然心皆好，家业丰亨自称心。', 'A lifetime of honour and ability / Peace comes without anxious thought / The clan is glad and of good heart / The household prospers as one wishes'],
+  53: ['此格推为气量真，兴家发达在其中，一生福禄安排定，却是人间一富翁。', 'This pattern shows true breadth of spirit / Building the family and prospering / Lifelong fortune is already arranged / A wealthy person among people'],
+  54: ['此命推来厚且清，诗书满腹看功成，丰衣足食自然稳，正是人间有福人。', 'This fate is generous and clean / Learning fills the mind and brings achievement / Plenty and warmth come steadily / Truly a fortunate person'],
+  55: ['走马扬鞭争利名，少年作事费筹论，一朝福禄源源至，富贵荣华显六亲。', 'Riding hard in pursuit of gain and name / Youth is spent in much reckoning / One day fortune flows without end / Wealth and honour shine on all kin'],
+  56: ['此格推来礼义通，一身福禄用无穷，甜酸苦辣皆尝过，滚滚财源稳且丰。', 'This pattern shows courtesy and right conduct / A life of fortune without limit / Sweet and bitter are all tasted / Wealth rolls in, steady and ample'],
+  57: ['福禄丰盈万事全，一身荣耀乐天年，名扬威震人争羡，此世逍遥宛似仙。', 'Fortune is full and all is complete / A life of honour enjoying one\'s years / Renown that others admire / Living as free as an immortal'],
+  58: ['平生福禄自然来，名利兼全福寿偕，雁塔题名为贵客，紫袍金带走金阶。', 'Fortune comes of itself / Name, gain, fortune and long life together / Success in examinations makes an honoured guest / Purple robes and gold belt at court'],
+  59: ['细推此格妙且清，必定才高礼义通，甲第之中应有分，扬鞭走马显威荣。', 'This pattern is fine and clean / Sure to be gifted and courteous / A place among the top graduates / Riding out in glory'],
+  60: ['一朝金榜快题名，显祖荣宗立大功，衣禄定然原裕足，田园财帛更丰盈。', 'One day the name appears on the honour roll / Bringing glory to ancestors with great deeds / Provision is certainly ample / Lands, wealth and silk are more than enough'],
+  61: ['不作朝中金榜客，定为世上大财翁，聪明天赋经书熟，名显高科自是荣。', 'If not an honoured graduate at court / Then surely a person of great wealth / Naturally gifted and well read / High distinction brings its own glory'],
+  62: ['此命生来福不穷，读书必定显亲宗，紫衣金带为卿相，富贵荣华皆可同。', 'Born to fortune without end / Study will surely honour the family / Purple robes and gold belt of a minister / Wealth and honour are all within reach'],
+  63: ['命主为官福禄长，得来富贵实丰常，名题金塔传金榜，定中高科天下扬。', 'Fated for office with lasting fortune / Wealth and rank are solid and constant / Name on the golden tower and roll / High honours known across the land'],
+  64: ['此格威权不可当，紫袍金带坐高堂，荣华富贵谁能及，万古留名姓氏扬。', 'Authority none can withstand / Seated in high office in purple and gold / Who can match such glory and wealth / A name remembered for ages'],
+  65: ['细推此命福非轻，富贵荣华孰与争，定国安邦人极品，威声显赫震寰瀛。', 'This fate carries no light fortune / Who can rival its wealth and honour / Settling the nation at the highest rank / Fame that shakes the world'],
+  66: ['此格人间一福人，堆金积玉满堂春，从来富贵由天定，正笏垂绅谒圣君。', 'A blessed person in the world / Gold and jade fill the hall / Wealth and honour are set by heaven / Standing in court before the sovereign'],
+  67: ['此命生来福自宏，田园家业最高隆，平生衣禄盈丰足，一世荣华万事通。', 'Born to broad fortune / Lands and estate are the most flourishing / Provision is abundant all life long / A lifetime of glory where all goes through'],
+  68: ['富贵由天莫苦求，万金家计不须谋，如今不比前翻事，祖业根基千古留。', 'Wealth and rank come from heaven so do not strain / No need to scheme for a great fortune / Unlike what went before / The family foundation lasts for ages'],
+  69: ['君是人间衣禄星，一生富贵众人钦，纵然福禄由天定，安享荣华过一生。', 'A star of provision among people / A life of wealth that others respect / Fortune is set by heaven / One enjoys glory throughout life'],
+  70: ['此命推来福禄宏，不须愁虑苦劳心，一生天定衣与禄，富贵荣华主一生。', 'This fate carries great fortune / No need for worry or a troubled heart / Provision is fixed by heaven / Wealth and honour govern the whole life'],
+  71: ['此命生成大不同，公侯卿相在其中，一生自有逍遥福，富贵荣华极品隆。', 'This fate is quite unlike others / Among dukes, ministers and the great / A life of ease and fortune / Wealth and honour at the very peak'],
+  72: ['此格世界罕有生，十代积善产此人，天上紫微来照命，统治万民乐太平。', 'A pattern rarely born in this world / Ten generations of good deeds produce such a person / The Emperor star of heaven shines on this life / Ruling the people in peace'],
+};
+function getBoneWeightVerse(total) {
+  const v = BONE_VERSES[Math.round(total * 10)];
+  return v ? { zh: v[0], en: v[1] } : { zh: '此骨重无对应歌诀。', en: 'The song has no verse for this weight.' };
 }
 
 // ============================================================
@@ -3248,8 +3334,8 @@ function calculateTrueCompatibility(p1, p2, isBusiness = false) {
     const sunAdj = (x, y) => (x.astro.comp.includes(y.astro.en) ? 3 : x.astro.incomp.includes(y.astro.en) ? -3 : 0);
     if (b1.birthMomentUTC && b2.birthMomentUTC) {
       const chartA = computeFullNatalChart(b1.birthMomentUTC), chartB = computeFullNatalChart(b2.birthMomentUTC);
-      const pair = computePairSynastry(p1, p2, chartA, chartB), score = pair.score, n = pair.aspects.length;
-      factor(score > 55 ? 1 : score < 45 ? -1 : 0, `Western Astrology (full synastry): ${n} cross-chart aspects, ${score > 55 ? 'mostly harmonious' : score < 45 ? 'mostly tense' : 'mixed'}.`, `西方占星（完整合盘）：跨命盘相位${n}个，${score > 55 ? '以和谐为主' : score < 45 ? '以紧张为主' : '吉凶参半'}。`);
+      const pair = computePairSynastry(p1, p2, chartA, chartB);
+      factor(pair.points >= 10 ? 1 : pair.points < 5 ? -1 : 0, `Western Astrology (Discepolo synastry): ${pair.points} points, ${pair.band.en}.`, `西方占星（Discepolo合盘法）：${pair.points}分，${pair.band.zh}。`);
     } else {
       const s = sunAdj(p1, p2) + sunAdj(p2, p1);
       factor(Math.sign(s), `Western Astrology (Sun signs only): ${p1.astro.en} and ${p2.astro.en}.`, `西方占星（仅太阳星座）：${p1.astro.en}与${p2.astro.en}。`);
@@ -4536,74 +4622,52 @@ function scoreTransitAspect(a) {
   return base * orbMultiplier * weight;
 }
 
-// ============================================================
-// ENHANCEMENT (requested directly: "for item 1 [all compatibility to show %], look at the western
-// astrology section. % is missing there"): the "Astrology Compatibility" reading (Life/Business Partner)
-// only ever compared the two people's Sun Signs against a classic compatible/incompatible list - a
-// coarse 3-way categorical ("compatible"/"incompatible"/"neutral"), never a percentage, unlike every
-// other compatibility reading in this app. This replaces/extends that with a genuine SYNASTRY score -
-// the real, professionally-established technique of checking every one of one person's natal points
-// against every one of the other person's, not just comparing Sun signs.
-//
-// computeSynastryAspects checks ALL 12x12 = 144 combinations between two people's full natal charts,
-// using the exact same real findAspect() geometry already used for the single-chart natal aspect grid
-// and the transit readings above - no new astronomical method, just applying it across two charts
-// instead of one. Order matters here (unlike a single chart's own aspect grid): "my Venus aspecting your
-// Mars" is a different real synastry contact from "my Mars aspecting your Venus," so both directions are
-// kept, not deduplicated.
-function computeSynastryAspects(chartA, chartB) {
-  const aspects = [];
-  NATAL_ASPECT_PLANET_ORDER.forEach(keyA => {
-    NATAL_ASPECT_PLANET_ORDER.forEach(keyB => {
-      const found = findAspect(chartA[keyA].lon, chartB[keyB].lon);
-      if (found) aspects.push({ keyA, keyB, ...found });
-    });
-  });
-  return aspects;
+// Couple compatibility by the points method of Ciro Discepolo and Luigi Miele, as Discepolo sets it out at
+// cirodiscepolo.blogspot.com/2010/05/three-aimed-solar-returns-for-andrea.html: 8 points when one person's Sun is
+// conjunct the other's Moon (11 within 2 degrees); 4 for every other aspect linking the Sun, Moon or Ascendant of one
+// with the Sun, Moon or Ascendant of the other; 5 for "destiny signs" (Sun signs of the same quality: the same, the
+// opposite or the square); 4 for an aspect between one person's Venus and the other's Mars. Orbs are Discepolo's set
+// as recorded by the Kerykeion library. The Ascendant counts only when it is known for that person. The bands are his.
+const DISCEPOLO_ASPECTS = [
+  { name: 'Conjunction', nameZh: '合相', angle: 0, orb: 8 }, { name: 'Opposition', nameZh: '对分相', angle: 180, orb: 8 },
+  { name: 'Trine', nameZh: '三分相', angle: 120, orb: 7 }, { name: 'Square', nameZh: '四分相', angle: 90, orb: 5 },
+  { name: 'Sextile', nameZh: '六分相', angle: 60, orb: 4 }, { name: 'Semi-sextile', nameZh: '半六分相', angle: 30, orb: 2 },
+  { name: 'Semi-square', nameZh: '半四分相', angle: 45, orb: 2 }, { name: 'Sesquiquadrate', nameZh: '补八分相', angle: 135, orb: 2 }
+];
+function discepoloAspect(lon1, lon2) {
+  let diff = Math.abs(astroRev(lon1 - lon2));
+  if (diff > 180) diff = 360 - diff;
+  const asp = DISCEPOLO_ASPECTS.find((x) => Math.abs(diff - x.angle) <= x.orb);
+  return asp ? { ...asp, orbUsed: Math.abs(diff - asp.angle) } : null;
 }
-// Real synastry literature gives outsized weight to a handful of specific PERSONAL-planet conjunctions:
-// Sun-Moon, Sun-Venus, and Moon-Venus are the classic "instant warmth/rapport" contacts; Venus-Mars is
-// the classic attraction/chemistry contact; Saturn or Pluto conjunct a personal planet (Sun/Moon) is the
-// classic "binding but restrictive/intense" contact. A conjunction between two SLOW-moving outer planets
-// (e.g. both people's natal Uranus, or both natal Neptune) is near-guaranteed for anyone born within a
-// few years of the other person and carries no real INDIVIDUAL significance for this specific pairing -
-// scored at 0 rather than invented meaning, the same "don't fabricate significance" principle already
-// applied elsewhere in this app (e.g. Huo Xing/Ling Xing being left unimplemented until a sourced
-// formula was supplied).
-const SYNASTRY_CONJUNCTION_FOCUS = {
-  'sun-moon': 3.5, 'moon-sun': 3.5, 'sun-venus': 2.5, 'venus-sun': 2.5, 'moon-venus': 2.5, 'venus-moon': 2.5,
-  'venus-mars': 3, 'mars-venus': 3,
-  'saturn-sun': -2, 'sun-saturn': -2, 'saturn-moon': -2, 'moon-saturn': -2,
-  'pluto-sun': -2, 'sun-pluto': -2, 'pluto-moon': -2, 'moon-pluto': -2
-};
-// Personal planets (Sun/Moon/Mercury/Venus/Mars) carry far more INDIVIDUAL (as opposed to generational)
-// significance in a two-person synastry read than the slow outer planets - the same real-world reasoning
-// already used for NATAL_PLANET_MONTHLY_WEIGHT above, applied here to weight each side of a synastry pair.
-const SYNASTRY_PLANET_WEIGHT = { sun: 1.3, moon: 1.3, mercury: 1.0, venus: 1.2, mars: 1.1, jupiter: 0.7, saturn: 0.7, uranus: 0.3, neptune: 0.3, pluto: 0.3, northnode: 0.8, southnode: 0.8 };
-function scoreSynastryAspect(a) {
-  const focusKey = `${a.keyA}-${a.keyB}`;
-  const base = a.name === 'Conjunction' ? (SYNASTRY_CONJUNCTION_FOCUS[focusKey] ?? 0) : ASPECT_BASE_SCORE[a.name];
-  const orbMultiplier = 1 - (a.orbUsed / a.orb) * 0.5;
-  const weight = (SYNASTRY_PLANET_WEIGHT[a.keyA] + SYNASTRY_PLANET_WEIGHT[a.keyB]) / 2;
-  return base * orbMultiplier * weight;
+function discepoloBand(points) {
+  if (points > 20) return { en: 'excellent', zh: '极佳' };
+  if (points >= 15) return { en: 'very important', zh: '非常重要' };
+  if (points >= 10) return { en: 'important', zh: '重要' };
+  if (points >= 5) return { en: 'mediocre', zh: '平常' };
+  return { en: 'negligible', zh: '几乎没有联系' };
 }
-// Combines the synastry aspect grid into one percentage on the same scale as the overall compatibility score:
-// 50 + 50 x (supportive weight - challenging weight) / (all weight), so 0-100 with 50 evenly balanced. The weights
-// are this app's own. `sunSignAdj` adds the classic Sun-sign compatible or incompatible check as one more input.
-function computeSynastryScore(chartA, chartB, sunSignAdj = 0) {
-  const aspects = computeSynastryAspects(chartA, chartB);
-  const scored = aspects.map(a => ({ ...a, weightedScore: scoreSynastryAspect(a) })).sort((x, y) => Math.abs(y.weightedScore) - Math.abs(x.weightedScore));
-  const total = scored.reduce((s, a) => s + a.weightedScore, 0) + sunSignAdj;
-  const weight = scored.reduce((s, a) => s + Math.abs(a.weightedScore), 0) + Math.abs(sunSignAdj);
-  const score = weight ? Math.round(50 + 50 * total / weight) : 50;
-  return { score, aspects: scored };
-}
-
-// The pair score: the average of both directions, so it is the same from either person's report.
+// p1/p2 supply the Sun sign and, when birth latitude is on file, the Ascendant (p.houses). Symmetric in the two people.
 function computePairSynastry(pA, pB, chartA, chartB) {
-  const adj = (x, y) => (x.astro.comp.includes(y.astro.en) ? 3 : x.astro.incomp.includes(y.astro.en) ? -3 : 0);
-  const forward = computeSynastryScore(chartA, chartB, adj(pA, pB)), back = computeSynastryScore(chartB, chartA, adj(pB, pA));
-  return { score: Math.round((forward.score + back.score) / 2), aspects: forward.aspects };
+  const ascA = !pA.timeUnknown && pA.houses ? pA.houses.ascendant : null, ascB = !pB.timeUnknown && pB.houses ? pB.houses.ascendant : null;
+  const points = (chart, asc) => [['sun', chart.sun.lon], ['moon', chart.moon.lon], ...(asc === null ? [] : [['asc', asc]])];
+  const contacts = [];
+  const add = (keyA, keyB, asp, value) => contacts.push({ keyA, keyB, name: asp.name, nameZh: asp.nameZh, orbUsed: asp.orbUsed, points: value });
+  points(chartA, ascA).forEach(([keyA, lonA]) => points(chartB, ascB).forEach(([keyB, lonB]) => {
+    const asp = discepoloAspect(lonA, lonB);
+    if (!asp) return;
+    const sunMoon = asp.name === 'Conjunction' && ((keyA === 'sun' && keyB === 'moon') || (keyA === 'moon' && keyB === 'sun'));
+    add(keyA, keyB, asp, sunMoon ? (asp.orbUsed <= 2 ? 11 : 8) : 4);
+  }));
+  [['venus', 'mars'], ['mars', 'venus']].forEach(([keyA, keyB]) => {
+    const asp = discepoloAspect(chartA[keyA].lon, chartB[keyB].lon);
+    if (asp) add(keyA, keyB, asp, 4);
+  });
+  const signIndex = (chart) => Math.floor(astroRev(chart.sun.lon) / 30);
+  const destiny = signIndex(chartA) % 3 === signIndex(chartB) % 3;
+  const total = contacts.reduce((t, c) => t + c.points, 0) + (destiny ? 5 : 0);
+  contacts.sort((x, y) => y.points - x.points || x.orbUsed - y.orbUsed);
+  return { points: total, band: discepoloBand(total), contacts, destiny, ascendants: (ascA !== null) + (ascB !== null) };
 }
 
 // ENHANCEMENT (requested directly, and previously scoped via AskUserQuestion as the recommended first

@@ -1,6 +1,32 @@
 # Illuminate — Update Notes & Instructions
 
-_Last updated: 2027-01-02._ Local date, late solar terms, Li Chun property year, backup TOTO source.
+_Last updated: 2027-01-02._ Bone Weight verses, Cheiro name numbers, Discepolo synastry, two direction and digit rules explained.
+
+**Requested:** cross-reference the Bone Weight; use an established method for the English name; fix the rest of the audit findings; use a label only where no established method exists.
+
+**Changed**
+1. Bone Weight (称骨): each total now shows its verse of the 称骨歌 (52 verses, 2.1 to 7.2 两). The Chinese text follows the reading shared by most of four published copies; the English is this app's translation. The unsourced "Fate Tier" names and the claim that the total cross-references the Song are gone. The verse counts neither for nor against in the combined reading.
+2. English name: read by Cheiro's Book of Numbers (1926, archive.org) with Chaldean letter values: compound number, his verdict for it, and agreement with the birth day number. The English Five Grids, its percentage and the combined Chinese/English name score are gone (the Five Grids count Chinese strokes). A profile with no Chinese name shows no grid table.
+3. The name-grid digit rule and the He Tu digit rule differ; both are now named where they appear.
+4. Western synastry: Ciro Discepolo and Luigi Miele's points method (Discepolo's published rules) replaces the app's own weighted percentage. House overlay notes are kept. It measures how strongly two charts connect, not how easy the pairing is.
+5. Directions: Ba Zhai directions (from Kua) are shown as their own system beside the Five Element colours, with those that agree listed.
+
+**Checked, no change**
+- Qi Men bureau numbers for all 24 terms match the verse in 遁甲演义 / 奇门遁甲统宗 (zh.wikisource.org; 小暑 825 as in 统宗), and the upper/middle/lower rule matches 统宗 (甲己 符头).
+- Pillars, lunar dates, date-selection officers, NaYin, Da Yun, solar terms, planets, Zi Wei and Flying Star checks re-run with the same results as before (the known library difference in the daily star at 1 January remains).
+
+**Open (not changed)**
+- Date selection grading (协纪辨方书): the open implementation found is GPL-3.0; adding it is a licence decision.
+- No point standard was found for Day Master strength, month/year/decade points, transit ratings, phone/plate scores or marriage timing; these stay this app's own weighting. For marriage matching, 吕才合婚 (八宅明镜) gives three grades and is not added.
+- Marriage activation ages weigh 红鸾 as heavily as the spouse star and leave out stem combinations and clashes of the spouse palace, unlike the modern sources read.
+- The Bone Weight partner reading describes the gap between two totals; no source was found for that.
+- The Chinese name percentage (55 base, up to +45 or -30) is this app's own weighting.
+
+**Verification:** full regression suite (3145 checks, 0 failed, 138 files); tests for the new methods added and old ones updated; main and partner screens in Chrome and PDFs in English and Chinese show no page errors or "undefined".
+
+---
+
+_2027-01-02._ Local date, late solar terms, Li Chun property year, backup TOTO source.
 
 **Requested:** find another TOTO source, verify the Flying Stars, then fix the three issues found and add the source.
 
