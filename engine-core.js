@@ -1737,6 +1737,12 @@ const LEGACY_CITY_NAMES = {
 // Chinese wording for screen text that is written in English elsewhere: whole labels, patterns, and phrases
 // that turn up inside sentences. Countries and cities are listed in the same order as the tables above.
 const ZH_UI_PHRASES = {
+ "e.g. Tan": "例如 陈",
+ "e.g. Ah Ming": "例如 亚明",
+ "e.g. Orchard Road": "例如 乌节路",
+ "e.g. Singapore": "例如 新加坡",
+ "e.g. Raffles Place": "例如 莱佛士坊",
+ "you@example.com": "您的电邮地址",
  "AM": "上午",
  "PM": "下午",
  "At least 6 characters": "至少6个字符",
@@ -1901,7 +1907,7 @@ const STATIC_UI_ZH = {
   lblSysWestern: '西洋占星', subSysWestern: '太阳星座',
   txtMetaSuggestions: '玄学建议',
   lblFourDPill: '新加坡万字票 4D', txtFourDHeading: '新加坡万字票 4D 开奖与预测',
-  lblTotoPill: '新加坡多多 TOTO', txtTotoHeading: '新加坡多多 TOTO 开奖与预测',
+  lblTotoPill: '新加坡多多', txtTotoHeading: '新加坡多多 开奖与预测',
   txtDisclaimer: '仅供反思与娱乐，非科学、财务或医疗建议。',
   txtYourChart: '您的命盘',
   txtPartnerCompat: '伴侣契合度', txtCompatSub: '比较双方命盘，获得关系反思洞见。',
@@ -1942,13 +1948,14 @@ const STATIC_UI_ZH = {
   lblBiz2Gender: '伙伴性别（必填）*', lblBiz2Date: '伙伴出生日期 *', lblBiz2Time: '伙伴出生时间 *',
   btnAddBizPartner2: '添加事业伙伴', optB2SelectGender: '请选择性别', optB2Male: '男 / Male', optB2Female: '女 / Female',
   navHourlyText: '每小时', txtHourlyHeader: '每日亮点', txtHourlySub: '根据您的八字、奇门遁甲、紫微斗数及中文姓名，逐小时解析今日能量。',
-  lblPersonalAssetsSummary: '个人资产与地址', txtPersonalAssetsSummaryNote: '手机、车牌及地址契合度评分一览——点击查看「个人资产」及「风水」的完整详情。'
+  lblIntakeHomeBeforeLiChun: '于1月1日至2月3日（立春前）建成', lblPersonalAssetsSummary: '个人资产与地址', txtPersonalAssetsSummaryNote: '手机、车牌及地址契合度评分一览——点击查看「个人资产」及「风水」的完整详情。'
 };
 const STATIC_UI_EN = {}; // populated on first run so toggling back to English restores the originals
 
 function updateStaticLanguage() {
   const isZh = lang === 'zh';
-  const langToggle = $('#langToggle'); if (langToggle) langToggle.textContent = isZh ? 'EN' : '中文';
+  const langToggle = $('#langToggle'); if (langToggle) langToggle.textContent = isZh ? '英文' : '中文';
+  const modalClose = $('#deepAnalysisModalClose'); if (modalClose) modalClose.setAttribute('aria-label', isZh ? '关闭' : 'Close');
   const brandTagline = $('#brandTagline'); if (brandTagline) brandTagline.textContent = isZh ? '点亮生命' : 'Illuminating Life';
   const welcomeTitle = $('#welcomeTitle'); if (welcomeTitle) welcomeTitle.textContent = isZh ? '点亮生命。' : 'Illuminating Life.';
 

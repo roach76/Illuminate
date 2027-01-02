@@ -1,5 +1,23 @@
 # Illuminate — Update Notes & Instructions
 
+## 2027-01-02 - Stroke counts from the official table, Chinese mode without English, six further fixes
+
+**Requested:** fix the items left from the last check, find a reliable source for the simplified stroke counts, and leave no English in Chinese mode.
+
+**Changed:**
+1. A number check shared by two people says which digits suit each of them, by name.
+2. The yearly Western rating in the summary is for the calendar year and says so.
+3. An address with more unfavourable elements is no longer told to "choose another"; it is worded for weighing a choice.
+4. Four traditional stroke counts corrected (萬 15, 蒸 16, 巡 7, 朡 13).
+5. Simplified stroke counts for 881 characters in the basic block and 270 beyond it now follow the State Council's Table of General Standard Chinese Characters (通用规范汉字表, 2013), which is ordered by stroke count (Unihan kTGH), with Unihan kTotalStrokes at the boundaries. All 3,500 first-level characters follow that order. Three rare characters could not be settled and are still reported as not counted: 䴖 䴙 𬙊.
+6. The I Ching phase name is not printed twice.
+7. A reading with nothing to analyse (no face or palm details, no household members) no longer offers remedies.
+8. Chinese mode: labels, headings, tiers, ten-god abbreviations, country names, placeholders, wheel labels, general names and other strings are Chinese only. Also fixed: hourly pop-ups printed "undefined" for the Personality element.
+
+Still in Latin letters by design: typed names, addresses, plates and email; UTC/GMT; PDF and ZIP; the CC BY attribution; the app name Illuminate; the no-script message.
+
+**Verified:** Chinese screens, sign-in screens, pop-ups and both Chinese PDF exports scanned for English; new test_dive16_fixes.js (14 checks); full suite.
+
 ## 2027-01-02 - 26 deep-dive fixes, and the checks left over from that deep dive
 
 **Requested:** fix all 26 issues and complete the checks listed as limits.

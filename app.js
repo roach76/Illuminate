@@ -82,7 +82,7 @@ const TEN_GOD_MEANING = {
 };
 function tenGodTip(god, extra) {
   const m = TEN_GOD_MEANING[god.abbr];
-  return tipAttr(`${bt(god.en, god.cn)} (${god.abbr}): ${m ? bt(m.en, m.zh) : ''}${extra ? '\n' + extra : ''}`);
+  return tipAttr(`${bt(god.en, god.cn)} ${bt(` (${god.abbr})`, '')}: ${m ? bt(m.en, m.zh) : ''}${extra ? '\n' + extra : ''}`);
 }
 const ASPECT_MEANING = {
   Conjunction: { en: 'the two planets act as one - their energies merge and intensify.', zh: '两颗行星合而为一——能量融合并增强。' },
@@ -250,7 +250,7 @@ function renderFlyingStarTemporalOverlay(p) {
     </div>
     <div style="font-size:10px; color:var(--muted); margin-top:6px">${bt(`Daily star ${overlay.daily.seed} in the centre, flying ${overlay.daily.forward ? 'forward' : 'backward'}; counted from the 甲子 day nearest the ${overlay.daily.forward ? 'winter' : 'summer'} solstice (${overlay.daily.anchorDate}).`, `流日星${overlay.daily.seed}入中，${overlay.daily.forward ? '顺飞' : '逆飞'}；自${overlay.daily.forward ? '冬至' : '夏至'}最近之甲子日（${overlay.daily.anchorDate}）起算。`)}</div>
     ${calculatedAsOfLine()}
-    <div class="calc-box" style="font-size:11px;margin-top:8px">${bt('Confidence differs across these three: the Annual formula was verified against 2 independently-stated worked examples and matched exactly. The Monthly and Daily stars were compared with the lunar-javascript almanac library for 1950-2059: the monthly stars match, and the daily stars match except for the library\'s own jump on 1 January and late-night solar terms. The Daily star counts from the 甲子 day nearest each solstice; other almanacs may choose that day differently. None of these charts have yet been read against any specific property\'s own Mountain/Facing chart above - that combination reading is a further step not attempted here.', '三者置信度不同：流年公式已对照两个独立来源明确给出的实例，完全吻合。流月与流日飞星已与 lunar-javascript 历书库 1950 至 2059 年逐一比对：流月相符；流日除该库于 1 月 1 日的跳变及深夜交节外亦相符。流日星自冬至、夏至最近之甲子日起算，他家通书取日或有不同。以上飞星盘尚未与上方特定建筑物本身的山星／向星盘进行组合解读——该组合分析属进一步步骤，本处未涵盖。')}</div>
+    <div class="calc-box" style="font-size:11px;margin-top:8px">${bt('Confidence differs across these three: the Annual formula was verified against 2 independently-stated worked examples and matched exactly. The Monthly and Daily stars were compared with the lunar-javascript almanac library for 1950-2059: the monthly stars match, and the daily stars match except for the library\'s own jump on 1 January and late-night solar terms. The Daily star counts from the 甲子 day nearest each solstice; other almanacs may choose that day differently. None of these charts have yet been read against any specific property\'s own Mountain/Facing chart above - that combination reading is a further step not attempted here.', '三者置信度不同：流年公式已对照两个独立来源明确给出的实例，完全吻合。流月与流日飞星已与一个公开的历书程序库 1950 至 2059 年逐一比对：流月相符；流日除该库于 1 月 1 日的跳变及深夜交节外亦相符。流日星自冬至、夏至最近之甲子日起算，他家通书取日或有不同。以上飞星盘尚未与上方特定建筑物本身的山星／向星盘进行组合解读——该组合分析属进一步步骤，本处未涵盖。')}</div>
     ${p ? generateDeepAnalysisData('flyingstar_temporal', p, { title: 'Flying Star Temporal Overlay Deep Analysis', overlay }) : ''}
   `;
 }
@@ -1069,7 +1069,7 @@ function renderWesternNameNumerologyBlock(p) {
       <span class="pill">${bt('Western Name Numerology (Pythagorean)','西方姓名数字命理（毕达哥拉斯体系）')}</span>
       <div style="font-size:12px;color:var(--muted);margin-bottom:10px">${bt('A different system from the Five Grids analysis in Name Analysis above - built specifically for alphabetic names, using the Pythagorean letter-value system (A-Z mapped 1-9). Calculated from your full English name.', '与上方「姓名分析」中的五格法不同——此系统专为字母姓名设计，采用毕达哥拉斯字母数值系统（A-Z对应1-9）。依您完整的英文姓名推算。')}</div>
       ${rowsHTML}
-      <div class="calc-box" style="font-size:11px;margin-top:8px">${bt('System choice: uses Pythagorean letter values, the more standard and widely-cited system - a competing system (Chaldean) uses different, sound-based values with no letter mapped to 9, and sources disagree on which is "more accurate." Scope: covers the three most commonly-cited core numbers only, not the further "Maturity Number" refinement; Y is always treated as a consonant, not the more advanced rule where Y sometimes counts as a vowel.', '体系选择：采用毕达哥拉斯字母数值系统，为较为标准、广泛引用的体系——另有迦勒底（Chaldean）体系采用不同的、以音韵为基础的数值，且无字母对应数字9，各方说法不一，未有定论何者「更准确」。范围：仅涵盖三个最常被引用的核心数字，未包含进一步的「成熟数」；Y 一律视为辅音，未采用Y有时可作元音计算的进阶规则。')}</div>
+      <div class="calc-box" style="font-size:11px;margin-top:8px">${bt('System choice: uses Pythagorean letter values, the more standard and widely-cited system - a competing system (Chaldean) uses different, sound-based values with no letter mapped to 9, and sources disagree on which is "more accurate." Scope: covers the three most commonly-cited core numbers only, not the further "Maturity Number" refinement; Y is always treated as a consonant, not the more advanced rule where Y sometimes counts as a vowel.', '体系选择：采用毕达哥拉斯字母数值系统，为较为标准、广泛引用的体系——另有迦勒底体系采用不同的、以音韵为基础的数值，且无字母对应数字9，各方说法不一，未有定论何者「更准确」。范围：仅涵盖三个最常被引用的核心数字，未包含进一步的「成熟数」；Y 一律视为辅音，未采用Y有时可作元音计算的进阶规则。')}</div>
     </article>
   `;
 }
@@ -1234,8 +1234,8 @@ function buildProfilePdfHTML(prefix) {
       if (luckyHtml) bodyHTML += wrapSectionCollapsible(`<h2 class="section-header">${bt('Lucky Numbers','幸运号码')}</h2><article class="reading">${luckyHtml}</article>`);
       const lotteryHtml = (typeof renderLotteryPredictions === 'function') ? renderLotteryPredictions(p) : null;
       if (lotteryHtml) {
-        bodyHTML += wrapSectionCollapsible(`<h2 class="section-header">${bt('Singapore Pools 4D Results and Predictions','新加坡博彩万字票（4D）成绩与预测')}</h2><article class="reading">${lotteryHtml.html4D}</article>`);
-        bodyHTML += wrapSectionCollapsible(`<h2 class="section-header">${bt('Singapore Pools TOTO Results and Predictions','新加坡博彩多多（TOTO）成绩与预测')}</h2><article class="reading">${lotteryHtml.htmlToto}</article>`);
+        bodyHTML += wrapSectionCollapsible(`<h2 class="section-header">${bt('Singapore Pools 4D Results and Predictions','新加坡博彩万字票成绩与预测')}</h2><article class="reading">${lotteryHtml.html4D}</article>`);
+        bodyHTML += wrapSectionCollapsible(`<h2 class="section-header">${bt('Singapore Pools TOTO Results and Predictions','新加坡博彩多多成绩与预测')}</h2><article class="reading">${lotteryHtml.htmlToto}</article>`);
       }
       // BUG FIX (reported directly: "The Detailed reading is missing. This should go after summary and
       // before the compatibility summary"). Root cause: Detailed Reading lives entirely in its own
@@ -1537,7 +1537,7 @@ function buildNativeProfileSections(prefix) {
       w.addParagraph(`${p.englishName}  ·  ${genderLabel}  ·  ${bt('Age','年龄')} ${profileAge}  ·  ${p.animal} (${p.animalCN})`, { fontSize: 11, bold: true, color: PDF_COLOR_PLUM });
       w.addSpacer(2);
       w.addTileGrid([
-        { label: bt('Gregorian Birth','阳历出生'), value: `${p.birthdate}  ${p.birthtime}${p.birthLocation ? ' · ' + p.birthLocation : ''}` },
+        { label: bt('Gregorian Birth','阳历出生'), value: `${p.birthdate}  ${p.birthtime}${p.birthLocation ? ' · ' + placeName(p.birthLocation) : ''}` },
         { label: bt('Lunar Birth','农历出生'), value: bt(p.lunar.fullLunarEN, p.lunar.fullLunarCN) },
         { label: bt('Day Master','日主'), value: `${stems[p.bazi.dayStemIdx]} (${stemCN[p.bazi.dayStemIdx]})` },
         { label: bt('Bone Weight','骨重'), value: `${p.boneWeight.displayStr} (${p.boneWeight.total} ${bt('Liang','两')})` },
@@ -2065,7 +2065,7 @@ function pdfReportMeta(prefix, p) {
     subtitle: role,
     details: [
       [bt('Date of birth','出生日期'), `${p.birthdate}  ${p.birthtime || ''}`.trim()],
-      [bt('Place of birth','出生地点'), p.birthLocation || '—'],
+      [bt('Place of birth','出生地点'), placeName(p.birthLocation) || '—'],
       [bt('Gender','性别'), p.isMale ? bt('Male','男') : bt('Female','女')],
       [bt('Zodiac','生肖'), bt(`${p.animal} (${p.animalCN})`, zhTermText(`${p.animal} (${p.animalCN})`))],
       [bt('Day Master','日主'), bt(`${stems[p.bazi.dayStemIdx]} (${stemCN[p.bazi.dayStemIdx]})`, zhTermText(`${stems[p.bazi.dayStemIdx]} (${stemCN[p.bazi.dayStemIdx]})`))],
@@ -5334,15 +5334,22 @@ const ROW_LABEL_ZH = {
   'Overall Compatibility Score':'总体契合度评分','Total Bone Weight Gap':'骨重差距',
   'Exact Jiao Yun Moment (first cycle)':'交运时刻（首运）','English Name':'英文姓名','Chinese Name':'中文姓名','Gender':'性别','Birth Date & Time':'出生日期与时间','Lunar Birth Date':'农历生辰','Zodiac Animal':'生肖','Kua Group & Number':'命卦组别与命卦数'
 };
-function trLabel(label) { return (lang === 'zh' && ROW_LABEL_ZH[label]) ? `${ROW_LABEL_ZH[label]} / ${label}` : label; }
+function trLabel(label) { return (lang === 'zh' && ROW_LABEL_ZH[label]) ? ROW_LABEL_ZH[label] : label; }
 
 // CHINESE LANGUAGE FIX: section headers like "Name Analysis (姓名学)" always showed English first
 // regardless of the toggle. This flips the primary/parenthetical order based on the active language,
 // so Chinese-primary is genuinely shown (not just present) when Chinese is selected.
+// Chinese headings for the titles whose Chinese part in brackets does not say everything the English part does.
+const FLIP_TITLE_ZH = {
+  'Da Yun Annual Deep Reading - Current Year + Next 2 Years (大运流年深度解读)': '大运流年深度解读（今年及后两年）',
+  'Yearly Insights - Current and Next Li Chun Year (流年书)': '流年书（本立春年及下一年）',
+  'Annual Deep Reading - Current Year + Next 2 Years (流年深度解读)': '流年深度解读（今年及后两年）',
+};
 function flipTitle(text) {
+  if (lang === 'zh' && FLIP_TITLE_ZH[text]) return FLIP_TITLE_ZH[text];
   const m = text.match(/^(.+?)\s*\(([^)]+)\)\s*$/);
   if (!m) return text;
-  return lang === 'zh' ? `${m[2]} (${m[1]})` : text;
+  return lang === 'zh' ? m[2].replace(/\s*-\s*[A-Za-z].*$/, '') : text;
 }
 
 // ENHANCEMENT (this round): wraps a whole major section (which currently starts with a
@@ -5420,28 +5427,33 @@ const PILL_LABEL_ZH = {
   'Life Partner':'伴侣','Business Partner':'事业伙伴','Karmic Debt':'因果业力',
   '3-Year Monthly Da Yun Forecast':'未来三年逐月大运预测'
 };
+// A country or region from the app's own lists, in Chinese when that is the language; anything typed is kept.
+function placeName(name) {
+  if (lang !== 'zh' || !name) return name;
+  return (typeof ZH_REGION_NAMES !== 'undefined' && ZH_REGION_NAMES[name]) || ZH_UI_PHRASES[name] || name;
+}
 function trPill(text) {
   if (lang !== 'zh') return text;
-  if (PILL_LABEL_ZH[text]) return `${PILL_LABEL_ZH[text]} / ${text}`;
+  if (PILL_LABEL_ZH[text]) return PILL_LABEL_ZH[text];
   let m;
   // Handle "X Compatibility with Y (Life/Business Partner)" pattern dynamically
   if ((m = text.match(/^(.+?) Compatibility with (.+?) \((Life Partner|Business Partner)\)$/))) {
     const moduleZh = { 'Astrology':'占星','Bone Weight':'称骨','I Ching':'易经','Numerology':'数字命理','Qi Men Dun Jia':'奇门遁甲','Zi Wei Dou Shu':'紫微斗数' }[m[1]] || m[1];
     const partnerZh = m[3] === 'Life Partner' ? '伴侣' : '事业伙伴';
-    return `${moduleZh}契合度 - ${m[2]}（${partnerZh}）/ ${text}`;
+    return `${moduleZh}契合度 - ${m[2]}（${partnerZh}）`;
   }
   // Handle "X vs BaZi Compatibility" pattern (Name compatibility sections)
   if ((m = text.match(/^(English|Chinese) Name vs BaZi Compatibility$/))) {
-    return `${m[1] === 'Chinese' ? '中文' : '英文'}姓名与八字契合度 / ${text}`;
+    return `${m[1] === 'Chinese' ? '中文' : '英文'}姓名与八字契合度`;
   }
-  if (text === 'Combined Name (English + Chinese) vs BaZi Compatibility') return `中英文姓名综合八字契合度 / ${text}`;
-  if ((m = text.match(/^(\d{4}) Da Yun Annual Deep Reading$/))) return `${m[1]}年大运流年深度解读 / ${text}`;
-  if ((m = text.match(/^(\d{4}) Yearly Insights$/))) return `${m[1]}年流年书 / ${text}`;
-  if ((m = text.match(/^(\d{4}) Annual Sector Guide$/))) return `${m[1]}年九宫方位指南 / ${text}`;
-  if (text === 'Natal Chart Notes - Stars, Growth Phases, Ten-God Counts') return `命盘批注——神煞、长生、十神计数 / ${text}`;
+  if (text === 'Combined Name (English + Chinese) vs BaZi Compatibility') return `中英文姓名综合八字契合度`;
+  if ((m = text.match(/^(\d{4}) Da Yun Annual Deep Reading$/))) return `${m[1]}年大运流年深度解读`;
+  if ((m = text.match(/^(\d{4}) Yearly Insights$/))) return `${m[1]}年流年书`;
+  if ((m = text.match(/^(\d{4}) Annual Sector Guide$/))) return `${m[1]}年九宫方位指南`;
+  if (text === 'Natal Chart Notes - Stars, Growth Phases, Ten-God Counts') return `命盘批注——神煞、长生、十神计数`;
   // Handle "X Compatibility - Life/Business Partner" pattern dynamically
   if ((m = text.match(/^(.+?) - (Life Partner|Business Partner)$/))) {
-    if (PILL_LABEL_ZH[m[1]] && PILL_LABEL_ZH[m[2]]) return `${PILL_LABEL_ZH[m[1]]} - ${PILL_LABEL_ZH[m[2]]} / ${text}`;
+    if (PILL_LABEL_ZH[m[1]] && PILL_LABEL_ZH[m[2]]) return `${PILL_LABEL_ZH[m[1]]} - ${PILL_LABEL_ZH[m[2]]}`;
   }
   return text;
 }
@@ -6011,7 +6023,7 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
   } else if (type === 'iching') {
       const mh = p.meiHua;
       const hexInfo = mh.hexInfo;
-      const hexNameBT = bt(hexInfo.en, `${hexInfo.cn} (${hexInfo.py})`);
+      const hexNameBT = bt(hexInfo.en, hexInfo.cn);
       const upperEl = bt(mh.upperTrigram.elemEN, mh.upperTrigram.elemZH), lowerEl = bt(mh.lowerTrigram.elemEN, mh.lowerTrigram.elemZH);
       const upperName = bt(mh.upperTrigram.en, mh.upperTrigram.cn), lowerName = bt(mh.lowerTrigram.en, mh.lowerTrigram.cn);
       chars = bt(`Hexagram #${mh.hexNo}, ${hexNameBT} - upper trigram ${upperName} (${mh.upperTrigram.symbol}) over lower trigram ${lowerName} (${mh.lowerTrigram.symbol}), with the ${mh.movingLine === 1 ? '1st' : mh.movingLine === 2 ? '2nd' : mh.movingLine === 3 ? '3rd' : mh.movingLine + 'th'} line active.`,
@@ -6086,7 +6098,9 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       traits = res.score >= 80 ? bt('A plate that fits your chart well.','与您命盘相当契合的车牌。') : res.score >= 60 ? bt('A moderately fitting plate.','契合度中等的车牌。') : bt('A plate that fits your chart poorly.','与您命盘契合度偏低的车牌。');
       hl = res.hl; pos = res.pos; neg = res.neg; cau = res.cau;
   } else if (type === 'address') {
-      const res = extraData.auditResult; const addr = extraData.address; const partnerP = extraData.partnerP;
+      const res = extraData.auditResult;
+      // The number scoring's cautions, worded for an address.
+      const addressCaution = (t) => t.replace('Unfavourable elements outweigh favourable ones - for an important number, choose another.', 'Unfavourable elements outweigh favourable ones - weigh this if you are still choosing the address.').replace('A number is only a minor influence', 'The address digits are only a minor influence').replace('忌神数字多于喜用，重要号码宜另选。', '忌神数字多于喜用，如仍在选择住址，宜一并考虑。').replace('号码只是辅助', '地址数字只是辅助'); const addr = extraData.address; const partnerP = extraData.partnerP;
       const full = extraData.fullResult; // {score, digitScore, baZhai, flyingStar} - see computeAddressFullCompatibility
       const overallScore = full ? full.score : res.score;
       // ENHANCEMENT (reported: "the address should take into consideration the ba zhai and flying star
@@ -6115,7 +6129,7 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       hl = res.hl.slice();
       if (full && full.baZhai) hl.push(bt(`Ba Zhai: ${full.baZhai.star} (${full.baZhai.rating}) at the ${full.baZhai.direction} facing direction.`, `八宅：${full.baZhai.direction}朝向为${full.baZhai.star}（${full.baZhai.rating}）。`));
       if (full && full.flyingStar) hl.push(bt(`Flying Star: Facing Star ${full.flyingStar.facingStarNum}, Mountain Star ${full.flyingStar.mountainStarNum} (Period ${full.flyingStar.period}).`, `飞星：向星${full.flyingStar.facingStarNum}，山星${full.flyingStar.mountainStarNum}（第${full.flyingStar.period}运）。`));
-      pos = res.pos; neg = res.neg; cau = res.cau;
+      pos = res.pos; neg = res.neg; cau = res.cau.map(addressCaution);
   } else if (type === 'physiognomy') {
       // Findings come only from what this person entered in the Face and Palm calculators. This app cannot see a face
       // or a hand, so with nothing on file it describes the method and states no finding.
@@ -6454,7 +6468,7 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       const englishStrokeCaveat = '';
       chars = bt(`Five Grids Name Analysis (based on your ${usedChinese ? 'Chinese' : 'English'} name): Tian Ge ${p.tianGe}, Ren Ge ${p.renGe}, Di Ge ${p.diGe}, Zong Ge ${p.zongGe}.`, `五格姓名分析（依据您的${usedChinese ? '中文' : '英文'}姓名）：天格${p.tianGe}，人格${p.renGe}，地格${p.diGe}，总格${p.zongGe}。`);
       exp = bt(`Each grid represents a different life phase - Tian Ge (heritage/elders), Ren Ge (self/core personality), Di Ge (foundation/early life), and Zong Ge (overall destiny). ${usedChinese ? `Calculated from the ${p.chineseNameCompat.script} stroke count of each character, as your Chinese name is written. The English name is scored separately (Cheiro's numbers).` : 'Calculated from a Pythagorean letter-value analysis of your English name, since no Chinese name is on file.'} ${keyGridsNote}${englishStrokeCaveat}`,
-        `每一格代表人生的不同阶段——天格（祖荫／长辈）、人格（自我／核心性格）、地格（根基／早年）、总格（整体命运）。${usedChinese ? `依据您中文姓名每个字的${p.chineseNameCompat && p.chineseNameCompat.script === 'simplified' ? '简体' : '传统'}笔画数推算（按姓名原字体）；英文姓名另以Cheiro数字学评分。` : '由于未提供中文姓名，改以英文姓名的字母数字命理（毕达哥拉斯数值）推算。'} ${keyGridsNote}${englishStrokeCaveat}`);
+        `每一格代表人生的不同阶段——天格（祖荫／长辈）、人格（自我／核心性格）、地格（根基／早年）、总格（整体命运）。${usedChinese ? `依据您中文姓名每个字的${p.chineseNameCompat && p.chineseNameCompat.script === 'simplified' ? '简体' : '传统'}笔画数推算（按姓名原字体）；英文姓名另以凯罗数字学评分。` : '由于未提供中文姓名，改以英文姓名的字母数字命理（毕达哥拉斯数值）推算。'} ${keyGridsNote}${englishStrokeCaveat}`);
       traits = bt(`The interaction between grids shows how inherited traits (Tian Ge) combine with core personality (Ren Ge) to shape your overall life trajectory (Zong Ge). Per the classical 81-number fortune table, your Ren Ge (core personality grid) reads as ${fRen.label.en.toLowerCase()}.`,
         `五格之间的互动显示先天特质（天格）如何与核心性格（人格）结合，塑造您整体的人生轨迹（总格）。依传统八十一数吉凶表，您的人格（核心性格格）判定为${fRen.label.zh}。`);
       hl = bt([`Tian Ge ${p.tianGe} anchors your inherited/family context.`, `Ren Ge ${p.renGe} (${fRen.theme}) anchors your core personality - ${fRen.label.en}.`, `Zong Ge ${p.zongGe} (${fZong.theme}) anchors your overall destiny arc - ${fZong.label.en}.`],
@@ -6613,7 +6627,7 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
         const tableRows = pairs.map(pr => bt(`${pr.a.label} ↔ ${pr.b.label}: ${pr.cr.score}%`, `${pr.a.label} ↔ ${pr.b.label}：${pr.cr.score}%`)).join(bt('; ', '；'));
         chars = bt(`Full household compatibility: ${roster.length} people, ${pairs.length} pair${pairs.length===1?'':'s'} compared, overall household score ${overall}%. ${tableRows}.`, `完整家庭契合度：共 ${roster.length} 人，比对 ${pairs.length} 对，家庭总体评分 ${overall}%。${tableRows}。`);
         const approxOccupants = roster.some(r => r.profile.isOccupantApproximate !== undefined && (r.profile.isOccupantApproximate || r.profile.timeUnknown));
-        exp = bt(`This score is computed the same way as this app's own Life Partner and Business Partner compatibility readings - Day Master elements, year branches, NaYin, Useful God, Kua group, I Ching, Numerology, Qi Men Dun Jia, Western Astrology and the current Da Yun. Rules made only for couples (day branches, the marriage matching 吕才合婚 and Discepolo's couple points) count for you and your Life Partner alone; every other pair uses Ptolemy's rule for the Western factor. It is applied to EVERY pair of people living in the household at once, not only you against one other person.`, `此评分的计算方式与本应用的伴侣及事业伙伴契合度解读完全相同——基于日主五行、年支、纳音、用神、命卦组别、易经、数字命理、奇门遁甲、西方占星及当前大运。仅用于婚恋的规则（日支、吕才合婚与Discepolo合盘积分）只计于您与生活伴侣；其他各对的西方占星一项采用托勒密两盘友好法。此评分应用于家中每一对成员，而不仅是您与单一一人之间的比对。`);
+        exp = bt(`This score is computed the same way as this app's own Life Partner and Business Partner compatibility readings - Day Master elements, year branches, NaYin, Useful God, Kua group, I Ching, Numerology, Qi Men Dun Jia, Western Astrology and the current Da Yun. Rules made only for couples (day branches, the marriage matching 吕才合婚 and Discepolo's couple points) count for you and your Life Partner alone; every other pair uses Ptolemy's rule for the Western factor. It is applied to EVERY pair of people living in the household at once, not only you against one other person.`, `此评分的计算方式与本应用的伴侣及事业伙伴契合度解读完全相同——基于日主五行、年支、纳音、用神、命卦组别、易经、数字命理、奇门遁甲、西方占星及当前大运。仅用于婚恋的规则（日支、吕才合婚与迪谢波洛合盘积分）只计于您与生活伴侣；其他各对的西方占星一项采用托勒密两盘友好法。此评分应用于家中每一对成员，而不仅是您与单一一人之间的比对。`);
         traits = bt(overall >= 75 ? `A strongly harmonious household overall - most pairings reinforce rather than clash.` : overall >= 50 ? `A workable, ordinary household mix - some pairings are naturally easier than others, which is the norm rather than a concern.` : `A household with more friction points than usual across its pairings - worth using the individual pairwise readings below to plan around specific relationships rather than treating the household as a single unit.`,
           overall >= 75 ? `整体上是一个和谐度很高的家庭 —— 大多数配对彼此增益而非冲突。` : overall >= 50 ? `属于普通、可运作的家庭组合 —— 部分配对本就比其他配对更轻松相处，这是常态而非隐忧。` : `此家庭在各配对之间的摩擦点多于一般水平 —— 建议参考下方各对的个别解读，针对具体关系分别规划，而非将整个家庭视为单一整体。`);
         hl = [bt(`Overall household score: ${overall}%.`, `家庭总体评分：${overall}%。`), bt(`Strongest pairing: ${strongest.a.label} ↔ ${strongest.b.label} (${strongest.cr.score}%).`, `契合度最高：${strongest.a.label} ↔ ${strongest.b.label}（${strongest.cr.score}%）。`)].concat(pairs.length > 1 ? [bt(`Most in need of active management: ${weakest.a.label} ↔ ${weakest.b.label} (${weakest.cr.score}%).`, `最需主动经营：${weakest.a.label} ↔ ${weakest.b.label}（${weakest.cr.score}%）。`)] : []);
@@ -6826,10 +6840,10 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       } else if (synastry) {
         const band = synastry.band, high = synastry.points >= 10;
         chars = bt(`Astrology compatibility with ${partnerP.displayName} (${partnerLabel}) by Discepolo's points method: ${synastry.points} points, which he calls "${band.en}". Sun signs: ${p.astro.en} and ${partnerP.astro.en}, an astrologically ${relation} pairing.`,
-          `与${partnerLabel}${partnerP.displayName}的占星契合度（Discepolo积分法）：${synastry.points}分，属「${band.zh}」。太阳星座：${p.astro.en}与${partnerP.astro.en}，占星上属${relZh}配对。`);
+          `与${partnerLabel}${partnerP.displayName}的占星契合度（迪谢波洛积分法）：${synastry.points}分，属「${band.zh}」。太阳星座：${p.astro.en}与${partnerP.astro.en}，占星上属${relZh}配对。`);
         exp = bt(`Ciro Discepolo and Luigi Miele's method adds points: 8 when one Sun is conjunct the other Moon (11 within 2°), 4 for each other aspect between the Sun, Moon or Ascendant of one and those of the other, 5 for destiny signs (the same, opposite or square Sun signs), and 4 for each Venus-Mars aspect. Bands: under 5 negligible, 5-9 mediocre, 10-14 important, 15-20 very important, over 20 excellent. Ascendants counted here: ${synastry.ascendants} of 2.`,
-          `Discepolo与Luigi Miele的方法为累计积分：一方太阳与另一方月亮合相8分（2°以内11分）；双方太阳、月亮、上升点之间的其他相位各4分；命运星座（太阳星座相同、对宫或四分）5分；金星与火星的相位各4分。分级：5分以下几乎没有联系，5至9分平常，10至14分重要，15至20分非常重要，20分以上极佳。本次计入的上升点：2个中的${synastry.ascendants}个。`);
-        traits = bt(`The points measure how strongly the two charts connect. Discepolo cautions that hard aspects from one person's Mars to the other's Sun, Moon or Ascendant weigh against a high total.`, `积分衡量两盘联系的强弱。Discepolo提醒：若一方火星与另一方太阳、月亮或上升点成凶相，即使总分高也要打折扣。`);
+          `迪谢波洛与米耶莱的方法为累计积分：一方太阳与另一方月亮合相8分（2°以内11分）；双方太阳、月亮、上升点之间的其他相位各4分；命运星座（太阳星座相同、对宫或四分）5分；金星与火星的相位各4分。分级：5分以下几乎没有联系，5至9分平常，10至14分重要，15至20分非常重要，20分以上极佳。本次计入的上升点：2个中的${synastry.ascendants}个。`);
+        traits = bt(`The points measure how strongly the two charts connect. Discepolo cautions that hard aspects from one person's Mars to the other's Sun, Moon or Ascendant weigh against a high total.`, `积分衡量两盘联系的强弱。迪谢波洛提醒：若一方火星与另一方太阳、月亮或上升点成凶相，即使总分高也要打折扣。`);
         hl = [bt(`${synastry.points} points - ${band.en}.`, `${synastry.points}分——${band.zh}。`), ...topContacts];
         pos = [bt('A published method with fixed points, so every point can be traced to a contact above.', '公开发表、分值固定的方法，每一分都可追溯到上列相位。')];
         neg = [bt('It measures connection, not ease: a square or opposition earns the same points as a trine.', '它衡量的是联系而非顺逆：四分、对分与三分得分相同。')];
@@ -7519,7 +7533,10 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
   // lets the PDF generator pull the exact same data every section already computes directly, rather
   // than trying to parse it back out of rendered HTML/images. The live app's own rendering path
   // (rawOnly left false/undefined) is completely unaffected.
-  const noFeatures = (type === 'face' && !computeXiangShuReading((extraData && extraData.face) || {})) || (/^palm_/.test(type) && !computePalmReading(extraData && extraData.palm));
+  // No remedies where there is nothing to read: no face or palm features on file, or no household members recorded.
+  const noFeatures = (type === 'face' && !computeXiangShuReading((extraData && extraData.face) || {})) || (/^palm_/.test(type) && !computePalmReading(extraData && extraData.palm))
+    || (type === 'physiognomy' && !computeXiangShuReading((extraData && extraData.face) || {}) && !computePalmReading(extraData && extraData.palm))
+    || (type === 'bazhai_occupants' && !((extraData && extraData.people) || []).length);
   // The Bone Weight pairing only sets two verses side by side, so it carries no advice.
   if (!noFeatures && type !== 'boneweight_compat' && !(type === 'qmdj_door' && extraData.isGood && qmdjIsVoid(p.qmdj, extraData.pal))) opts = { ...(opts || {}), advice: deepAdvice(type, p, extraData) };
   const hourBased = /^(qmdj|ziwei|boneweight|iching|da_liu_ren|da_yun|dayun|astro|cross_system|compat_|chart|bazi)/.test(type);
@@ -7984,7 +8001,9 @@ function yiStarTag(id) {
   return yiTag(yiBil(s.en, s.zh), pol, bt(`${s.en} (${s.zh}) - traditionally: ${s.mean.en}.`, `${s.zh}——传统上：${s.mean.zh}。`));
 }
 function yiPhaseHTML(phase) {
-  return `<strong>${yiBil(phase.en, phase.zh)}</strong> - ${bt(YI_PHASE_MEAN[phase.index].en, YI_PHASE_MEAN[phase.index].zh)}`;
+  // The meaning opens with the phase name; it is dropped here because the name is already shown.
+  const meaning = bt(YI_PHASE_MEAN[phase.index].en, YI_PHASE_MEAN[phase.index].zh).replace(new RegExp(`^${bt(phase.en, phase.zh)}\\s*[:：]\\s*`), '');
+  return `<strong>${yiBil(phase.en, phase.zh)}</strong> - ${meaning}`;
 }
 function yiLiChunYearNow() {
   return currentBaZiYear();
@@ -8412,7 +8431,7 @@ const ZERI_TIER_COLORS = {
 };
 const ZERI_GOOD_TIERS = ['Auspicious', 'Highly Auspicious', 'Extremely Auspicious'];
 const ZERI_TIER_LABEL_ZH = { 'Neutral':'平', 'Extremely Inauspicious':'极凶', 'Highly Inauspicious':'大凶', 'Inauspicious':'凶', 'Auspicious':'吉', 'Highly Auspicious':'大吉', 'Extremely Auspicious':'极吉' };
-function trTier(tier) { return bt(tier, `${ZERI_TIER_LABEL_ZH[tier] || tier} / ${tier}`); }
+function trTier(tier) { return bt(tier, ZERI_TIER_LABEL_ZH[tier] || tier); }
 function renderAuspiciousDatesList(startDateStr, tier, p) {
   const start = startDateStr ? new Date(startDateStr + 'T00:00:00') : new Date();
   let matches = [];
@@ -8766,7 +8785,7 @@ function cheiroHarmonyText(c) {
   const t = {
     same: ['your name number is the same - in harmony', '姓名数与之相同——相合'],
     series: ['your name number is in the same sympathetic series - in harmony', '姓名数与之同属相应组——相合'],
-    clash: ['your name number makes a 4-and-8 pairing with it, which Cheiro advises changing', '与生日数成4、8组合，Cheiro建议改动'],
+    clash: ['your name number makes a 4-and-8 pairing with it, which Cheiro advises changing', '与生日数成4、8组合，凯罗建议改动'],
     none: ['your name number is not in the same series', '与生日数不同组']
   }[c.harmony];
   return t ? bt(t[0], t[1]) : '';
@@ -8777,7 +8796,7 @@ function renderEnglishNameCompatBlock(p) {
   const meaning = c.meaning ? bt(c.meaning.en, c.meaning.zh) : '';
   const sums = c.parts.map((x) => `${x.word} = ${x.total}${x.total > 9 ? ` → ${x.digit}` : ''}`).join(' · ');
   return `<article class="reading">
-    <span class="pill">${bt('English Name (Cheiro)', '英文姓名（Cheiro数字学）')}</span>
+    <span class="pill">${bt('English Name (Cheiro)', '英文姓名（凯罗数字学）')}</span>
     ${renderInfoRows([
       { label: bt('Letters', '字母数值'), value: sums, color: 'var(--plum)', bg: '#fff' },
       { label: bt('Name number', '姓名数'), value: c.compound === c.number ? `${c.number}` : `${c.compound} → ${c.number}`, color: 'var(--plum)', bg: '#fff' },
@@ -8785,7 +8804,7 @@ function renderEnglishNameCompatBlock(p) {
       { label: bt('Birth number', '生日数'), value: c.birthNumber ? `${c.birthNumber} - ${cheiroHarmonyText(c)}` : '—', color: 'var(--plum)', bg: '#fff' }
     ])}
     ${meaning ? `<div class="calc-box">${bt(`${c.compound}: ${meaning}.`, `${c.compound}：${meaning}。`)}</div>` : ''}
-    <div class="calc-box" style="font-size:11px">${bt("Method: Cheiro's Book of Numbers (1926), using the Chaldean letter values: each word is reduced to one digit and the digits are added. It is a Western system and is not scored against your BaZi elements, so it is not blended with the Chinese name score. Cheiro reads the name you are most often called by; this uses the first and last name on your profile.", '方法：Cheiro《数字之书》（1926年），采用迦勒底字母数值：各单词分别化为一位数后相加。此为西方体系，不与八字五行评分，故不与中文姓名分数合并。Cheiro主张以最常被称呼的名字计算；此处采用档案中的名与姓。')}</div>
+    <div class="calc-box" style="font-size:11px">${bt("Method: Cheiro's Book of Numbers (1926), using the Chaldean letter values: each word is reduced to one digit and the digits are added. It is a Western system and is not scored against your BaZi elements, so it is not blended with the Chinese name score. Cheiro reads the name you are most often called by; this uses the first and last name on your profile.", '方法：凯罗《数字之书》（1926年），采用迦勒底字母数值：各单词分别化为一位数后相加。此为西方体系，不与八字五行评分，故不与中文姓名分数合并。凯罗主张以最常被称呼的名字计算；此处采用档案中的名与姓。')}</div>
   </article>`;
 }
 
@@ -9080,7 +9099,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
              auto-populated from the selected birth country/city (see the country/city select wiring
              further down this file) and is folded into the Gregorian Birth tile instead, as a 3rd line,
              so anyone checking the True Solar Time basis of their chart can still see it at a glance. -->
-        ${overviewTile(bt('Gregorian Birth','阳历出生'), `${p.birthdate}<br>${p.birthtime}${p.birthLocation ? ` · ${p.birthLocation}` : ''}${typeof p.birthLongitude === 'number' ? `<br><span style="font-size:11px;font-weight:400;color:var(--muted)">${p.birthLongitude.toFixed(2)}°  ·  ${birthClockLabel(p)}</span>` : ''}`)}
+        ${overviewTile(bt('Gregorian Birth','阳历出生'), `${p.birthdate}<br>${p.birthtime}${p.birthLocation ? ` · ${placeName(p.birthLocation)}` : ''}${typeof p.birthLongitude === 'number' ? `<br><span style="font-size:11px;font-weight:400;color:var(--muted)">${p.birthLongitude.toFixed(2)}°  ·  ${birthClockLabel(p)}</span>` : ''}`)}
         ${overviewTile(bt('Lunar Birth','农历出生'), bt(p.lunar.fullLunarEN, p.lunar.fullLunarCN))}
         ${overviewTile(bt('Day Master','日主'), `${stems[p.bazi.dayStemIdx]} (${stemCN[p.bazi.dayStemIdx]})`)}
         ${overviewTile(bt('Bone Weight','骨重'), `${p.boneWeight.displayStr} (${p.boneWeight.total} ${bt('Liang','两')})`)}
@@ -9240,10 +9259,10 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
       <div${tenGodTip(stemTG)} style="text-align:center;padding:8px 4px;border-bottom:1px dashed var(--line)">
         <div style="display:flex;justify-content:center;gap:4px;align-items:baseline">
           <span style="font-size:26px;font-weight:700;color:${isDayPillar ? 'var(--plum)' : 'var(--ink)'}">${stemCN[stemIdx]}</span>
-          <span style="font-size:9px;font-weight:700;padding:1px 3px;border-radius:3px;background:${isDayPillar?'var(--gold)':'var(--goldsoft)'};color:${isDayPillar?'#fff':'var(--plum)'}">${stemTG.abbr}</span>
+          <span style="font-size:9px;font-weight:700;padding:1px 3px;border-radius:3px;background:${isDayPillar?'var(--gold)':'var(--goldsoft)'};color:${isDayPillar?'#fff':'var(--plum)'}">${bt(stemTG.abbr, stemTG.cn)}</span>
         </div>
         <div style="font-size:10px;color:var(--muted)">${stems[stemIdx].split(' ')[0]} · ${bt(stems[stemIdx].split('· ')[1]||'', elemCN[stemElemIdx])}</div>
-        <div style="font-size:9px;color:var(--muted)">${bt(stemTG.en, stemTG.cn)}</div>
+        <div style="font-size:9px;color:var(--muted)">${bt(stemTG.en, '\u00a0')}</div>
       </div>
       <div style="text-align:center;padding:8px 4px;border-bottom:1px dashed var(--line)">
         <div style="font-size:26px;font-weight:700;color:var(--ink)">${branchCN[branchIdx]}</div>
@@ -9254,7 +9273,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
         ${hiddenList.map(hsi => { const htg = getTenGod(p.bazi.dayStemIdx, hsi); return `
         <div${tenGodTip(htg, bt('A hidden stem: an element tucked inside the branch that still acts on the chart.', '藏干：藏于地支之内、仍对命局发挥作用的天干。'))} style="display:flex;justify-content:space-between;align-items:center;font-size:10px;padding:2px 4px;margin:2px 0;background:#f9f7f2;border-radius:4px">
           <span style="font-weight:700;color:var(--ink)">${stemCN[hsi]} ${stems[hsi].split(' ')[0]}</span>
-          <span style="font-weight:700;color:var(--plum)">${htg.abbr} ${htg.cn}</span>
+          <span style="font-weight:700;color:var(--plum)">${bt(`${htg.abbr} ${htg.cn}`, htg.cn)}</span>
         </div>`; }).join('')}
       </div>
     </div>`;
@@ -9266,7 +9285,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
       ${pillarCard(bt('Month','月'), bt('月','Month'), String(Number((p.birthdate||'').split('-')[1])), p.bazi.monthStemIdx, p.bazi.monthBranchIdx, tg.monthStem, false, 'month')}
       ${pillarCard(bt('Year','年'), bt('年','Year'), (p.birthdate||'').split('-')[0], p.bazi.yearStemIdx, p.bazi.yearBranchIdx, tg.yearStem, false, 'year')}
     </div>
-    <div class="calc-box" style="font-size:11px;margin-top:8px">${bt('DM = Day Master · EG = Eating God · HO = Hurting Officer · DW/IW = Direct/Indirect Wealth · DO/7K = Direct Officer/Seven Killings · DR/IR = Direct/Indirect Resource · RW = Rob Wealth · P = Peer. All Ten God labels are relative to your Day Master.', 'DM日元 · EG食神 · HO伤官 · DW/IW正财/偏财 · DO/7K正官/七杀 · DR/IR正印/偏印 · RW劫财 · P比肩。以上十神标签均相对于您的日主而定。')}</div>
+    <div class="calc-box" style="font-size:11px;margin-top:8px">${bt('DM = Day Master · EG = Eating God · HO = Hurting Officer · DW/IW = Direct/Indirect Wealth · DO/7K = Direct Officer/Seven Killings · DR/IR = Direct/Indirect Resource · RW = Rob Wealth · P = Peer. All Ten God labels are relative to your Day Master.', '以上十神标签均相对于您的日主而定。')}</div>
   `;
 
   // ENHANCEMENT (this round): Karmic Debt / Past-Life analysis, added at the end of Ming Li per
@@ -10170,7 +10189,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
   const tiList = (good) => [1,2,3,4,5,6,7,8].filter(n => elementsAgree(myTi.elemIdx, TRIGRAM_ELEM_IDX[n]) === good).map(n => `${TRIGRAMS[n].cn} ${TRIGRAMS[n].symbol}`).join('、');
   const mhUpperName = bt(p.meiHua.upperTrigram.en, p.meiHua.upperTrigram.cn), mhLowerName = bt(p.meiHua.lowerTrigram.en, p.meiHua.lowerTrigram.cn);
   const ichingRows = renderPillarStyleTable([
-    { label: 'Natal Hexagram', value: `#${p.hexNo} ${bt(p.meiHua.hexInfo.en, `${p.meiHua.hexInfo.cn} (${p.meiHua.hexInfo.py})`)} - ${mhUpperName} ${p.meiHua.upperTrigram.symbol} / ${mhLowerName} ${p.meiHua.lowerTrigram.symbol} (${bt('Line','爻')} ${p.meiHua.movingLine} ${bt('moving','动')})`, color: 'var(--plum)' },
+    { label: 'Natal Hexagram', value: `#${p.hexNo} ${bt(p.meiHua.hexInfo.en, p.meiHua.hexInfo.cn)} - ${mhUpperName} ${p.meiHua.upperTrigram.symbol} / ${mhLowerName} ${p.meiHua.lowerTrigram.symbol} (${bt('Line','爻')} ${p.meiHua.movingLine} ${bt('moving','动')})`, color: 'var(--plum)' },
     { label: 'Self Trigram', value: `${myTi.trigram.cn} ${myTi.trigram.symbol}`, color: 'var(--plum)' },
     { label: 'Compatible Trigrams', value: tiList(true), color: 'var(--success)' },
     { label: 'Incompatible Trigrams', value: tiList(false), color: 'var(--danger)' }
@@ -10402,7 +10421,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
           return `<div class="calc-box" style="margin-bottom:10px"><strong>${bt('Astrology Compatibility (Ptolemy)','占星契合度（托勒密两盘友好法）')}: <span style="font-size:18px;color:var(--plum)">${bt(`${f.good} of ${f.places}`, `${f.places}处中${f.good}处`)}</span> ${bt('places friendly', '星座相合')}</strong></div>`;
         }
         const syn = computePairSynastry(p, targetP, chartA, chartB);
-        return `<div class="calc-box" style="margin-bottom:10px"><strong>${bt('Astrology Compatibility (Discepolo)','占星契合度（Discepolo积分法）')}: <span style="font-size:18px;color:var(--plum)">${syn.points} ${bt('points', '分')}</span> - ${bt(syn.band.en, syn.band.zh)}</strong></div>`;
+        return `<div class="calc-box" style="margin-bottom:10px"><strong>${bt('Astrology Compatibility (Discepolo)','占星契合度（迪谢波洛积分法）')}: <span style="font-size:18px;color:var(--plum)">${syn.points} ${bt('points', '分')}</span> - ${bt(syn.band.en, syn.band.zh)}</strong></div>`;
       };
       let blocks = '';
       if (u?.partner) {
@@ -10595,7 +10614,7 @@ function generateSummaryCardHTML(focusP, compareP, isBusiness, isZh, prefix = 'i
            rebuilt in a previous round to match that chart-level tile's SIZE and STYLING, but that one
            extra sub-line's actual content was missed. Reusing the exact same format string here so the
            two are now genuinely identical, not just visually similar. -->
-      ${keyFactsTile(keyFactsLabels[0], `${focusP.birthdate}<br>${focusP.birthtime}${focusP.birthLocation ? ` · ${focusP.birthLocation}` : ''}${typeof focusP.birthLongitude === 'number' ? `<br><span style="font-size:11px;font-weight:400;opacity:0.75">${focusP.birthLongitude.toFixed(2)}°  ·  ${birthClockLabel(focusP)}</span>` : ''}`)}
+      ${keyFactsTile(keyFactsLabels[0], `${focusP.birthdate}<br>${focusP.birthtime}${focusP.birthLocation ? ` · ${placeName(focusP.birthLocation)}` : ''}${typeof focusP.birthLongitude === 'number' ? `<br><span style="font-size:11px;font-weight:400;opacity:0.75">${focusP.birthLongitude.toFixed(2)}°  ·  ${birthClockLabel(focusP)}</span>` : ''}`)}
       ${keyFactsTile(keyFactsLabels[1], bt(focusP.lunar.fullLunarEN, focusP.lunar.fullLunarCN))}
       ${keyFactsTile(keyFactsLabels[2], `${stems[focusP.bazi.dayStemIdx]} (${stemCN[focusP.bazi.dayStemIdx]})`)}
       ${keyFactsTile(keyFactsLabels[3], focusP.boneWeight.displayStr)}
@@ -11224,7 +11243,7 @@ function buildHourlyDayHTML(p, blocks, nameCompat, elemNames, elemNamesZH) {
     const renElem = nameCompat ? ['Wood','Fire','Earth','Metal','Water'].indexOf(nameCompat.grids[1].elem) : -1;
     const nameNote = renElem >= 0 ? bt(
       ` The core grid (人格) of your Chinese name is ${nameCompat.grids[1].elem}, which ${renElem === b.elemIdx ? 'matches this hour\'s element, adding reinforcement' : 'differs from this hour\'s element'}.`,
-      `您中文名字的人格五行为${elemNamesZH[nameCompat.grids[1].elem]}，${renElem === b.elemIdx ? '与本时辰五行相同，增添助力' : '与本时辰五行不同'}。`
+      `您中文名字的人格五行为${elemNamesZH[renElem]}，${renElem === b.elemIdx ? '与本时辰五行相同，增添助力' : '与本时辰五行不同'}。`
     ) : '';
     const hourGod = zeriPathGod(b.hourBranchIdx, b.dayBranchIdx); // 时辰黄道黑道
     // The activity list comes from the hour god alone, so an hour that rates poorly drops it.
@@ -11258,7 +11277,7 @@ function buildHourlyDayHTML(p, blocks, nameCompat, elemNames, elemNamesZH) {
         <span style="color:#fff;background:${ratingColor};padding:2px 10px;border-radius:10px;font-size:11px;font-weight:700">${ratingLabel}</span>
       </div>
       <div style="font-size:12px;color:var(--muted);margin:4px 0 8px">${bt('Hour Pillar','时柱')}: ${b.stemCN}${b.branchCN} · ${bt('Palace','宫位')} ${b.palace}${b.isYiMaPalace ? (b.isKongPalace ? bt(' · 🐎 Yi Ma (Void - travel not suggested)',' · 🐎 驿马（逢空，不宜出行）') : poor ? bt(' · 🐎 Yi Ma',' · 🐎 驿马') : bt(' · 🐎 Yi Ma (travel-favourable)',' · 🐎 驿马（宜出行）')) : ''}${b.isKongPalace ? bt(' · ◌ Kong Wang (void)',' · ◌ 空亡') : ''}</div>
-      <div style="font-size:11px;color:#7a4f00;margin-bottom:8px">${bt('San Shi (Da Liu Ren) Chu Chuan','三式（大六壬）初传')}: ${branchCN[b.daLiuRen.chuChuan]} (${b.daLiuRen.chuChuanGeneral.split(' (')[0]}) - ${bt(b.daLiuRen.chuChuanRating.tierEN, b.daLiuRen.chuChuanRating.tierZH)}</div>
+      <div style="font-size:11px;color:#7a4f00;margin-bottom:8px">${bt('San Shi (Da Liu Ren) Chu Chuan','三式（大六壬）初传')}: ${branchCN[b.daLiuRen.chuChuan]} (${bt(b.daLiuRen.chuChuanGeneral.split(' (')[0], b.daLiuRen.chuChuanGeneral.split('(')[1].replace(')', ''))}) - ${bt(b.daLiuRen.chuChuanRating.tierEN, b.daLiuRen.chuChuanRating.tierZH)}</div>
       <div style="font-size:11px;color:var(--muted);margin-bottom:4px">${bt('Hour god','时神')}: ${bt(hourGod.en + ' ' + hourGod.zh, hourGod.zh)} (${hourGod.yellow ? bt('Yellow Path','黄道') : bt('Black Path','黑道')})</div>
       <div style="font-size:12px;margin-bottom:6px"><strong style="color:var(--success)">${bt('Suitable for','宜')}:</strong> ${suitable.join(', ')}${b.addTravel ? bt(', travel/relocation','、出行／搬迁') : ''}</div>
       <div style="font-size:12px;margin-bottom:8px"><strong style="color:var(--danger)">${bt('Avoid','忌')}:</strong> ${avoid.join(', ')}${b.isKongPalace ? bt(', signing major agreements (Void hour)','、签订重大合约（空亡时段）') : ''}</div>
@@ -11802,7 +11821,7 @@ function buildIntegratedSignals(p, prefix) {
     }
     if (p.englishNameCompat) {
       const c = p.englishNameCompat;
-      add('name', 'life', c.verdict || 0, bt(`English name (Cheiro): number ${c.compound} → ${c.number}, ${cheiroVerdictText(c)}${c.meaning ? ` - ${c.meaning.en}` : ''}; ${cheiroHarmonyText(c)}.`, `英文姓名（Cheiro）：${c.compound} → ${c.number}，${cheiroVerdictText(c)}${c.meaning ? `——${c.meaning.zh}` : ''}；${cheiroHarmonyText(c)}。`));
+      add('name', 'life', c.verdict || 0, bt(`English name (Cheiro): number ${c.compound} → ${c.number}, ${cheiroVerdictText(c)}${c.meaning ? ` - ${c.meaning.en}` : ''}; ${cheiroHarmonyText(c)}.`, `英文姓名（凯罗）：${c.compound} → ${c.number}，${cheiroVerdictText(c)}${c.meaning ? `——${c.meaning.zh}` : ''}；${cheiroHarmonyText(c)}。`));
     }
   });
 
@@ -12070,14 +12089,15 @@ function buildIntegratedSignals(p, prefix) {
         add('western', dom, 0, bt(`House ${h} (${HOUSE_LIFE_AREAS[h].en}): ${occ.length ? 'occupied by ' + occ.join(', ') + ' - that area carries extra weight in your chart' : 'no natal planet sits here, so it reads mainly through its ruling sign'}.`, `第${h}宫（${HOUSE_LIFE_AREAS[h].zh}）：${occ.length ? '有' + occ.join('、') + '落入——此领域在您的命盘中分量较重' : '无本命行星落入，主要依该宫所属星座解读'}。`));
       });
     }
-    const wAnn = computeAnnualDeepReading(p, 2, yearList[0].year);
+    // Transits are read by calendar year (unlike the Li Chun year of the Chinese systems), and say so.
+    const wAnn = computeAnnualDeepReading(p, 2, new Date().getFullYear());
     wAnn.years.forEach((yd, i) => {
       const polW = (yd.tier.en === 'Very Auspicious' || yd.tier.en === 'Auspicious') ? 1 : ((yd.tier.en === 'Neutral') ? 0 : -1);
       const top = yd.aspects[0];
       const hard = polW < 0 ? yd.aspects.filter(a => a.weightedScore < 0).pop() : null; // sorted high to low
       const hardEN = hard && hard !== top ? `; strongest difficult: ${describeTransitAspectMeaning(hard)}` : '';
       const hardZH = hard && hard !== top ? `；最显著的不利相位：${describeTransitAspectMeaning(hard)}` : '';
-      add('western', yearList[i].dom, polW, bt(`${yd.year} transits rated ${yd.tier.en} (${yd.aspects.length} real aspects to your natal chart)${top ? `; strongest: ${describeTransitAspectMeaning(top)}` : ''}${hardEN}`, `${yd.year}年行运评级「${yd.tier.zh}」（与本命盘共${yd.aspects.length}个真实相位）${top ? `；最显著：${describeTransitAspectMeaning(top)}` : ''}${hardZH}`));
+      add('western', yearList[i].dom, polW, bt(`Calendar year ${yd.year} transits rated ${yd.tier.en} (${yd.aspects.length} real aspects to your natal chart)${top ? `; strongest: ${describeTransitAspectMeaning(top)}` : ''}${hardEN}`, `公历${yd.year}年行运评级「${yd.tier.zh}」（与本命盘共${yd.aspects.length}个真实相位）${top ? `；最显著：${describeTransitAspectMeaning(top)}` : ''}${hardZH}`));
     });
   });
 

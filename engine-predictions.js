@@ -33,11 +33,13 @@ function analyzeNumbersDynamic(digitsStr, p, partnerP, isZh) {
        isZh ? `以[${counts.map((c, e) => (c === counts[top] ? names[e] : null)).filter(Boolean).join('、')}]为主（${counts.filter(c => c === counts[top]).length > 1 ? '各' : '共'}${counts[top]}位）。` : `Mostly ${counts.map((c, e) => (c === counts[top] ? names[e] : null)).filter(Boolean).join(', ')} (${counts[top]} digit${counts[top] === 1 ? '' : 's'}${counts.filter(c => c === counts[top]).length > 1 ? ' each' : ''}).`,
        isZh ? `喜用五行${supportCount}次，忌神五行${clashCount}次。` : `${supportCount} favourable element hit(s), ${clashCount} unfavourable.`
    ];
+   // On a shared number each person's elements are named, so one element never reads as both helpful and unhelpful.
+   const who = (key, words) => people.map((x) => { const hit = [...new Set(elems.filter((e) => x[key].includes(e)))]; return hit.length ? `${x.displayName || ''}${isZh ? '：' : ': '}${join(hit)}${words}` : null; }).filter(Boolean);
    const pos = supportCount
-     ? [isZh ? `${join(supportElems)}属喜用五行。` : `The ${join(supportElems)} digits carry your useful elements.`]
+     ? (partnerP ? who('favElems', isZh ? '属喜用五行。' : ' digits carry useful elements.') : [isZh ? `${join(supportElems)}属喜用五行。` : `The ${join(supportElems)} digits carry your useful elements.`])
      : [isZh ? '没有喜用五行的数字。' : 'No digit carries a useful element.'];
    const neg = clashCount
-     ? [isZh ? `${join(clashElems)}属忌神五行。` : `The ${join(clashElems)} digits carry unfavourable elements.`]
+     ? (partnerP ? who('unfavElems', isZh ? '属忌神五行。' : ' digits carry unfavourable elements.') : [isZh ? `${join(clashElems)}属忌神五行。` : `The ${join(clashElems)} digits carry unfavourable elements.`])
      : [isZh ? '没有忌神五行的数字。' : 'No digit carries an unfavourable element.'];
    const cau = [net < 0
        ? (isZh ? '忌神数字多于喜用，重要号码宜另选。' : 'Unfavourable elements outweigh favourable ones - for an important number, choose another.')
@@ -602,7 +604,7 @@ function renderAccuracyBlock(acc, gameKey, isZh) {
   const statRow = (label, pct) => `<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px dashed rgba(0,0,0,0.08)"><span>${label}</span><strong style="color:#1565c0">${pct}%</strong></div>`;
   if (gameKey === 'fourD') {
     const detailGrid = `<div style="padding:15px;font-size:12px">
-      <h4 style="color:var(--plum);margin:0 0 10px 0;font-size:15px;border-bottom:2px solid var(--sand);padding-bottom:6px">${isZh ? '4D 历史准确率详情' : '4D Historical Accuracy Detail'}</h4>
+      <h4 style="color:var(--plum);margin:0 0 10px 0;font-size:15px;border-bottom:2px solid var(--sand);padding-bottom:6px">${isZh ? '万字票历史准确率详情' : '4D Historical Accuracy Detail'}</h4>
       ${statRow(isZh ? '命中直选（完全相同数字顺序）' : 'Struck exact number (direct)', acc.exactPct)}
       ${statRow(isZh ? '命中组选（排列组合形式）' : 'Struck number in permutation form (box)', acc.permPct)}
       ${statRow(isZh ? '命中首奖' : 'Struck 1st prize', acc.firstPct)}
@@ -631,7 +633,7 @@ function renderAccuracyBlock(acc, gameKey, isZh) {
     </div>`;
   };
   const detailGridToto = `<div style="padding:15px;font-size:12px">
-    <h4 style="color:var(--plum);margin:0 0 10px 0;font-size:15px;border-bottom:2px solid var(--sand);padding-bottom:6px">${isZh ? 'TOTO 历史准确率详情（按官方奖组）' : 'TOTO Historical Accuracy Detail (by Official Prize Group)'}</h4>
+    <h4 style="color:var(--plum);margin:0 0 10px 0;font-size:15px;border-bottom:2px solid var(--sand);padding-bottom:6px">${isZh ? '多多历史准确率详情（按官方奖组）' : 'TOTO Historical Accuracy Detail (by Official Prize Group)'}</h4>
     ${[1,2,3,4,5,6,7].map(groupRow).join('')}
   </div>`;
   return `<div class="calc-box" style="font-size:11px;margin-bottom:8px;border-left-color:#1565c0;background:#e3f2fd">
