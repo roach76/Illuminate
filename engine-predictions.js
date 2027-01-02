@@ -755,7 +755,7 @@ function renderPastDrawsBrowser(gameKey, isZh) {
   // as there's at least 1 draw, and only falls back to the explanatory message when there's truly
   // nothing to browse.
   if (!draws || draws.length < 1) {
-    return `<div class="calc-box" style="font-size:11px;margin:12px 0">${bt('Browse past draws by year and date will appear here once a live historical repository is connected (see lottery-scraper/README.md).', '一旦连接实时历史数据源（详见 lottery-scraper/README.md），即可在此按年份与日期浏览过往开奖。')}</div>`;
+    return `<div class="calc-box" style="font-size:11px;margin:12px 0">${bt('Past draws cannot be browsed right now because the results history could not be loaded. Try again when you are online.', '暂时无法载入开奖记录，故未能浏览过往开奖；请联网后再试。')}</div>`;
   }
   const years = [...new Set(draws.map(d => d.isoDate.slice(0, 4)))].sort((a, b) => b.localeCompare(a));
   const yearOptions = years.map(y => `<option value="${y}">${y}</option>`).join('');
@@ -1157,7 +1157,7 @@ function renderLotteryPredictions(p, _unusedRefreshSeed) {
    html4D += `<h4 style="margin-top:20px;color:var(--plum);border-bottom:1px solid var(--sand);padding-bottom:5px">${isZh ? '未来 3 期高潜预测' : 'Upcoming 3 Draws Prediction'}</h4>
    <div style="font-size:10px;color:var(--muted);margin-bottom:6px">${liveDataUsed
      ? (isZh ? `开奖纯属随机，任何号码中奖机率相同。本组号码先取命局喜用五行（及开奖日天干五行）的数字，再按 ${historyDrawsUsedFor4D} 期历史开奖的位置频率排序。生成后永久保存，不再变更。` : `Draws are random: every number has the same chance of winning. These picks put first the digits whose element is favourable in your chart (and matches the draw day's element), then order them by how often each appeared in that position over ${historyDrawsUsedFor4D} draws. A saved pick is never changed.`)
-     : (isZh ? `注：尚未连接实时数据源，当前依据 ${historyDrawsUsedFor4D} 期快照数据推算，一经生成即永久保存。` : `Note: no live source configured yet - suggestions are based on a ${historyDrawsUsedFor4D}-draw static snapshot. Once generated, predictions are saved permanently.`)}</div>
+     : (isZh ? `注：暂时无法取得最新开奖数据，当前依据应用内置的 ${historyDrawsUsedFor4D} 期快照推算，一经生成即永久保存。` : `Note: the latest results could not be loaded just now - these are based on the ${historyDrawsUsedFor4D}-draw snapshot built into the app. Once generated, predictions are saved permanently.`)}</div>
    ${renderAccuracyBlock(computeHistoricalAccuracy('fourD'), 'fourD', isZh)}
    ${renderFavouriteAccuracyBlock(computeFavouriteAccuracy('fourD', p), 'fourD', isZh)}`;
    up4D.forEach((d) => {
@@ -1212,7 +1212,7 @@ function renderLotteryPredictions(p, _unusedRefreshSeed) {
    htmlToto += `<h4 style="margin-top:20px;color:var(--plum);border-bottom:1px solid var(--sand);padding-bottom:5px">${isZh ? '未来 3 期高潜预测（7数系统投注）' : 'Upcoming 3 Draws Prediction (System 7 entry)'}</h4>
    <div style="font-size:10px;color:var(--muted);margin-bottom:6px">${liveDataUsed
      ? (isZh ? `开奖纯属随机，任何号码中奖机率相同。本组号码先取末位数字五行合命局喜用（及开奖日天干五行）者，再按 ${historyDrawsUsedForToto} 期历史开奖频率排序。生成后永久保存，不再变更。每组为7数系统投注，涵盖该7个号码中所有6数组合。` : `Draws are random: every number has the same chance of winning. These picks put first the numbers whose last digit's element is favourable in your chart (and matches the draw day's element), then order them by how often each appeared over ${historyDrawsUsedForToto} draws. A saved pick is never changed. Each set is a System 7 entry, covering every 6-number combination within its 7 numbers.`)
-     : (isZh ? `注：尚未连接实时数据源，当前依据 ${historyDrawsUsedForToto} 期快照数据推算，一经生成即永久保存。每组为7数系统投注。` : `Note: no live source configured yet - suggestions are based on a ${historyDrawsUsedForToto}-draw static snapshot. Once generated, predictions are saved permanently. Each set is a System 7 entry.`)}</div>
+     : (isZh ? `注：暂时无法取得最新开奖数据，当前依据应用内置的 ${historyDrawsUsedForToto} 期快照推算，一经生成即永久保存。每组为7数系统投注。` : `Note: the latest results could not be loaded just now - these are based on the ${historyDrawsUsedForToto}-draw snapshot built into the app. Once generated, predictions are saved permanently. Each set is a System 7 entry.`)}</div>
    ${renderAccuracyBlock(computeHistoricalAccuracy('toto'), 'toto', isZh)}
    ${renderFavouriteAccuracyBlock(computeFavouriteAccuracy('toto', p), 'toto', isZh)}`;
    upToto.forEach((d) => {

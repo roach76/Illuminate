@@ -2189,23 +2189,24 @@ function buildLuckyNumberSummary(u) {
 // in its stem (男以财为妻, 女以官杀为夫: the 正 star 2, the 偏 star 1) or in its branch (1); its branch combining with
 // the day branch, the spouse palace (六合 2, 三合 1); 红鸾 (2) and 天喜 (1), counted from the birth-year branch. These are
 // the traditional signs; adding them up and taking the two strongest years (at least three apart) is this app's rule.
+// Years are ranked by priority, not by adding points (the order is this app's ranking, from modern sources; no classical
+// original gives one): 1) the spouse star in the year (its stem, direct before indirect, then its branch);
+// 2) the spouse palace moved - the year branch combines with (六合, 三合) or clashes the day branch; 3) the year pillar
+// combines with the day pillar in both stem and branch (天合地合). 红鸾 / 天喜 only break ties, then the earlier age.
 function computeMarriageActivationAges(bazi, isMale, birthYear) {
-  const dmElem = Math.floor(bazi.dayStemIdx / 2);
+  const dmElem = Math.floor(bazi.dayStemIdx / 2), day = bazi.dayBranchIdx;
   const isSpouse = (elem) => (isMale ? overcomes(dmElem, elem) : overcomes(elem, dmElem));
   const hongLuan = mod(3 - bazi.yearBranchIdx, 12), tianXi = mod(hongLuan + 6, 12);
   const years = [];
   for (let age = 22; age <= 45; age++) {
     const year = birthYear + age, stem = mod(year - 4, 10), branch = mod(year - 4, 12);
-    let score = 0;
-    if (isSpouse(Math.floor(stem / 2))) score += (stem % 2 !== bazi.dayStemIdx % 2) ? 2 : 1;
-    if (isSpouse(BRANCH_ELEM_IDX[branch])) score += 1;
-    if (SIX_HARMONY[bazi.dayBranchIdx] === branch) score += 2;
-    else if (branch !== bazi.dayBranchIdx && mod(branch - bazi.dayBranchIdx, 4) === 0) score += 1;
-    if (branch === hongLuan) score += 2;
-    if (branch === tianXi) score += 1;
-    years.push({ age, score });
+    const star = isSpouse(Math.floor(stem / 2)) ? (stem % 2 !== bazi.dayStemIdx % 2 ? 3 : 2) : (isSpouse(BRANCH_ELEM_IDX[branch]) ? 1 : 0);
+    const palace = SIX_HARMONY[day] === branch || SIX_CLASH[day] === branch || (branch !== day && mod(branch - day, 4) === 0) ? 1 : 0;
+    const pillar = mod(stem - bazi.dayStemIdx, 10) === 5 && SIX_HARMONY[day] === branch ? 1 : 0;
+    const tie = (branch === hongLuan ? 2 : 0) + (branch === tianXi ? 1 : 0);
+    years.push({ age, star, palace, pillar, tie });
   }
-  years.sort((x, y) => y.score - x.score || x.age - y.age);
+  years.sort((x, y) => y.star - x.star || y.palace - x.palace || y.pillar - x.pillar || y.tie - x.tie || x.age - y.age);
   const first = years[0], second = years.find((y) => Math.abs(y.age - first.age) >= 3);
   return [first.age, second.age].sort((x, y) => x - y);
 }
@@ -3289,7 +3290,16 @@ function currentLuckCycle(p, now = new Date()) {
 // Compatibility from traditional pairing factors only. Each factor is favourable (+1), unfavourable (-1) or neutral,
 // and the score is 50 + 50 x (favourable - unfavourable) / factors counted. The factors are traditional; giving them
 // equal weight is this app's rule. The result is the same whichever of the two people is named first.
-function calculateTrueCompatibility(p1, p2, isBusiness = false) {
+// 吕才合婚法 (八宅明镜): the star one Kua number makes with the other falls in three grades - 上: 生气 天医 延年;
+// 中: 游魂(六煞) 归魂(伏位) 绝体(祸害); 下: 五鬼 绝命. It is a marriage rule, so it is used for a Life Partner only.
+function lvCaiMatch(kua1, kua2) {
+  const row = BAZHAI_STARS[kua1], dir = LUO_SHU_DIRECTION[kua2];
+  const star = row && dir ? row[dir] : null;
+  if (!star) return null;
+  const v = ['Sheng Qi', 'Tian Yi', 'Yan Nian'].includes(star) ? 1 : (['Wu Gui', 'Jue Ming'].includes(star) ? -1 : 0);
+  return { star, v };
+}
+function calculateTrueCompatibility(p1, p2, isBusiness = false, isMarriage = false) {
   if (!p1 || !p2) return { score: 50, breakdown: [bt('No comparison profile available yet.', '尚无可供比较的档案。')] };
   const breakdown = [], marks = [];
   const factor = (v, en, zh) => { marks.push(v); breakdown.push(bt(`${v > 0 ? '✔' : v < 0 ? '✘' : '•'} ${en}`, `${v > 0 ? '✔' : v < 0 ? '✘' : '•'} ${zh}`)); };
@@ -3318,7 +3328,13 @@ function calculateTrueCompatibility(p1, p2, isBusiness = false) {
   const theyHelp = useful(b1).includes(e2), iHelp = useful(b2).includes(e1);
   factor(theyHelp && iHelp ? 1 : (!theyHelp && !iHelp ? -1 : 0), `Useful God (用神): ${theyHelp && iHelp ? 'each brings an element the other needs' : theyHelp || iHelp ? 'the support runs one way only' : 'neither brings an element the other needs'}.`, `用神：${theyHelp && iHelp ? '双方日主五行互为所需' : theyHelp || iHelp ? '仅单向助益' : '彼此日主五行皆非对方所需'}。`);
 
-  if (p1.kuaGroup && p2.kuaGroup) {
+  const lvCai = isMarriage ? lvCaiMatch(p1.kuaNum, p2.kuaNum) : null;
+  if (lvCai) {
+    const info = BAZHAI_STAR_INFO[lvCai.star] || {};
+    const starZh = { 'Sheng Qi': '生气', 'Tian Yi': '天医', 'Yan Nian': '延年', 'Fu Wei': '归魂（伏位）', 'Huo Hai': '绝体（祸害）', 'Liu Sha': '游魂（六煞）', 'Wu Gui': '五鬼', 'Jue Ming': '绝命' }[lvCai.star];
+    const grade = lvCai.v > 0 ? ['upper grade', '上婚'] : lvCai.v < 0 ? ['lower grade', '下婚'] : ['middle grade', '中婚'];
+    factor(lvCai.v, `Marriage matching by Kua numbers (吕才合婚, 八宅明镜): Kua ${p1.kuaNum} and ${p2.kuaNum} make ${lvCai.star} - ${grade[0]}.`, `吕才合婚（八宅明镜）：命卦${p1.kuaNum}与${p2.kuaNum}成${starZh}——${grade[1]}。`);
+  } else if (p1.kuaGroup && p2.kuaGroup) {
     const same = p1.kuaGroup === p2.kuaGroup;
     factor(same ? 1 : -1, same ? `Both belong to the ${p1.kuaGroup} Kua group (东西四命).` : 'One is East group and the other West group (东西四命).', same ? '双方命卦同组（东西四命）。' : '一方东四命、一方西四命。');
   }
@@ -3335,7 +3351,8 @@ function calculateTrueCompatibility(p1, p2, isBusiness = false) {
     if (b1.birthMomentUTC && b2.birthMomentUTC) {
       const chartA = computeFullNatalChart(b1.birthMomentUTC), chartB = computeFullNatalChart(b2.birthMomentUTC);
       const pair = computePairSynastry(p1, p2, chartA, chartB);
-      factor(pair.points >= 10 ? 1 : pair.points < 5 ? -1 : 0, `Western Astrology (Discepolo synastry): ${pair.points} points, ${pair.band.en}.`, `西方占星（Discepolo合盘法）：${pair.points}分，${pair.band.zh}。`);
+      // Few contacts is not a verdict (Discepolo), so a low total does not count against the pairing.
+      factor(pair.points >= 10 ? 1 : 0, `Western Astrology (Discepolo synastry): ${pair.points} points, ${pair.band.en}.`, `西方占星（Discepolo合盘法）：${pair.points}分，${pair.band.zh}。`);
     } else {
       const s = sunAdj(p1, p2) + sunAdj(p2, p1);
       factor(Math.sign(s), `Western Astrology (Sun signs only): ${p1.astro.en} and ${p2.astro.en}.`, `西方占星（仅太阳星座）：${p1.astro.en}与${p2.astro.en}。`);
@@ -3343,8 +3360,7 @@ function calculateTrueCompatibility(p1, p2, isBusiness = false) {
   }
 
   if (p1.boneWeight && p2.boneWeight) {
-    const gap = Math.abs(Math.round((p1.boneWeight.total - p2.boneWeight.total) * 10) / 10);
-    note(`Bone Weight (称骨): ${p1.boneWeight.total} and ${p2.boneWeight.total} Liang, ${gap <= 0.6 ? 'closely matched' : 'a gap of ' + gap}.`, `称骨：${p1.boneWeight.total}两与${p2.boneWeight.total}两，${gap <= 0.6 ? '相近' : '相差' + gap + '两'}。`);
+    note(`Bone Weight (称骨): ${p1.boneWeight.total} and ${p2.boneWeight.total} Liang. Each weight has its own verse; the classical text has no rule for pairing two weights.`, `称骨：${p1.boneWeight.total}两与${p2.boneWeight.total}两。两者各有称骨歌诀；原典并无两重相配之法。`);
   }
   if (p1.ziwei && p2.ziwei) {
     const d = mod(p1.ziwei.lifePalaceBranchIdx - p2.ziwei.lifePalaceBranchIdx, 12), linked = d === 0 || d === 6;
@@ -3514,6 +3530,11 @@ function computeDaYunAnnualDeepReading(p, yearsCount) {
       if (type) interactions.push({ palace: nb.key, natalBranchIdx: nb.idx, type });
     });
     const cycleInteraction = cycle ? relate(liuNian.branchIdx, cycle.branchIdx) : null;
+    // Punishment, harm, break and three-way combinations, by the same rules Yearly Insights uses.
+    const otherInteractions = computeFlowInteractions({ stemIdx: liuNian.stemIdx, branchIdx: liuNian.branchIdx }, [
+      { key: 'year', stemIdx: bazi.yearStemIdx, branchIdx: bazi.yearBranchIdx }, { key: 'month', stemIdx: bazi.monthStemIdx, branchIdx: bazi.monthBranchIdx },
+      { key: 'day', stemIdx: bazi.dayStemIdx, branchIdx: bazi.dayBranchIdx }, { key: 'hour', stemIdx: bazi.hourStemIdx, branchIdx: bazi.hourBranchIdx }
+    ], []).filter(i => ['punish', 'self-punish', 'harm', 'break', 'trine', 'half-trine'].includes(i.kind));
     const months = [];
     // The twelve solar months of the Li Chun year: February to the following January.
     for (const m of [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 1]) {
@@ -3544,7 +3565,7 @@ function computeDaYunAnnualDeepReading(p, yearsCount) {
       isCycleStartYear: !!cycle && year === cycle.calendarYearStart,
       cycleChange: cycles.find(dy => Date.parse(dy.startISO) >= jieMoment(year, 2).getTime() && Date.parse(dy.startISO) < jieMoment(year + 1, 2).getTime()) || null,
       isCycleFinalYear: !!cycle && year === cycle.calendarYearStart + 9 && cycles.some(dy => dy.calendarYearStart === cycle.calendarYearStart + 10),
-      interactions, months, avgScore: avg, tier: classifyMonthlyTier(avg),
+      interactions, otherInteractions, months, avgScore: avg, tier: classifyMonthlyTier(avg),
       bestMonths: sorted.slice(0, 2), worstMonths: sorted.slice(-2).reverse(), tierCounts
     });
   }
@@ -3872,7 +3893,10 @@ function computeYearlyInsights(p, year) {
     const targets = [{ key: 'flowYear', stemIdx: liuNian.stemIdx, branchIdx: liuNian.branchIdx }, flowTarget('cycle', cyc)].filter(Boolean);
     const elem = elemOfStem(ly.stemIdx);
     const favourable = fav.includes(elem);
+    const inForce = daYunCycleAt(p, solarMonthMiddleMs(key === 1 ? year + 1 : year, key));
+    const scored = scoreDaYunMonth(fav, bazi.dayBranchIdx, inForce && inForce.stemIdx, inForce && inForce.branchIdx, liuNian.stemIdx, liuNian.branchIdx, ly.stemIdx, ly.branchIdx);
     return {
+      score: scored.total, tier: classifyMonthlyTier(scored.total),
       key, calendarMonth: key, startMs, endMs, stemIdx: ly.stemIdx, branchIdx: ly.branchIdx,
       stemGod: getTenGod(dm, ly.stemIdx), branchGod: getTenGod(dm, HIDDEN_STEMS_BY_BRANCH[ly.branchIdx][0]),
       elem, favourable, balancing: favourable ? null : computeBalancingElement(elem, fav),
@@ -3895,7 +3919,7 @@ function computeYearlyInsights(p, year) {
 }
 
 // ============================================================
-// ENHANCEMENT (this round): matching 3-Year Monthly Western Astrology reading
+// Sun-sign element and modality relation (one layer of the Monthly Deep Reading)
 // ============================================================
 // HONESTY NOTE (see getAstrologySign's own comment above and app.js's Western Astrology section for
 // this app's existing honesty convention): this app has NO planetary-ephemeris/transit engine - `astro`
@@ -3925,11 +3949,8 @@ function astroElementRelation(elemA, elemB) {
   if (ELEMENT_COMPLEMENT[elemA] === elemB) return 'complementary';
   return 'challenging';
 }
-// Score for one transiting sign against the natal Sun sign. Same tier scale/labels as the Da Yun
-// reading above (MONTHLY_TIER_LABELS), but its own thresholds (ASTRO_MONTHLY_THRESHOLD_SCALE below),
-// since this score's domain (a 2-factor Element+Modality relationship) is much narrower than the
-// multi-factor cascading BaZi score - an honest consequence of this reading's own deliberately
-// narrower, disclosed scope (Sun-sign element/modality only, no Moon/planets/houses).
+// Score for one transiting sign against the natal Sun sign. The point values are this app's own; the same sign as the
+// natal Sun (the birth month) is given the highest.
 function scoreAstroMonth(natalKey, transitKey) {
   const natal = ZODIAC_ELEMENT_MODALITY[natalKey], transit = ZODIAC_ELEMENT_MODALITY[transitKey];
   const elemRel = astroElementRelation(natal.element, transit.element);
@@ -3938,40 +3959,6 @@ function scoreAstroMonth(natalKey, transitKey) {
   const sameModality = !sameSign && natal.modality === transit.modality;
   if (sameModality) score -= 1; // classically, same-modality pairings (excluding the solar-return month itself) add rivalry/friction
   return { score, elemRel, sameSign, sameModality };
-}
-function classifyAstroMonthlyTier(score) {
-  // Distinct thresholds from classifyMonthlyTier's BaZi-scale cutoffs (see honesty note above), tuned
-  // to this score's own realised value set {5, 3, 1.5, 0.5, -1.5, -2.5} so every genuinely distinct
-  // outcome this narrower 2-factor model can produce lands in its own tier.
-  if (score >= 5) return MONTHLY_TIER_LABELS[0];
-  if (score >= 3) return MONTHLY_TIER_LABELS[1];
-  if (score >= 1.5) return MONTHLY_TIER_LABELS[2];
-  if (score >= 0.5) return MONTHLY_TIER_LABELS[3];
-  if (score >= -1.5) return MONTHLY_TIER_LABELS[4];
-  if (score >= -2.5) return MONTHLY_TIER_LABELS[5];
-  return MONTHLY_TIER_LABELS[6];
-}
-// Full 36-month (current calendar month + next 35) matching astrology forecast for a profile.
-function compute3YearAstroMonthly(p) {
-  const [, bm, bd] = (p.birthdate || '1990-01-01').split('-').map(Number);
-  const natalSign = p.astro || getAstrologySign(bm, bd); // p.astro uses the Sun's exact position at birth
-  const natalKey = natalSign.en;
-  const now = new Date();
-  const startYear = now.getFullYear(), startMonth = now.getMonth() + 1;
-  const months = [];
-  for (let i = 0; i < 36; i++) {
-    const totalIdx = (startMonth - 1) + i;
-    const year = startYear + Math.floor(totalIdx / 12);
-    const month = (totalIdx % 12) + 1;
-    const transitSign = getAstrologySign(month, 15);
-    const transitKey = transitSign.en;
-    const scored = scoreAstroMonth(natalKey, transitKey);
-    const tier = classifyAstroMonthlyTier(scored.score);
-    months.push({ year, month, transitKey, transitSign, score: scored.score, tier, elemRel: scored.elemRel, sameSign: scored.sameSign, sameModality: scored.sameModality });
-  }
-  let best = months[0], worst = months[0];
-  months.forEach(m => { if (m.score > best.score) best = m; if (m.score < worst.score) worst = m; });
-  return { natalKey, natalSign, months, best, worst };
 }
 
 // Drawings for SVGs

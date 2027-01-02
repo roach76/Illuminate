@@ -1,5 +1,28 @@
 # Illuminate — Update Notes & Instructions
 
+_Last updated: 2027-01-02._ Deep-dive fixes: one month rating, marriage matching and ages, contradictions and stale wording removed.
+
+**Requested:** "fix all" for the audit findings and the four recommendations.
+
+**Changed**
+1. Removed the "3-Year Monthly Western Astrology Match" (Sun sign only). It gave opposite verdicts to the Monthly Deep Reading, which reads the whole chart.
+2. Yearly Insights months now show the same rating as the Annual Deep Reading (ten-year, annual and monthly pillars). The stem element's favourable/unfavourable is shown separately.
+3. The annual reading lists punishment, harm, break and three-way combinations with the natal chart; it no longer says there is no branch disruption when there is. These are listed, not scored.
+4. Wealth Palace (where 生门 stands) is shown as a direction and no longer counted as favourable: every chart has it.
+5. Compatibility: few Western synastry contacts is neutral, not against. No Bone Weight "gap" rule; the partner reading shows both verses.
+6. Life Partner only: 吕才合婚 (八宅明镜) three grades from the two Kua numbers replace the East/West group factor (生气/天医/延年 upper; 游魂/归魂/绝体 middle; 五鬼/绝命 lower). Other pairs keep the group factor.
+7. Marriage activation ages are ranked by priority (spouse star, spouse palace combined or clashed, 天合地合; 红鸾/天喜 break ties) instead of summed points. The order is this app's own, from modern sources.
+8. Wealth and Officer ten-year cycles have separate text. The final year of a cycle states the date the next one takes over. An ended cycle's full reading is no longer listed.
+9. Wording: Flying Star verification note, Chinese/English name note, Cheiro harmony line, lottery "no live source" notes.
+10. Marked as this app's own or as belief: name percentages and the 85% line, monthly points and tiers (including the birth-month sun-sign score), past-life wording.
+
+**Not done**
+- Date selection grading keeps its own grades (the open implementation found is GPL-3.0).
+
+**Verified:** new tests/test_fix_all_audit.js; tests/test_phase3_astro_3year_monthly.js now checks the removal; full suite (3113 passed, 0 failed, 139 files); browser (main, partner, business partner) and PDF in English and Chinese.
+
+---
+
 _Last updated: 2027-01-02._ Bone Weight verses, Cheiro name numbers, Discepolo synastry, two direction and digit rules explained.
 
 **Requested:** cross-reference the Bone Weight; use an established method for the English name; fix the rest of the audit findings; use a label only where no established method exists.
