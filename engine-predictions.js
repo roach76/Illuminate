@@ -96,10 +96,8 @@ function auditAddressScore(inputVal, p, partnerP) {
 // mobiles only. Each suggestion carries the full result of the ordinary check, so the two always agree.
 function suggestNumbers(length, starts, p, partnerP, audit) {
    const people = [p, partnerP].filter(Boolean).map(numberFactor);
-   // A leading digit can leave only two usable digits (8686...), so numbers with more variety are listed first.
-   const variety = (x) => Math.min(new Set(x.number).size, x.number.length >= 7 ? 4 : 3);
    return starts.flatMap((start) => topNumbers(people, length, start))
-     .sort((a, b) => variety(b) - variety(a) || b.score - a.score || a.permCount - b.permCount || (a.number < b.number ? -1 : 1))
+     .sort(compareSuggested)
      .slice(0, 3)
      .map((x) => Object.assign(audit(x.number, p, partnerP), { number: x.number, permCount: x.permCount }));
 }

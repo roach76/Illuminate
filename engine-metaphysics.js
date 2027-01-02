@@ -1262,7 +1262,7 @@ function computeSeasonalState(monthBranchIdx, elemIdx) {
 function computeRootCount(bazi, dmElemIdx) {
   const allBranches = [bazi.yearBranchIdx, bazi.monthBranchIdx, bazi.dayBranchIdx, bazi.hourBranchIdx];
   return allBranches.reduce((count, branchIdx) => {
-    const hasRoot = HIDDEN_STEMS_BY_BRANCH[branchIdx].some(si => computeElementIdxFromStemIdx(si) === dmElemIdx);
+    const hasRoot = ROOT_HEAVY[dmElemIdx].includes(branchIdx) || ROOT_LEFTOVER[dmElemIdx] === branchIdx || ROOT_STORE[dmElemIdx] === branchIdx;
     return count + (hasRoot ? 1 : 0);
   }, 0);
 }
@@ -2097,7 +2097,13 @@ function topNumbersFrom(pool, people, length, start, count) {
   }
   return chosen;
 }
-function luckyNumbersFor(people) { return topNumbers(people, 4).map((x) => x.number); }
+// Listed order: more varied digits first, then the higher score. Used by the lucky numbers and the suggestions alike.
+// A leading digit can leave only two usable digits (8686...), hence variety comes before score.
+function compareSuggested(a, b) {
+  const variety = (x) => Math.min(new Set(x.number).size, x.number.length >= 7 ? 4 : 3);
+  return variety(b) - variety(a) || b.score - a.score || a.permCount - b.permCount || (a.number < b.number ? -1 : 1);
+}
+function luckyNumbersFor(people) { return topNumbers(people, 4).sort(compareSuggested).map((x) => x.number); }
 
 // Lucky number rows for the landing page and the main PDF. A row only appears when everyone it names is
 // on file. An occupant saved with only a birth year has no real Life Path number, so none is shown and
@@ -2348,7 +2354,7 @@ const qmdj = castQmdjChart(bazi);
   const numAvoid = []; // the concord system names compatible numbers only
   // Three lucky numbers: the highest-scoring 4-digit numbers for this person (see topNumbers).
   const kuaNum = getKua(bazi.yearForPillar, isMale);
-  const luckyNumbers = luckyNumbersFor([{ favourable: useful.favourable, numCompat, numAvoid, kuaNum }]);
+  const luckyNumbers = luckyNumbersFor([numberFactor({ favElems: useful.favourable, numCompat, numAvoid, kuaNum, life: lifeNum })]);
   const isMasterNumber = [11, 22, 33].includes(lifeNum);
 
   // ENHANCEMENT 1: Chinese Bone Weight, dynamically calculated per-profile
@@ -4625,12 +4631,13 @@ function annualTransitTier(scored) {
   const i = balance >= 0.25 ? 0 : balance >= 0.1 ? 1 : balance > -0.1 ? 2 : balance > -0.25 ? 3 : 4;
   return WESTERN_5TIER_LABELS[i];
 }
-function computeAnnualDeepReading(p, yearsCount) {
+function computeAnnualDeepReading(p, yearsCount, startYear) {
   yearsCount = yearsCount || 3;
   const natalChart = computeFullNatalChart(p.bazi.birthMomentUTC);
   const houses = p.houses || null;
   const natalPointHouses = houses ? computeNatalPointHouses(natalChart, houses) : null;
-  const nowY = new Date().getFullYear();
+  // The year-by-year Western section runs by calendar year. A caller printing under Li Chun year headings passes the year.
+  const nowY = startYear || new Date().getFullYear();
   const years = [];
   for (let i = 0; i < yearsCount; i++) {
     const yr = nowY + i;

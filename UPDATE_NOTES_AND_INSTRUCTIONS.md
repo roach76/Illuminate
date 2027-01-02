@@ -1,5 +1,23 @@
 # Illuminate — Update Notes & Instructions
 
+_Last updated: 2027-01-02._ Year-boundary, lucky number and wording fixes from the deep-dive audit.
+
+**Requested:** audit all engines, list issues, then fix all of them and check what was not yet checked.
+
+**Found and fixed**
+1. Under "Current Year Summary - 2026 (Li Chun year)" the Western line quoted 2027 transits (and "Next Year" quoted 2028), because the Western reading counts calendar years. `computeAnnualDeepReading` now takes a start year, and the summaries pass their own heading year. The Western tab still lists calendar years.
+2. "Lucky Numbers" differed from the vehicle plate top three: the lucky number calculation left out the Life Path root. Both now use `numberFactor` and the same ordering (`compareSuggested`). Some people's lucky numbers change.
+3. Weak charts were called "grounded". Roots are now counted by the same test as the strength score (长生, 禄, 刃, 余气, 墓库), and only a strong chart is called grounded.
+4. Balanced charts read "your chart Day Master needs".
+5. TOTO draw 4248 (Fri 1 Jan 2027: 1 9 23 39 41 44, additional 38) was missing; added by hand after checking two public results pages. The scheduled job reads only check4d.co, which had not shown it.
+6. Hourly pop-ups could call the same hour both a good window and one to avoid (favourable element with a Caution door). Such hours are now described as mixed.
+
+**Checked, no change:** Zi Wei placement (bureau table, Zi Wei and Tian Fu, 14 major stars, minor stars, Fire and Bell, Four Transformations); Da Liu Ren (month general, lodgings, noblemen, and the method totals over all 720 boards: 伏吟 60, 返吟 60 including 6 井栏, 别责 9, 昴星 16, 八专 16); annual and monthly Flying Star, period boundaries, a Period 9 chart; 建除 officers and 黄道黑道; compatibility figures from both sides (56 checks); suggested Chinese names re-score the same; PDF layout in both languages. The daily Flying Star was not checked against an outside source (the code already calls it the least certain).
+
+**Verification:** full regression suite; three tests that assumed a 2026 run date or the old function signature were updated.
+
+---
+
 _Last updated: 2026-12-31._ Day Master strength rule rebuilt (approved after before-and-after review).
 
 **Found:** the old score called 59% of 720 sample charts strong and 8% weak: roots and stem support could only add,

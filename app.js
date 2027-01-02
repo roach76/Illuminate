@@ -11160,15 +11160,18 @@ function buildHourlyDayHTML(p, blocks, nameCompat, elemNames, elemNamesZH) {
     const ratingColor = b.rating.tierColor;
     b.suitableList = suitable; b.tierLabel = ratingLabel; b.tierAbbrLabel = bt(b.rating.tierAbbr, b.rating.tierAbbrZh); // full label for the pop-up header, abbreviated for the compact summary table
 
+    // An hour whose element suits the person can still carry a Caution door (or suit them less than its rating); it is
+    // described as mixed, never as both a good window and one to avoid.
+    const mixed = b.caution && (b.favourable || b.rating.score > 0);
     const deep = renderStandardDeepAnalysisRaw(
       bt(`${b.label} Deep Analysis`, `${b.label}深度分析`),
       bt(`This block runs under the ${b.stemCN}${b.branchCN} Hour Pillar, sitting in Palace ${b.palace} (${b.cell.door}, rated ${b.doorRating}) on today's hourly Qi Men Dun Jia chart.`, `本时辰行${b.stemCN}${b.branchCN}时柱，位于今日每小时奇门遁甲盘的第${b.palace}宫（${b.cell.door}，评级：${b.doorRating}）。`) + nameNote,
       bt(`This hour's element ${relDesc}${b.isClash ? ', and additionally forms a Six Clash with your natal Day Branch' : b.isHarmony ? ', and additionally forms a Six Harmony with your natal Day Branch' : ''}.`, `本时辰五行${relDesc}${b.isClash ? '，且与您本命日支形成六冲' : b.isHarmony ? '，且与您本命日支形成六合' : ''}。`),
-      bt(`Overall this window leans ${b.caution ? 'sensitive - move carefully' : b.favourable ? 'expansive and supportive' : 'steady and neutral'}.`, `整体而言，本时段偏向${b.caution ? '敏感——宜谨慎行事' : b.favourable ? '外放且有助力' : '平稳中性'}。`),
+      mixed ? bt('Overall this window is mixed: some signals favour it and others call for care.', '整体而言，本时段吉凶参半：有利与需谨慎的信号并存。') : bt(`Overall this window leans ${b.caution ? 'sensitive - move carefully' : b.favourable ? 'expansive and supportive' : 'steady and neutral'}.`, `整体而言，本时段偏向${b.caution ? '敏感——宜谨慎行事' : b.favourable ? '外放且有助力' : '平稳中性'}。`),
       [bt(`Door rating: ${b.doorRating}.`,`门位评级：${b.doorRating}。`), bt(`Palace ${b.palace} active this hour.`,`本时辰值宫为第${b.palace}宫。`)],
-      b.favourable ? [bt('Good window for the recommended activities below.','适合进行以下建议活动。'), bt('Energy supports proactive moves.','能量支持主动出击。')] : [bt('Still workable with a measured approach.','仍可行事，宜稳健应对。')],
+      mixed ? [bt('Suits routine, low-stakes matters from the list below.', '适合处理下列活动中的日常、低风险事项。')] : b.favourable ? [bt('Good window for the recommended activities below.','适合进行以下建议活动。'), bt('Energy supports proactive moves.','能量支持主动出击。')] : [bt('Still workable with a measured approach.','仍可行事，宜稳健应对。')],
       b.caution ? [bt('Elevated sensitivity - avoid high-stakes commitments.','敏感度较高——避免高风险承诺。')] : [bt('No major red flags this hour.','本时辰无重大警示。')],
-      b.caution ? [bt('Avoid the activities listed below during this window.','此时段请避免以下活动。'), bt('Double-check important communications.','重要沟通请再三确认。')] : [bt('Keep decisions proportionate to the hour\'s neutral-to-supportive energy.','决策宜与本时辰中性偏有利的能量相称。')],
+      b.caution ? [bt('Avoid the activities listed under Avoid during this window.','此时段请避免“忌”项所列活动。'), bt('Double-check important communications.','重要沟通请再三确认。')] : [bt('Keep decisions proportionate to the hour\'s neutral-to-supportive energy.','决策宜与本时辰中性偏有利的能量相称。')],
       { advice: deepAdvice('hourly', p) }
     );
 
@@ -11984,7 +11987,7 @@ function buildIntegratedSignals(p, prefix) {
         add('western', dom, 0, bt(`House ${h} (${HOUSE_LIFE_AREAS[h].en}): ${occ.length ? 'occupied by ' + occ.join(', ') + ' - that area carries extra weight in your chart' : 'no natal planet sits here, so it reads mainly through its ruling sign'}.`, `第${h}宫（${HOUSE_LIFE_AREAS[h].zh}）：${occ.length ? '有' + occ.join('、') + '落入——此领域在您的命盘中分量较重' : '无本命行星落入，主要依该宫所属星座解读'}。`));
       });
     }
-    const wAnn = computeAnnualDeepReading(p, 2);
+    const wAnn = computeAnnualDeepReading(p, 2, yearList[0].year);
     wAnn.years.forEach((yd, i) => {
       const polW = (yd.tier.en === 'Very Auspicious' || yd.tier.en === 'Auspicious') ? 1 : ((yd.tier.en === 'Neutral') ? 0 : -1);
       const top = yd.aspects[0];
@@ -12171,8 +12174,8 @@ function generateDetailedReading(p, prefix) {
   // 1) Life
   const seasonLabel = bt(a.seasonalState.en, a.seasonalState.zh);
   const rootNote = bt(
-    a.rootCount === 0 ? 'with no roots for your own element among the four branches - a genuinely unanchored Day Master' : `with ${a.rootCount} of the 4 branches rooting your own element - a grounded Day Master`,
-    a.rootCount === 0 ? '四柱地支藏干中无根——日主确实缺乏根基' : `四柱中有${a.rootCount}柱藏干中有根——日主得地支扶持`
+    a.rootCount === 0 ? 'with no root for your own element among the four branches' : `with ${a.rootCount} of the 4 branches giving your own element a root${a.dmStrength === 'strong' ? ' - a grounded Day Master' : ''}`,
+    a.rootCount === 0 ? '四柱地支中日主无根' : `四柱地支中有${a.rootCount}支为日主之根${a.dmStrength === 'strong' ? '——日主根基稳固' : ''}`
   );
   const lifeHTML = bt(
     `Born in a month commanding ${ELEM_NAMES_EN[MONTH_COMMANDING_ELEMENT[bazi.monthBranchIdx]]}, the seasonal state of your ${dmElemEN} Day Master is ${seasonLabel}; ${rootNote}. Weighed together (seasonal command, roots, and stem support - the season counting most; the weights are this app's own), the Day Master runs ${strengthLabel}, with ${g.en} the most prominent influence across your chart. ${
@@ -12207,7 +12210,7 @@ function generateDetailedReading(p, prefix) {
   const wealthIsUsefulGod = a.usefulGod.favourable.includes(wealthElemIdx);
   const wealthVerdictHTML = bt(
     wealthIsUsefulGod
-      ? `Per Useful God (用神) analysis, Wealth is genuinely favourable for your chart - it's one of the elements your ${a.dmStrength === 'strong' ? 'strong' : 'chart'} Day Master needs to stay in balance, so wealth-building activity tends to work with your structure rather than against it.`
+      ? `Per Useful God (用神) analysis, Wealth is genuinely favourable for your chart - it's one of the elements your ${a.dmStrength === 'strong' ? 'strong ' : ''}Day Master needs to stay in balance, so wealth-building activity tends to work with your structure rather than against it.`
       : `Per Useful God (用神) analysis, Wealth sits on the unfavourable side for your chart - your Day Master is better served by support than by more Wealth pressure, so wealth pursued without enough underlying support can feel like it costs more than it returns, even when the amounts look fine on paper.`,
     wealthIsUsefulGod
       ? `依用神分析，财星对您的命盘确实有利——这是您${a.dmStrength === 'strong' ? '较强的' : ''}日主维持平衡所需的元素之一，因此求财活动往往与命局结构相辅相成，而非彼此拉扯。`
