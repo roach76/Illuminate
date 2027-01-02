@@ -97,6 +97,24 @@ const WUXING_BODY_SYSTEMS = [
 // NO equivalent left/right designation in the same source - rather than invent one to make the
 // pattern "complete," this is left absent and stated as such in the UI, since fabricating a
 // left/right claim for those three would not reflect any real traditional teaching.
+// BODY PARTS. Outer body parts of the stems and branches: 《渊海子平·论疾病》 "天干外支所属" and the branch verse that follows
+// (甲头 乙项 丙肩 丁心 戊胁 己腹 庚脐 辛股 壬胫 癸足; 子疝气 丑肚腹 寅臂肢 卯目手 辰背胸 巳面齿 午心腹 未脾胸 申咳疾 酉肝肺
+// 戌背肺 亥头肝). The same chapter reads an element that is too strong or too weak as affected (五行干支太旺、不及俱病), so the
+// parts are listed for the flagged elements. https://zh.wikisource.org/wiki/淵海子平
+const ELEMENT_BODY_PARTS = [
+  { stems: [['甲','head','头'],['乙','neck and nape','项']], branches: [['寅','arms and limbs','臂肢'],['卯','eyes and hands','目手']] },
+  { stems: [['丙','shoulders','肩'],['丁','heart area','心']], branches: [['巳','face and teeth','面齿'],['午','heart area and abdomen','心腹']] },
+  { stems: [['戊','sides of the ribs','胁'],['己','abdomen','腹']], branches: [['辰','back and chest','背胸'],['丑','belly and abdomen','肚腹'],['未','spleen area and chest','脾胸'],['戌','back and lungs','背肺']] },
+  { stems: [['庚','navel area','脐'],['辛','thighs','股']], branches: [['申','coughing','咳疾'],['酉','liver and lungs','肝肺']] },
+  { stems: [['壬','shins','胫'],['癸','feet','足']], branches: [['子','groin','疝气'],['亥','head and liver','头肝']] }
+];
+// LEFT AND RIGHT. Nine-palace body map of 《黄帝内经·灵枢·九针论》 "身形应九野": each palace (direction) answers one part of
+// the person's own body. The centre (六腑及肝脾肾) is left out because 天芮 never stands there.
+const NINE_PALACE_BODY = {
+  8: { en: 'left foot', zh: '左足' }, 3: { en: 'left side of the ribs', zh: '左胁' }, 4: { en: 'left hand', zh: '左手' },
+  9: { en: 'head, throat and chest', zh: '膺喉首头' }, 2: { en: 'right hand', zh: '右手' }, 7: { en: 'right side of the ribs', zh: '右胁' },
+  6: { en: 'right foot', zh: '右足' }, 1: { en: 'waist, buttocks and lower body', zh: '腰尻下窍' }
+};
 function computeHealthDiagnosis(p) {
   const bazi = p.bazi;
   // Tally element occurrence across all 4 stems, 4 branches, AND hidden stems (the standard, more
@@ -130,9 +148,13 @@ function computeHealthDiagnosis(p) {
   const chuChuanElem = p.daLiuRen ? BRANCH_ELEM_IDX[p.daLiuRen.chuChuan] : null;
   const sanShiEcho = chuChuanElem !== null && (deficient.includes(chuChuanElem) || excessive.includes(chuChuanElem)) ? chuChuanElem : null;
 
+  // 天芮 is the illness star of Qi Men Dun Jia: the palace it stands in marks the body area.
+  const illnessPalace = p.qmdj ? Number(Object.keys(p.qmdj.grid).find(k => String(p.qmdj.grid[k].star).includes('天芮')) || 0) || null : null;
+
   return {
     elemCount, avgCount, deficient, excessive, sanShiEcho,
-    systems: WUXING_BODY_SYSTEMS
+    systems: WUXING_BODY_SYSTEMS, bodyParts: ELEMENT_BODY_PARTS, illnessPalace,
+    illnessArea: illnessPalace ? NINE_PALACE_BODY[illnessPalace] : null, palaceMap: NINE_PALACE_BODY
   };
 }
 
@@ -278,9 +300,9 @@ function castDaLiuRen(bazi, zhongqiName) {
 //         from it by an exact multiple of 360, so every remainder is identical.
 //   The yearly cast always uses the 陽局 table; 陰局 belongs to the hour cast.
 const TAIYI_PALACE_SEQUENCE = [
-  { num: 1, name: 'Qian', cn: '乾' }, { num: 2, name: 'Li', cn: '離' },
+  { num: 1, name: 'Qian', cn: '乾' }, { num: 2, name: 'Li', cn: '离' },
   { num: 3, name: 'Gen', cn: '艮' }, { num: 4, name: 'Zhen', cn: '震' },
-  { num: 6, name: 'Dui', cn: '兌' }, { num: 7, name: 'Kun', cn: '坤' },
+  { num: 6, name: 'Dui', cn: '兑' }, { num: 7, name: 'Kun', cn: '坤' },
   { num: 8, name: 'Kan', cn: '坎' }, { num: 9, name: 'Xun', cn: '巽' }
 ]; // Tai Yi's own palace numbers (the centre, 5, is never entered) - not the Qi Men numbering.
 const TAIYI_YEAR_PHASE_LABEL = { 1: { en: 'Heaven', zh: '理天' }, 2: { en: 'Earth', zh: '理地' }, 3: { en: 'Human', zh: '理人' } };
@@ -288,10 +310,10 @@ const TAIYI_BRANCH_NAMES_EN = ['Zi','Chou','Yin','Mao','Chen','Si','Wu','Wei','S
 const TAIYI_BRANCH_NAMES_CN = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
 // The 16 spirits (十六神), clockwise from 子.
 const TAIYI_16_DEITIES = [
-  ['Zi','子','Di Zhu','地主'], ['Chou','丑','Yang De','陽德'], ['Gen','艮','He De','和德'], ['Yin','寅','Lu Shen','呂申'],
-  ['Mao','卯','Gao Cong','高叢'], ['Chen','辰','Tai Yang','太陽'], ['Xun','巽','Da Jiong','大炅'], ['Si','巳','Da Shen','大神'],
+  ['Zi','子','Di Zhu','地主'], ['Chou','丑','Yang De','阳德'], ['Gen','艮','He De','和德'], ['Yin','寅','Lu Shen','呂申'],
+  ['Mao','卯','Gao Cong','高丛'], ['Chen','辰','Tai Yang','太阳'], ['Xun','巽','Da Jiong','大炅'], ['Si','巳','Da Shen','大神'],
   ['Wu','午','Da Wei','大威'], ['Wei','未','Tian Dao','天道'], ['Kun','坤','Da Wu','大武'], ['Shen','申','Wu De','武德'],
-  ['You','酉','Tai Cu','太簇'], ['Xu','戌','Yin Zhu','陰主'], ['Qian','乾','Yin De','陰德'], ['Hai','亥','Da Yi','大義']
+  ['You','酉','Tai Cu','太簇'], ['Xu','戌','Yin Zhu','阴主'], ['Qian','乾','Yin De','阴德'], ['Hai','亥','Da Yi','大义']
 ].map(d => ({ sector: d[0], cn: d[1], deity: d[2], deityCN: d[3] }));
 // Sector (0-15) that each branch occupies, and the sector of each of the eight palaces (the "正" positions).
 const TAIYI_BRANCH_SECTOR = [0, 1, 3, 4, 5, 7, 8, 9, 11, 12, 13, 15];
@@ -323,7 +345,7 @@ function classifyTaiYiHarmony(count) {
   if (units >= 1 && units <= 4) missing.push(['Earth', '地']);
   if (count >= 10 && units === 0) missing.push(['Human', '人']);
   if (!missing.length) return { code: 'complete', en: 'no power missing (三才具)', zh: '三才具' };
-  return { code: 'missing', en: 'lacks ' + missing.map(m => m[0]).join(' and '), zh: missing.map(m => '無' + m[1]).join('、') };
+  return { code: 'missing', en: 'lacks ' + missing.map(m => m[0]).join(' and '), zh: missing.map(m => '无' + m[1]).join('、') };
 }
 
 // 三基 (君基／臣基／民基): counted from 戌, 30, 3 and 1 years per branch (推君基／臣基／民基太乙法).
@@ -335,13 +357,13 @@ function computeTaiYiThreeFoundations(accumulatedYears) {
 
 // The book's conditions between Tai Yi, the two eyes and the four generals (推掩／擊／迫／囚／關／格／對法).
 const TAIYI_CONDITIONS = {
-  yan: { cn: '掩', en: 'Cover (掩): the Guest Eye stands on Tai Yi\'s own palace - read as overreach against the one in authority.', zh: '掩：始擊臨太乙宮，主綱紀失序、下凌上。' },
-  ji: { cn: '擊', en: 'Strike (擊): the Guest Eye is next to Tai Yi - read as pressure from below or from rivals.', zh: '擊：客目在太乙前後一辰或一宮，主臣凌君、卑凌尊。' },
-  qiu: { cn: '囚', en: 'Confinement (囚): the Host Eye or a general shares Tai Yi\'s palace - read as constraint and struggle for control.', zh: '囚：文昌或主客大小將與太乙同宮，主篡戮拘制。' },
-  ge: { cn: '格', en: 'Obstruction (格): the Guest Eye or a guest general stands opposite Tai Yi - read as plans being blocked or overturned.', zh: '格：客目或客將與太乙對宮，主政事格易阻隔。' },
-  dui: { cn: '對', en: 'Opposition (對): the Host Eye stands opposite Tai Yi - read as divided loyalty.', zh: '對：文昌與太乙衝對，主下臣懷二心。' },
-  po: { cn: '迫', en: 'Crowding (迫): the Host Eye or a general is next to Tai Yi - read as milder, slower pressure.', zh: '迫：文昌或主客將在太乙左右，主逼迫。' },
-  guan: { cn: '關', en: 'Lock (關): a host and a guest general share one palace - read as two sides checking each other.', zh: '關：主客大小將同宮，主將相忌憚、不及於君。' }
+  yan: { cn: '掩', en: 'Cover (掩): the Guest Eye stands on Tai Yi\'s own palace - read as overreach against the one in authority.', zh: '掩：始击临太乙宫，主纲纪失序、下凌上。' },
+  ji: { cn: '击', en: 'Strike (击): the Guest Eye is next to Tai Yi - read as pressure from below or from rivals.', zh: '击：客目在太乙前后一辰或一宫，主臣凌君、卑凌尊。' },
+  qiu: { cn: '囚', en: 'Confinement (囚): the Host Eye or a general shares Tai Yi\'s palace - read as constraint and struggle for control.', zh: '囚：文昌或主客大小将与太乙同宫，主篡戮拘制。' },
+  ge: { cn: '格', en: 'Obstruction (格): the Guest Eye or a guest general stands opposite Tai Yi - read as plans being blocked or overturned.', zh: '格：客目或客将与太乙对宫，主政事格易阻隔。' },
+  dui: { cn: '对', en: 'Opposition (对): the Host Eye stands opposite Tai Yi - read as divided loyalty.', zh: '对：文昌与太乙冲对，主下臣懷二心。' },
+  po: { cn: '迫', en: 'Crowding (迫): the Host Eye or a general is next to Tai Yi - read as milder, slower pressure.', zh: '迫：文昌或主客将在太乙左右，主逼迫。' },
+  guan: { cn: '关', en: 'Lock (关): a host and a guest general share one palace - read as two sides checking each other.', zh: '关：主客大小将同宫，主将相忌憚、不及于君。' }
 };
 function taiYiConditions(taiYiPalace, hostEye, guestEye, hostGeneral, guestGeneral) {
   const t = TAIYI_PALACE_SECTOR[taiYiPalace];
@@ -363,7 +385,7 @@ function taiYiConditions(taiYiPalace, hostEye, guestEye, hostGeneral, guestGener
 }
 // The book names the conditions a year forms; it gives no overall score, so none is made up here.
 function taiYiVerdict(conditions) {
-  if (!conditions.length) return { themeEN: 'No condition (掩擊囚格對迫關) is formed.', themeZH: '掩擊囚格對迫關皆不成。' };
+  if (!conditions.length) return { themeEN: 'No condition (掩击囚格对迫关) is formed.', themeZH: '掩击囚格对迫关皆不成。' };
   return { themeEN: `Conditions formed: ${conditions.map(c => c.en.split(':')[0]).join(', ')}.`, themeZH: `成格：${conditions.map(c => c.cn).join('、')}。` };
 }
 
@@ -403,10 +425,10 @@ function computeTaiYiYearlyCast(gregorianYear) {
 // orbit never enters), the Primary/Vice Generals CAN and do land in the Center, per the user's
 // explicit note, so this is a separate, deliberately wider lookup used only for the Generals.
 const TAIYI_PALACE_NAMES_WITH_CENTER = {
-  1: { num: 1, name: 'Qian', cn: '乾' }, 2: { num: 2, name: 'Li', cn: '離' },
+  1: { num: 1, name: 'Qian', cn: '乾' }, 2: { num: 2, name: 'Li', cn: '离' },
   3: { num: 3, name: 'Gen', cn: '艮' }, 4: { num: 4, name: 'Zhen', cn: '震' },
   5: { num: 5, name: 'Center', cn: '中' },
-  6: { num: 6, name: 'Dui', cn: '兌' }, 7: { num: 7, name: 'Kun', cn: '坤' },
+  6: { num: 6, name: 'Dui', cn: '兑' }, 7: { num: 7, name: 'Kun', cn: '坤' },
   8: { num: 8, name: 'Kan', cn: '坎' }, 9: { num: 9, name: 'Xun', cn: '巽' }
 };
 
@@ -1187,8 +1209,8 @@ function daYunFirstYear(start) {
 const TRIGRAMS = [
   null, // trigram numbers are 1-indexed in the classical system; index 0 unused
   { key: 'qian', cn: '乾', en: 'Qian (Heaven)', symbol: '☰', elemEN: 'Metal', elemZH: '金', lines: [1,1,1] },
-  { key: 'dui', cn: '兌', en: 'Dui (Lake)', symbol: '☱', elemEN: 'Metal', elemZH: '金', lines: [1,1,0] },
-  { key: 'li', cn: '離', en: 'Li (Fire)', symbol: '☲', elemEN: 'Fire', elemZH: '火', lines: [1,0,1] },
+  { key: 'dui', cn: '兑', en: 'Dui (Lake)', symbol: '☱', elemEN: 'Metal', elemZH: '金', lines: [1,1,0] },
+  { key: 'li', cn: '离', en: 'Li (Fire)', symbol: '☲', elemEN: 'Fire', elemZH: '火', lines: [1,0,1] },
   { key: 'zhen', cn: '震', en: 'Zhen (Thunder)', symbol: '☳', elemEN: 'Wood', elemZH: '木', lines: [1,0,0] },
   { key: 'xun', cn: '巽', en: 'Xun (Wind)', symbol: '☴', elemEN: 'Wood', elemZH: '木', lines: [0,1,1] },
   { key: 'kan', cn: '坎', en: 'Kan (Water)', symbol: '☵', elemEN: 'Water', elemZH: '水', lines: [0,1,0] },
@@ -1239,36 +1261,36 @@ const KING_WEN_LOOKUP = (() => {
 const KING_WEN_HEXAGRAMS = [null,
   {cn:'乾',py:'qián',en:'The Creative (Force)'}, {cn:'坤',py:'kūn',en:'The Receptive (Field)'},
   {cn:'屯',py:'zhūn',en:'Difficulty at the Beginning (Sprouting)'}, {cn:'蒙',py:'méng',en:'Youthful Folly (Enveloping)'},
-  {cn:'需',py:'xū',en:'Waiting (Attending)'}, {cn:'訟',py:'sòng',en:'Conflict'},
-  {cn:'師',py:'shī',en:'The Army (Leading)'}, {cn:'比',py:'bǐ',en:'Holding Together (Grouping)'},
+  {cn:'需',py:'xū',en:'Waiting (Attending)'}, {cn:'讼',py:'sòng',en:'Conflict'},
+  {cn:'师',py:'shī',en:'The Army (Leading)'}, {cn:'比',py:'bǐ',en:'Holding Together (Grouping)'},
   {cn:'小畜',py:'xiǎo xù',en:'Small Taming (Small Accumulating)'}, {cn:'履',py:'lǚ',en:'Treading'},
   {cn:'泰',py:'tài',en:'Peace (Pervading)'}, {cn:'否',py:'pǐ',en:'Standstill (Obstruction)'},
   {cn:'同人',py:'tóng rén',en:'Fellowship (Concording People)'}, {cn:'大有',py:'dà yǒu',en:'Great Possession'},
-  {cn:'謙',py:'qiān',en:'Modesty (Humbling)'}, {cn:'豫',py:'yù',en:'Enthusiasm (Providing-For)'},
-  {cn:'隨',py:'suí',en:'Following'}, {cn:'蠱',py:'gǔ',en:'Work on the Decayed (Correcting)'},
-  {cn:'臨',py:'lín',en:'Approach (Nearing)'}, {cn:'觀',py:'guān',en:'Contemplation (Viewing)'},
-  {cn:'噬嗑',py:'shì kè',en:'Biting Through (Gnawing Bite)'}, {cn:'賁',py:'bì',en:'Grace (Adorning)'},
-  {cn:'剝',py:'bō',en:'Splitting Apart (Stripping)'}, {cn:'復',py:'fù',en:'Return (Returning)'},
+  {cn:'谦',py:'qiān',en:'Modesty (Humbling)'}, {cn:'豫',py:'yù',en:'Enthusiasm (Providing-For)'},
+  {cn:'随',py:'suí',en:'Following'}, {cn:'蛊',py:'gǔ',en:'Work on the Decayed (Correcting)'},
+  {cn:'临',py:'lín',en:'Approach (Nearing)'}, {cn:'观',py:'guān',en:'Contemplation (Viewing)'},
+  {cn:'噬嗑',py:'shì kè',en:'Biting Through (Gnawing Bite)'}, {cn:'贲',py:'bì',en:'Grace (Adorning)'},
+  {cn:'剥',py:'bō',en:'Splitting Apart (Stripping)'}, {cn:'复',py:'fù',en:'Return (Returning)'},
   {cn:'无妄',py:'wú wàng',en:'Innocence (Without Embroiling)'}, {cn:'大畜',py:'dà xù',en:'Great Taming (Great Accumulating)'},
-  {cn:'頤',py:'yí',en:'Mouth Corners (Swallowing)'}, {cn:'大過',py:'dà guò',en:'Great Preponderance (Great Exceeding)'},
-  {cn:'坎',py:'kǎn',en:'The Abysmal (Gorge)'}, {cn:'離',py:'lí',en:'The Clinging (Radiance)'},
-  {cn:'咸',py:'xián',en:'Influence (Conjoining)'}, {cn:'恆',py:'héng',en:'Duration (Persevering)'},
-  {cn:'遯',py:'dùn',en:'Retreat (Retiring)'}, {cn:'大壯',py:'dà zhuàng',en:'Great Power (Great Invigorating)'},
-  {cn:'晉',py:'jìn',en:'Progress (Prospering)'}, {cn:'明夷',py:'míng yí',en:'Darkening of the Light'},
+  {cn:'颐',py:'yí',en:'Mouth Corners (Swallowing)'}, {cn:'大过',py:'dà guò',en:'Great Preponderance (Great Exceeding)'},
+  {cn:'坎',py:'kǎn',en:'The Abysmal (Gorge)'}, {cn:'离',py:'lí',en:'The Clinging (Radiance)'},
+  {cn:'咸',py:'xián',en:'Influence (Conjoining)'}, {cn:'恒',py:'héng',en:'Duration (Persevering)'},
+  {cn:'遁',py:'dùn',en:'Retreat (Retiring)'}, {cn:'大壮',py:'dà zhuàng',en:'Great Power (Great Invigorating)'},
+  {cn:'晋',py:'jìn',en:'Progress (Prospering)'}, {cn:'明夷',py:'míng yí',en:'Darkening of the Light'},
   {cn:'家人',py:'jiā rén',en:'The Family (Dwelling People)'}, {cn:'睽',py:'kuí',en:'Opposition (Polarising)'},
   {cn:'蹇',py:'jiǎn',en:'Obstruction (Limping)'}, {cn:'解',py:'jiě',en:'Deliverance (Taking-Apart)'},
-  {cn:'損',py:'sǔn',en:'Decrease (Diminishing)'}, {cn:'益',py:'yì',en:'Increase (Augmenting)'},
+  {cn:'损',py:'sǔn',en:'Decrease (Diminishing)'}, {cn:'益',py:'yì',en:'Increase (Augmenting)'},
   {cn:'夬',py:'guài',en:'Breakthrough (Displacement)'}, {cn:'姤',py:'gòu',en:'Coming to Meet (Coupling)'},
   {cn:'萃',py:'cuì',en:'Gathering Together (Clustering)'}, {cn:'升',py:'shēng',en:'Pushing Upward (Ascending)'},
   {cn:'困',py:'kùn',en:'Oppression (Confining)'}, {cn:'井',py:'jǐng',en:'The Well (Welling)'},
   {cn:'革',py:'gé',en:'Revolution (Skinning)'}, {cn:'鼎',py:'dǐng',en:'The Cauldron (Holding)'},
   {cn:'震',py:'zhèn',en:'The Arousing (Shake)'}, {cn:'艮',py:'gèn',en:'Keeping Still (Bound)'},
-  {cn:'漸',py:'jiàn',en:'Development (Infiltrating)'}, {cn:'歸妹',py:'guī mèi',en:'The Marrying Maiden'},
-  {cn:'豐',py:'fēng',en:'Abundance (Abounding)'}, {cn:'旅',py:'lǚ',en:'The Wanderer (Sojourning)'},
-  {cn:'巽',py:'xùn',en:'The Gentle (Ground/Wind)'}, {cn:'兌',py:'duì',en:'The Joyous (Open)'},
-  {cn:'渙',py:'huàn',en:'Dispersion (Dispersing)'}, {cn:'節',py:'jié',en:'Limitation (Articulating)'},
-  {cn:'中孚',py:'zhōng fú',en:'Inner Truth (Center Returning)'}, {cn:'小過',py:'xiǎo guò',en:'Small Preponderance (Small Exceeding)'},
-  {cn:'既濟',py:'jì jì',en:'After Completion (Already Fording)'}, {cn:'未濟',py:'wèi jì',en:'Before Completion (Not Yet Fording)'}
+  {cn:'渐',py:'jiàn',en:'Development (Infiltrating)'}, {cn:'归妹',py:'guī mèi',en:'The Marrying Maiden'},
+  {cn:'丰',py:'fēng',en:'Abundance (Abounding)'}, {cn:'旅',py:'lǚ',en:'The Wanderer (Sojourning)'},
+  {cn:'巽',py:'xùn',en:'The Gentle (Ground/Wind)'}, {cn:'兑',py:'duì',en:'The Joyous (Open)'},
+  {cn:'涣',py:'huàn',en:'Dispersion (Dispersing)'}, {cn:'节',py:'jié',en:'Limitation (Articulating)'},
+  {cn:'中孚',py:'zhōng fú',en:'Inner Truth (Center Returning)'}, {cn:'小过',py:'xiǎo guò',en:'Small Preponderance (Small Exceeding)'},
+  {cn:'既济',py:'jì jì',en:'After Completion (Already Fording)'}, {cn:'未济',py:'wèi jì',en:'Before Completion (Not Yet Fording)'}
 ];
 
 // ENHANCEMENT (this round): Day Master strength now weighs seasonal command (月令) as the dominant
@@ -1749,12 +1771,17 @@ function computeRealBirthUTCMoment(yy, mm, dd, hh, min, tz) {
 // true-solar-time relabelled as UTC (a documented app convention that also drives the pillars and the Da Yun table's ages); the
 // yearly reading needs the decade to change at a real instant relative to the real month boundaries, so it uses this instead.
 // Unrounded: the start is the exact moment, not the whole-year age shown in the Da Yun table.
+// Life span of the gap to the Jie as years (360 days), months (30 days) and days, rounded to the nearest whole day.
+function daYunSpan(dLife) {
+  const total = Math.round(dLife), rem = total % 360;
+  return { y: Math.floor(total / 360), mo: Math.floor(rem / 30), d: rem % 30 };
+}
 function computeRealJiaoYunStart(realBirthUTC, forward) {
   const refY = realBirthUTC.getUTCFullYear(), refM = realBirthUTC.getUTCMonth() + 1;
   const cands = [jieMoment(refY, refM - 1), jieMoment(refY, refM), jieMoment(refY, refM + 1)].sort((a, b) => a - b);
   const target = forward ? cands.find(c => c > realBirthUTC) : cands.slice().reverse().find(c => c <= realBirthUTC);
   const dLife = (Math.abs(target.getTime() - realBirthUTC.getTime()) / 3600000) * 5; // life days
-  const y = Math.floor(dLife / 360), rem = dLife % 360, mo = Math.floor(rem / 30), d = Math.round(rem % 30);
+  const { y, mo, d } = daYunSpan(dLife);
   const start = new Date(realBirthUTC.getTime());
   start.setUTCFullYear(start.getUTCFullYear() + y); start.setUTCMonth(start.getUTCMonth() + mo); start.setUTCDate(start.getUTCDate() + d);
   return start;
@@ -1790,11 +1817,8 @@ function calculateExactDaYun(yy, mm, dd, hh, min, isMale, isYangYear, lon = 103.
     // Step B: Convert Time Gap to "Life Days" (1 Hour of Gap = 5 Days of Life)
     const dLife = gapHours * 5;
 
-    // Step C: Breakdown into Years, Months, Days - ALWAYS rounded down (floor), per spec
-    const dyYears = Math.floor(dLife / 360);
-    const dyRem = dLife % 360;
-    const dyMonths = Math.floor(dyRem / 30);
-    const dyDays = Math.floor(dyRem % 30);
+    // Step C: Breakdown into Years, Months, Days - the same rounding as the Jiao Yun moment, so the two agree
+    const { y: dyYears, mo: dyMonths, d: dyDays } = daYunSpan(dLife);
 
     const exactStr = `${dyYears} Yrs, ${dyMonths} Mths, ${dyDays} Days`;
     return { startAge: dyYears, exactStr, dyYears, dyMonths, dyDays, forward };
@@ -2194,7 +2218,7 @@ function buildLuckyNumberSummary(u) {
   if (partner) combined.push(combine('couple', [me, partner]));
   business.forEach(b => combined.push(combine('business', [me, b])));
   if (partner) children.forEach(c => combined.push(combine('perChild', [me, partner, c])));
-  if (partner && children.length) combined.push(combine('family', [me, partner, ...children]));
+  if (partner && children.length > 1) combined.push(combine('family', [me, partner, ...children]));
   if (partner && occupants.some(o => o.life !== null)) combined.push(combine('household', [me, partner, ...children, ...occupants]));
   return { people: [me, partner, ...children, ...business, ...occupants].filter(Boolean), combined };
 }
@@ -2531,10 +2555,11 @@ function castQmdjChart(bazi) {
   // Wealth Palace: where the Sheng Men - Life (生门) stands. Life Door: the door in the person's palace.
   const wealthPalace = turn(8, doorSteps);
 
-  // Yi Ma (驿马) and Kong Wang (空亡) of the day pillar, marked on the grid.
-  const yiMaBranchIdx = calculateYiMa(bazi.dayBranchIdx);
+  // Yi Ma (驿马) and Kong Wang (空亡) of the HOUR pillar (时马, 时空亡), marked on the grid: in 时家奇门 both are read from the
+  // hour of the chart, not from the day. Source: https://www.sohu.com/a/530554844_121323601
+  const yiMaBranchIdx = calculateYiMa(bazi.hourBranchIdx);
   const yiMaPalace = BRANCH_TO_PALACE[yiMaBranchIdx];
-  const kongWangBranches = calculateKongWang(bazi.dayGanzhi);
+  const kongWangBranches = calculateKongWang(hourGanzhi);
   const kongWangPalaces = [...new Set(kongWangBranches.map(b => BRANCH_TO_PALACE[b]))];
 
   return {
@@ -2804,29 +2829,29 @@ const ZWDS_STAR_MEANING = {
 };
 
 const ZWDS_MAJOR_STARS = {
-  ziwei: { cn: '紫微', en: 'Zi Wei (The Emperor)' }, tianji: { cn: '天機', en: 'Tian Ji (The Advisor)' },
-  taiyang: { cn: '太陽', en: 'Tai Yang (The Sun)' }, wuqu: { cn: '武曲', en: 'Wu Qu (The Finance Minister)' },
-  tiantong: { cn: '天同', en: 'Tian Tong (The Peacemaker)' }, lianzhen: { cn: '廉貞', en: 'Lian Zhen (The Chief Justice)' },
-  tianfu: { cn: '天府', en: 'Tian Fu (The Treasury)' }, taiyin: { cn: '太陰', en: 'Tai Yin (The Moon)' },
-  tanlang: { cn: '貪狼', en: 'Tan Lang (The Opportunist)' }, jumen: { cn: '巨門', en: 'Ju Men (The Gossip Star)' },
+  ziwei: { cn: '紫微', en: 'Zi Wei (The Emperor)' }, tianji: { cn: '天机', en: 'Tian Ji (The Advisor)' },
+  taiyang: { cn: '太阳', en: 'Tai Yang (The Sun)' }, wuqu: { cn: '武曲', en: 'Wu Qu (The Finance Minister)' },
+  tiantong: { cn: '天同', en: 'Tian Tong (The Peacemaker)' }, lianzhen: { cn: '廉贞', en: 'Lian Zhen (The Chief Justice)' },
+  tianfu: { cn: '天府', en: 'Tian Fu (The Treasury)' }, taiyin: { cn: '太阴', en: 'Tai Yin (The Moon)' },
+  tanlang: { cn: '贪狼', en: 'Tan Lang (The Opportunist)' }, jumen: { cn: '巨门', en: 'Ju Men (The Gossip Star)' },
   tianxiang: { cn: '天相', en: 'Tian Xiang (The Prime Minister)' }, tianliang: { cn: '天梁', en: 'Tian Liang (The Elder)' },
-  qisha: { cn: '七殺', en: 'Qi Sha (The Marshal)' }, pojun: { cn: '破軍', en: 'Po Jun (The Destroyer)' }
+  qisha: { cn: '七杀', en: 'Qi Sha (The Marshal)' }, pojun: { cn: '破军', en: 'Po Jun (The Destroyer)' }
 };
 // The 14 minor/auxiliary stars now placed (10 in an earlier round, Di Kong/Di Jie and Huo Xing/Ling
 // Xing added since) - see calculateZWDSChart for the
 // verified placement formulas. `kind` distinguishes the three classical categories used in rendering:
 // the Six Auspicious Stars (六吉星), Lu Cun/Tian Ma (禄马), and the two Yang/Tuo malefics (羊陀).
 const ZWDS_MINOR_STARS = {
-  zuofu: { cn: '左輔', en: 'Zuo Fu (Left Assistant)', kind: 'auspicious' },
+  zuofu: { cn: '左辅', en: 'Zuo Fu (Left Assistant)', kind: 'auspicious' },
   youbi: { cn: '右弼', en: 'You Bi (Right Assistant)', kind: 'auspicious' },
   tiankui: { cn: '天魁', en: 'Tian Kui (Day Nobleman)', kind: 'auspicious' },
-  tianyue: { cn: '天鉞', en: 'Tian Yue (Night Nobleman)', kind: 'auspicious' },
+  tianyue: { cn: '天钺', en: 'Tian Yue (Night Nobleman)', kind: 'auspicious' },
   wenchang: { cn: '文昌', en: 'Wen Chang (Literary Star)', kind: 'auspicious' },
   wenqu: { cn: '文曲', en: 'Wen Qu (Artistic Star)', kind: 'auspicious' },
-  lucun: { cn: '祿存', en: 'Lu Cun (Wealth Reserve)', kind: 'lucky' },
-  tianma: { cn: '天馬', en: 'Tian Ma (Travel Horse)', kind: 'lucky' },
+  lucun: { cn: '禄存', en: 'Lu Cun (Wealth Reserve)', kind: 'lucky' },
+  tianma: { cn: '天马', en: 'Tian Ma (Travel Horse)', kind: 'lucky' },
   qingyang: { cn: '擎羊', en: 'Qing Yang (Blade Star)', kind: 'malefic' },
-  tuoluo: { cn: '陀羅', en: 'Tuo Luo (Grinding Star)', kind: 'malefic' },
+  tuoluo: { cn: '陀罗', en: 'Tuo Luo (Grinding Star)', kind: 'malefic' },
   // ENHANCEMENT (this round): Di Kong (地空) / Di Jie (地劫) added - given their own `kind: 'void'`
   // (rather than folding them into 'malefic' alongside Qing Yang/Tuo Luo) since classically they
   // represent emptiness/voided effort rather than a grinding physical obstacle, and the palace-table
@@ -2839,7 +2864,7 @@ const ZWDS_MINOR_STARS = {
   // for the formula itself. Classed 'malefic', alongside Qing Yang/Tuo Luo, matching their traditional
   // grouping as two of the "Four Malefic Stars" (四煞: Qing Yang, Tuo Luo, Huo Xing, Ling Xing).
   huoxing: { cn: '火星', en: 'Huo Xing (Mars/Fire Star)', kind: 'malefic' },
-  lingxing: { cn: '鈴星', en: 'Ling Xing (Bell Star)', kind: 'malefic' }
+  lingxing: { cn: '铃星', en: 'Ling Xing (Bell Star)', kind: 'malefic' }
 };
 // Short interpretive notes, same style as ZWDS_STAR_MEANING for major stars - applied to whichever
 // palace each star actually lands in, not fixed per palace.

@@ -1,5 +1,38 @@
 # Illuminate — Update Notes & Instructions
 
+## 2027-01-02 - Body parts (left and right) in the health reading, twelve fixes, and the audit's open checks
+
+**Requested:** add body parts such as left or right legs and hands to the health analysis, fix all twelve audit findings, and complete the checks the audit had left open.
+
+**Health, new "Body parts" box (app and PDF, English and Chinese):**
+- Outer body parts of the stems and branches for each element that is thin or heavy: 《渊海子平·论疾病》 (https://zh.wikisource.org/wiki/淵海子平).
+- Left and right: 《灵枢·九针论》 "身形应九野" (nine palaces = left foot, left flank, left hand, head, right hand, right flank, right foot, waist), applied to the palace of the Qi Men illness star 天芮. The app says plainly that Qi Men normally reads that star on a chart cast for an illness question, so reading it from a birth chart extends the method; no source for a birth-chart version was found.
+
+**Fixed:**
+1. Qi Men Void (空亡) and Travelling Horse (驿马) now come from the hour pillar, as 时家奇门 requires (https://www.sohu.com/a/530554844_121323601; the same rule is stated at https://sonaorbit.app/chengshi/zh-hans/blog/qimen-dunjia-chart-basics/ and in the README of https://github.com/zhangpengshou/qimen-harness). This changes which palaces are marked on natal, daily and hourly charts.
+2. Jiao Yun: the stated years, months and days and the Jiao Yun date use one rounding rule, so they agree.
+3. The Life Path method is named (all birth-date digits added), and that other methods can differ.
+4. Health: says hidden stems are counted.
+5. Lucky numbers note: says what happens when shared digits are too few.
+6. Hourly table note: says what else the rating weighs.
+7. Career: names the Officer or Seven Killings star that the pressure sentence comes from.
+8. 支同干冲 is now 支同干克 ("overcoming stem").
+9. Rob Wealth counts as a caution in the wealth tally.
+10. Chinese text uses simplified characters throughout (the stroke-count table is unchanged).
+11. Under-18 reports: gentler wording for the Indirect Resource and name-number 13 lines.
+12. With one child, the "all children" lucky list is not repeated.
+Also found and fixed: switching language while on the Hourly, Reading, Children or Account screen left it in the old language.
+
+**Open checks completed:**
+- Chinese and English adult and child reports read (repeated lines once in the English set).
+- Western natal aspects against an independent ephemeris (astronomy-engine): 600 charts, 39,000 pairs, no differences beyond pairs within 0.2 degrees of an orb edge.
+- 4D: all 5,416 stored draws match the public dataset at github.com/foooooooooooooooooooooooooootw/Singapore-Pools-Dataset (the older history was imported from it, so only later draws are an independent check). TOTO: the latest 30 match 4dlivetoday.com.
+- 4D, second independent source: 4dlivetoday.com (operator "sg") matches the latest 29 stored draws and 27 sampled older draws back to August 2008, with no differences. The 2 January 2027 draw was not yet stored at the time of the check; one sampled date is not held by that source, and its rate limit stopped one run early.
+- Every screen clicked in both languages at desktop and phone widths: 203 clicks, no errors.
+- Bone weight: all year, month, day and hour weights match https://www.ba-zi.ai/en/blog/bazi-weight-chart and https://m.buyiju.com/cgsm/cgbiao.php.
+
+**Checked:** new tests/test_qimen_hour_body_parts.js (private); tests/test_huoxing_lingxing.js updated for the simplified name. Full suite 3328 checks, 0 failed, across 149 files.
+
 ## 2027-01-02 - One more line reworded for children
 
 **Requested:** change the last adult phrase on the metal-month advice line.

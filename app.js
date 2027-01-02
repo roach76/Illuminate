@@ -1975,7 +1975,7 @@ function zhOnly(s) {
   if (new RegExp(`[${C}]`).test(out)) {
     // 太乙局 / Bureau (太乙局):  ·  健康分析 (Health Diagnosis)  ·  大运 - Major Luck Cycles (Da Yun)
     // The English half goes only when any Chinese in it repeats the heading: "午 (马) - Bai Hu (白虎)" names a general.
-    const plain = (x) => x.replace(/[宮將計擊參離]/g, (ch) => ({ 宮: '宫', 將: '将', 計: '计', 擊: '击', 參: '参', 離: '离' })[ch]);
+    const plain = (x) => x;
     out = out.replace(new RegExp(`^([\\s\\S]*?[${C}）)])(\\s+(?:/|-)\\s+[A-Z0-9]${tail})${end}`), (m, head, rest) =>
       (rest.match(new RegExp(`[（(][^（()）]*[${C}][^（()）]*[）)]`, 'g')) || []).every((g) => plain(head).includes(plain(g.slice(1, -1)))) ? head : m);
     out = out.replace(new RegExp(`([${C}])\\s*[（(][A-Z][A-Za-z0-9’' &,+./-]*(?:\\s-\\s[^（()）]*)?[）)]${end}`), '$1');
@@ -5324,7 +5324,7 @@ const ROW_LABEL_ZH = {
   'Life Zodiac':'生肖','Zodiac Allies':'生肖三合','Hidden Ally':'暗合','Conflict':'生肖相冲',
   'Natal Hexagram':'本命卦','Self Trigram':'体卦','Compatible Trigrams':'相合体卦','Incompatible Trigrams':'相克体卦',
   'Day Master':'日主','Solar Term / Dun Type':'节气／遁类型',"Today's Solar Term / Dun":'今日节气／遁类型','Your Palace Today':'今日值宫','Your Door Today':'今日值门','Ju Shu (Bureau Number)':'局数','Life Palace':'命宫','Door in Life Palace':'命宫之门','Wealth Palace':'财帛宫',
-  'Bureau (太乙局)':'太乙局','Tai Yi Palace (太乙落宮)':'太乙落宫','Ji Shen (計神)':'计神','Host Eye (天目文昌)':'天目文昌','Guest Eye (地目始擊)':'地目始击','Host Count (主算)':'主算','Guest Count (客算)':'客算','Host General / Deputy (主大將／參將)':'主大将／参将','Guest General / Deputy (客大將／參將)':'客大将／参将','Jun Ji (君基)':'君基','Chen Ji (臣基)':'臣基','Min Ji (民基)':'民基','Birth-Year Reading (年運總評)':'年运总评',
+  'Bureau (太乙局)':'太乙局','Tai Yi Palace (太乙落宫)':'太乙落宫','Ji Shen (计神)':'计神','Host Eye (天目文昌)':'天目文昌','Guest Eye (地目始击)':'地目始击','Host Count (主算)':'主算','Guest Count (客算)':'客算','Host General / Deputy (主大将／参将)':'主大将／参将','Guest General / Deputy (客大将／参将)':'客大将／参将','Jun Ji (君基)':'君基','Chen Ji (臣基)':'臣基','Min Ji (民基)':'民基','Birth-Year Reading (年运總評)':'年运总评',
   'Life Palace (命宫)':'命宫','Body Palace (身宫)':'身宫',
   'Lunar Year Weight':'农历年重量','Lunar Month Weight':'农历月重量','Lunar Day Weight':'农历日重量','Birth Hour Weight':'出生时辰重量','Total Bone Weight':'总骨重','Fate Tier':'命格等级',
   'Ba Zhai Kua':'八宅命卦',
@@ -5868,6 +5868,12 @@ const MINOR_WORDING = [
   ['与婚姻应期（按传统迹象排序，先后次序为本应用所定）', ''],
   ['money is contested by peers and rivals', 'belongings and chances are contested by peers'],
   ['钱财易被同辈与对手分走', '物品与机会易被同辈分走'],
+  ['a strong pull toward spiritual, occult or religious matters', 'a strong curiosity about spiritual and religious questions'],
+  ['对灵性、玄学或宗教事物有较强的倾向', '对心灵与信仰类问题有较强的好奇'],
+  ['a strong pull toward metaphysics', 'a strong curiosity about big questions'],
+  ['对玄学有浓厚兴趣', '对深层问题很感兴趣'],
+  ['power that destroys if wrongly used', 'strength that works best when used kindly'],
+  ['权力用之不当则招毁', '力量宜用于善处'],
   ['love, values, and attraction', 'likes and values'],
   ['爱情、价值观与吸引力', '喜好与价值观'],
   ['magnetism and attraction', 'liveliness and charm'],
@@ -6074,10 +6080,10 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       const masterNote = p.isMasterNumber ? masterInfo[p.life] : null;
       chars = bt(`Life Path Number: ${p.life}${p.isMasterNumber ? ' (a Master Number)' : ''}. Lucky Numbers: ${p.lifeLuckyNumber}.`, `生命数字：${p.life}${p.isMasterNumber ? '（大师数）' : ''}。幸运号码：${p.lifeLuckyNumber}。`);
       exp = p.isMasterNumber
-        ? bt(`Your Life Path reduces to ${p.life}, one of the three Master Numbers (11, 22, 33) - by standard numerological convention, this is preserved rather than reduced further to its base digit (${{11:2,22:4,33:6}[p.life]}). ${masterNote.en}`,
-             `您的生命数字简化至${p.life}，属三大师数（11、22、33）之一——依数字命理惯例，此数保留而不再简化为其基础数字（${{11:2,22:4,33:6}[p.life]}）。${masterNote.zh}`)
-        : bt(`Your Life Path Number is reduced from your birth date and represents your core numerological identity, while the favourable numbers are those in the same Pythagorean triad (1-5-7, 2-4-8, 3-6-9).`,
-             `您的生命数字由出生日期简化推算而来，代表核心数字命理身份；有利数字则为同一组毕达哥拉斯数（1-5-7、2-4-8、3-6-9）的数字。`);
+        ? bt(`Adding all the digits of your birth date, your Life Path reduces to ${p.life}, one of the three Master Numbers (11, 22, 33) - by standard numerological convention, this is preserved rather than reduced further to its base digit (${{11:2,22:4,33:6}[p.life]}). ${masterNote.en}`,
+             `将出生日期所有数字相加，您的生命数字简化至${p.life}，属三大师数（11、22、33）之一——依数字命理惯例，此数保留而不再简化为其基础数字（${{11:2,22:4,33:6}[p.life]}）。${masterNote.zh}`)
+        : bt(`Your Life Path Number is found by adding all the digits of your birth date and reducing the total to one digit (11, 22 and 33 are kept); some numerologists reduce the day, month and year separately, which can give a different number. It stands for your core numerological identity, while the favourable numbers are those in the same Pythagorean triad (1-5-7, 2-4-8, 3-6-9).`,
+             `您的生命数字是将出生日期的所有数字相加后简化为一位数（11、22、33保留）；另有流派将日、月、年分别简化，结果可能不同。此数代表核心数字命理身份；有利数字则为同一组毕达哥拉斯数（1-5-7、2-4-8、3-6-9）的数字。`);
       traits = bt(`Number ${p.life} natives tend to express its qualities most clearly when favourable numbers (${p.numCompat.join(', ')}) are present in significant dates, addresses, or identifiers.${p.isMasterNumber ? ' Many people with a Master Number Life Path spend years primarily expressing its base-digit form before growing into the fuller Master Number expression.' : ''}`,
         `生命数字为${p.life}者，当有利数字（${p.numCompat.join('、')}）出现在重要日期、地址或标识中时，其特质表现得最为明显。${p.isMasterNumber ? '许多大师数命主会先经历多年基础数字的表现，之后才逐渐成长至完整的大师数境界。' : ''}`);
       hl = bt([`Life Path ${p.life}${p.isMasterNumber ? ' (Master Number)' : ''} is your core numerological signature.`, `Favorable numbers by Life Path concord: ${p.numCompat.join(', ')}. Number checks instead read each digit's element against your Useful God, so the two lists can differ.`, `Three 4-digit lucky numbers: ${p.lifeLuckyNumber}.`],
@@ -6976,20 +6982,20 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
   } else if (type === 'tai_yi') {
       const ty = p.taiYi; const yc = ty.yearlyCast;
       const eye = (x, zh) => zh ? `${x.sector.cn}（${x.sector.deityCN}）` : `${x.sector.sector} (${x.sector.deity})`;
-      const gen = (g, zh) => zh ? `大將${g.primary.cn}／參將${g.vice.cn}` : `general ${g.primary.name} / deputy ${g.vice.name}`;
+      const gen = (g, zh) => zh ? `大将${g.primary.cn}／参将${g.vice.cn}` : `general ${g.primary.name} / deputy ${g.vice.name}`;
       chars = bt(`Tai Yi yearly cast of your birth year: Bureau ${yc.bureauNumber}, Tai Yi in the ${yc.palace.name} (${yc.palace.cn}) palace (year ${yc.yearInPalace}, ${yc.phase.en}), Ji Shen at ${yc.jiShen.name}, Host Eye at ${eye(yc.wenChang)}, Guest Eye at ${eye(yc.shiJi)}. Host Count ${yc.hostCount} with ${gen(yc.hostGeneral)}; Guest Count ${yc.guestCount} with ${gen(yc.guestGeneral)}.`,
-        `本命太乙歲計：第${yc.bureauNumber}局，太乙在${yc.palace.cn}宮（第${yc.yearInPalace}年，${yc.phase.zh}），計神在${yc.jiShen.cn}，天目文昌在${eye(yc.wenChang, true)}，地目始擊在${eye(yc.shiJi, true)}。主算${yc.hostCount}，${gen(yc.hostGeneral, true)}；客算${yc.guestCount}，${gen(yc.guestGeneral, true)}。`);
-      exp = bt('Tai Yi Shen Shu is the oldest of the Three Styles (三式) and was used for matters of state and the year at large, not for one person\'s daily affairs. The cast follows the Tang-dynasty 太乙金鏡式經 by Wang Ximing, and is checked against that book\'s own table of 72 bureaus and, for palace, eyes and counts, against the 72 charts of 太乙秘書 (attributed to Wang Zuo). The book reads two things from it: how Tai Yi, the two eyes and the four generals stand to one another, and which of the three powers (Heaven, Earth, Human) each count lacks.',
-        '太乙神數為三式之首，古時用以占國事與年運，並非個人日常事務。本排盤依唐代王希明《太乙金鏡式經》，並以該書七十二局立成表核對，另與《太乙秘書》陽局七十二局互校。書中據此觀兩事：太乙、二目與四將之間成何格局，以及主客二算於天地人三才何者有缺。');
+        `本命太乙岁计：第${yc.bureauNumber}局，太乙在${yc.palace.cn}宫（第${yc.yearInPalace}年，${yc.phase.zh}），计神在${yc.jiShen.cn}，天目文昌在${eye(yc.wenChang, true)}，地目始击在${eye(yc.shiJi, true)}。主算${yc.hostCount}，${gen(yc.hostGeneral, true)}；客算${yc.guestCount}，${gen(yc.guestGeneral, true)}。`);
+      exp = bt('Tai Yi Shen Shu is the oldest of the Three Styles (三式) and was used for matters of state and the year at large, not for one person\'s daily affairs. The cast follows the Tang-dynasty 太乙金镜式经 by Wang Ximing, and is checked against that book\'s own table of 72 bureaus and, for palace, eyes and counts, against the 72 charts of 太乙秘书 (attributed to Wang Zuo). The book reads two things from it: how Tai Yi, the two eyes and the four generals stand to one another, and which of the three powers (Heaven, Earth, Human) each count lacks.',
+        '太乙神数为三式之首，古时用以占国事与年运，并非个人日常事务。本排盘依唐代王希明《太乙金镜式经》，并以该书七十二局立成表核对，另与《太乙秘书》阳局七十二局互校。书中据此观两事：太乙、二目与四将之间成何格局，以及主客二算于天地人三才何者有缺。');
       traits = bt(`Conditions formed in your birth year: ${yc.conditions.length ? yc.conditions.map(c => c.en).join(' ') : 'none.'} Host Count ${yc.hostCount}: ${yc.hostHarmony.en}. Guest Count ${yc.guestCount}: ${yc.guestHarmony.en}. In the book the Host is the side that waits and responds, the Guest the side that moves first.`,
-        `出生年所成格局：${yc.conditions.length ? yc.conditions.map(c => c.zh).join('') : '無。'}主算${yc.hostCount}：${yc.hostHarmony.zh}。客算${yc.guestCount}：${yc.guestHarmony.zh}。書中以後應者為主、先動者為客。`);
+        `出生年所成格局：${yc.conditions.length ? yc.conditions.map(c => c.zh).join('') : '无。'}主算${yc.hostCount}：${yc.hostHarmony.zh}。客算${yc.guestCount}：${yc.guestHarmony.zh}。书中以后应者为主、先动者为客。`);
       hl = bt([`Bureau ${yc.bureauNumber} of 72.`, `Tai Yi: ${yc.palace.name} (${yc.palace.cn}), year ${yc.yearInPalace} of 3.`, ty.themeEN],
-        [`七十二局之第${yc.bureauNumber}局。`, `太乙在${yc.palace.cn}宮，三年中之第${yc.yearInPalace}年。`, ty.themeZH]);
-      pos = bt(['A large-scale backdrop to read alongside your personal charts.', 'Every figure follows one named classical text.'], ['可作個人命盤之外的大局背景。', '各項推算均出自同一部古籍。']);
-      neg = bt(['Everyone born in the same year shares this cast - it says nothing personal.', 'Later schools (such as 太乙統宗) differ in some steps; this app follows the Tang text.'],
-        ['同年出生者盤面相同，不含個人差異。', '後世流派（如《太乙統宗》）部分步驟不同，本應用依唐本。']);
+        [`七十二局之第${yc.bureauNumber}局。`, `太乙在${yc.palace.cn}宫，三年中之第${yc.yearInPalace}年。`, ty.themeZH]);
+      pos = bt(['A large-scale backdrop to read alongside your personal charts.', 'Every figure follows one named classical text.'], ['可作个人命盘之外的大局背景。', '各项推算均出自同一部古籍。']);
+      neg = bt(['Everyone born in the same year shares this cast - it says nothing personal.', 'Later schools (such as 太乙统宗) differ in some steps; this app follows the Tang text.'],
+        ['同年出生者盘面相同，不含个人差异。', '后世流派（如《太乙统宗》）部分步骤不同，本应用依唐本。']);
       cau = bt(['Use your BaZi and Qi Men readings for personal decisions.', 'No overall rating is given: the book names conditions, and this app does not turn them into a score.'],
-        ['個人決策宜以八字、奇門為準。', '本应用只列出书中所成格局，不另作总评分。']);
+        ['个人决策宜以八字、奇门为准。', '本应用只列出书中所成格局，不另作总评分。']);
   } else if (type === 'da_liu_ren') {
       const dlr = p.daLiuRen;
       const gEN = (g) => g ? g.split(' (')[0] : ''; const gCN = (g) => g ? g.split('(')[1]?.replace(')','') : '';
@@ -7944,7 +7950,7 @@ const YI_KIND = {
   break: { label: { en: 'Minor disruption', zh: '破' }, mean: { en: 'a small disruption to an arrangement', zh: '对既有安排的小干扰' } },
   repeat: { label: { en: 'Repeat', zh: '伏吟' }, mean: { en: 'a theme returns - recurrence and restlessness', zh: '旧主题重现——反复与不安' } },
   'repeat-pillar': { label: { en: 'Pillar repeat', zh: '伏吟' }, mean: { en: 'the whole pillar returns - a strong recurrence', zh: '整柱重现——强烈的反复' } },
-  'same-branch-stem-clash': { label: { en: 'Same branch, clashing stem', zh: '支同干冲' }, mean: { en: 'the same ground, opposed direction', zh: '同一根基，方向相逆' } },
+  'same-branch-stem-clash': { label: { en: 'Same branch, overcoming stem', zh: '支同干克' }, mean: { en: 'the same ground, opposed direction', zh: '同一根基，方向相逆' } },
   'same-stem-branch-clash': { label: { en: 'Same stem, clashing branch', zh: '干同支冲' }, mean: { en: 'the same intent, disturbed ground', zh: '同一意图，根基受扰' } },
   'store-open': { label: { en: 'Store opens', zh: '库开' }, mean: { en: 'what was stored is released - for better or worse', zh: '所藏之物被释放——利弊并存' } }
 };
@@ -8997,7 +9003,7 @@ function renderLuckyNumberSummaryHTML(u) {
   }).join('');
   return `<div class="lucky-group">${bt('Each person', '个人')}</div>${people}
     ${combined ? `<div class="lucky-group">${bt('Combined', '组合')}</div>${combined}` : ''}
-    <p class="lucky-note">${bt('Each list holds the three highest-scoring 4-digit numbers, scored exactly like a plate or phone number: digit order (Eight Mansions pairs, 35%), digit elements against the useful elements in the birth chart (35%), the 81-number table (15%), and Life Path and Ba Zhai group (15%). Only favourable-element digits and favourable pairs are used; 5 and 0 are read across. A combined list is scored for all its members together. The weights are this app\'s own. For reflection and entertainment only.', '每组列出得分最高的三个四位数，评分方法与车牌、电话号码相同：数字顺序（八星，35%）、数字五行对命局喜用神（35%）、81数理（15%）、生命数字与八宅命组（15%）。仅用喜用五行的数字与吉星组合，5、0略过连读。组合号码按全体成员共同评分。比重为本应用自定。仅供娱乐参考。')}</p>`;
+    <p class="lucky-note">${bt('Each list holds the three highest-scoring 4-digit numbers, scored exactly like a plate or phone number: digit order (Eight Mansions pairs, 35%), digit elements against the useful elements in the birth chart (35%), the 81-number table (15%), and Life Path and Ba Zhai group (15%). Only favourable-element digits and favourable pairs are used (where the digits favourable to everyone named are too few for three numbers, digits favourable to any one of them are used); 5 and 0 are read across. A combined list is scored for all its members together. The weights are this app\'s own. For reflection and entertainment only.', '每组列出得分最高的三个四位数，评分方法与车牌、电话号码相同：数字顺序（八星，35%）、数字五行对命局喜用神（35%）、81数理（15%）、生命数字与八宅命组（15%）。仅用喜用五行的数字与吉星组合，5、0略过连读。组合号码按全体成员共同评分。比重为本应用自定。仅供娱乐参考。')}</p>`;
 }
 
 // Saved records with no birth latitude (older records). The Ascendant and houses need it, so they are named here;
@@ -9764,7 +9770,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
         return `
           <div style="margin-top:14px">
             <strong style="color:var(--plum);font-size:13px">${bt('Today\'s Hourly (Shi Chen) Breakdown','今日十二时辰速览')}</strong>
-            <div style="font-size:11px;color:var(--muted);margin:4px 0 8px">${bt('A per-2-hour-block summary of today\'s QMDJ door and rating for your profile - see the Hourly tab in the app for the full detail (San Shi, suitable/avoid activities) behind each block.', '每两小时一个时辰的今日奇门遁甲门位与评级速览——完整细节（三式、宜忌活动）请见应用内「每小时」分页。')}</div>
+            <div style="font-size:11px;color:var(--muted);margin:4px 0 8px">${bt('A per-2-hour-block summary of today\'s QMDJ door and rating for your profile. The rating also weighs the hour\'s element, clash or harmony with your day branch, Travelling Horse, Void and Da Liu Ren, so a caution door can still rate well - see the Hourly tab in the app for the full detail (San Shi, suitable/avoid activities) behind each block.', '每两小时一个时辰的今日奇门遁甲门位与评级速览。评级另计时辰五行、与日支之冲合、驿马、空亡及大六壬，故凶门时段仍可能评级偏高——完整细节（三式、宜忌活动）请见应用内「每小时」分页。')}</div>
             <div style="overflow-x:auto">
               <table style="width:100%;border-collapse:collapse;font-size:11px">
                 <tr style="background:#f4f4f4">
@@ -9800,13 +9806,13 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
     <h2 class="section-header" ${idAttr('sanshi')}>${flipTitle(`San Shi (三式 - Three Supreme Arts)`)}</h2>
     <article class="reading">
       <div class="calc-box" style="font-size:11px">${bt(
-        'San Shi (三式) is the collective term for the three most sophisticated traditional Chinese divination systems, modelling the interaction of Heaven, Earth, and Man: Tai Yi Shen Shu (太乙神數, Heaven - macro/cosmic events), Qi Men Dun Jia (奇門遁甲, Earth - spatial/tactical timing, detailed in its own section), and Da Liu Ren (大六壬, Man - day-to-day human affairs). An old saying holds: "He who understands the San Shi can converse with the gods" (精通三式，可與神明通).',
+        'San Shi (三式) is the collective term for the three most sophisticated traditional Chinese divination systems, modelling the interaction of Heaven, Earth, and Man: Tai Yi Shen Shu (太乙神数, Heaven - macro/cosmic events), Qi Men Dun Jia (奇门遁甲, Earth - spatial/tactical timing, detailed in its own section), and Da Liu Ren (大六壬, Man - day-to-day human affairs). An old saying holds: "He who understands the San Shi can converse with the gods" (精通三式，可与神明通).',
         '三式，是中国传统命理中最精深的三套占测体系的合称，分别对应天、地、人三才：太乙神数（天盘－宏观宇宙事件）、奇门遁甲（地盘－空间战术时机，详见上方专节）、大六壬（人盘－日常人事）。古语云：「精通三式，可与神明通」。'
       )}</div>
-      <span class="pill">${trPill('Tai Yi Shen Shu (太乙神數)')}</span>
+      <span class="pill">${trPill('Tai Yi Shen Shu (太乙神数)')}</span>
       <div class="calc-box" style="font-size:11px;margin-top:8px">${bt(
-        'Tai Yi was used for matters of state and the year at large. The cast below follows the Tang-dynasty 太乙金鏡式經 (Wang Ximing), checked against its own table of 72 bureaus and the 72 charts of 太乙秘書.',
-        '太乙神数古时用以占国事与年运。下方排盘依唐代王希明《太乙金鏡式經》，并以该书七十二局立成表核对，另与《太乙秘書》阳局七十二局互校。'
+        'Tai Yi was used for matters of state and the year at large. The cast below follows the Tang-dynasty 太乙金镜式经 (Wang Ximing), checked against its own table of 72 bureaus and the 72 charts of 太乙秘书.',
+        '太乙神数古时用以占国事与年运。下方排盘依唐代王希明《太乙金镜式经》，并以该书七十二局立成表核对，另与《太乙秘书》阳局七十二局互校。'
       )}</div>
       ${(() => {
         const yc = p.taiYi.yearlyCast;
@@ -9815,27 +9821,27 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
         const eye = x => bt(`${x.sector.sector} - ${x.sector.deity}`, `${x.sector.cn}（${x.sector.deityCN}）`);
         const gen = g => bt(`${g.primary.name} (${g.primary.num}) / ${g.vice.name} (${g.vice.num})`, `${g.primary.cn}／${g.vice.cn}`);
         const br = b => bt(b.name, b.cn);
-        return head('Yearly Cast (歲計) - Birth Year', '歲計——本命年') + renderInfoRows([
+        return head('Yearly Cast (岁计) - Birth Year', '岁计——本命年') + renderInfoRows([
           row('Bureau (太乙局)', bt(`${yc.bureauNumber} of 72`, `第${yc.bureauNumber}局（共72局）`), 'var(--goldsoft)'),
-          row('Tai Yi Palace (太乙落宮)', bt(`${yc.palace.name} (${yc.palace.cn}) ${yc.palace.num}, year ${yc.yearInPalace} - ${yc.phase.en}`, `${yc.palace.cn}宮，第${yc.yearInPalace}年（${yc.phase.zh}）`)),
-          row('Ji Shen (計神)', br(yc.jiShen)),
+          row('Tai Yi Palace (太乙落宫)', bt(`${yc.palace.name} (${yc.palace.cn}) ${yc.palace.num}, year ${yc.yearInPalace} - ${yc.phase.en}`, `${yc.palace.cn}宫，第${yc.yearInPalace}年（${yc.phase.zh}）`)),
+          row('Ji Shen (计神)', br(yc.jiShen)),
           row('Host Eye (天目文昌)', eye(yc.wenChang)),
-          row('Guest Eye (地目始擊)', eye(yc.shiJi)),
+          row('Guest Eye (地目始击)', eye(yc.shiJi)),
           row('Host Count (主算)', bt(`${yc.hostCount} - ${yc.hostHarmony.en}`, `${yc.hostCount}（${yc.hostHarmony.zh}）`)),
-          row('Host General / Deputy (主大將／參將)', gen(yc.hostGeneral)),
+          row('Host General / Deputy (主大将／参将)', gen(yc.hostGeneral)),
           row('Guest Count (客算)', bt(`${yc.guestCount} - ${yc.guestHarmony.en}`, `${yc.guestCount}（${yc.guestHarmony.zh}）`)),
-          row('Guest General / Deputy (客大將／參將)', gen(yc.guestGeneral))
+          row('Guest General / Deputy (客大将／参将)', gen(yc.guestGeneral))
         ]) + head('The Three Foundations (三基)', '三基') + renderInfoRows([
           row('Jun Ji (君基)', br(yc.threeFoundations.junJi)),
           row('Chen Ji (臣基)', br(yc.threeFoundations.chenJi)),
           row('Min Ji (民基)', br(yc.threeFoundations.minJi))
-        ]) + `<div style="font-size:11px;color:var(--muted);margin-top:4px">${bt('Counted from 30, 3 and 1 years per branch starting at 戌, on the year count of 太乙金鏡式經 chapter 5 (上元甲寅: 285,011 at the year 724). Later schools use other counts and can give other branches.', '依《太乙金鏡式經》卷五：以该卷积年（上元甲寅至开元十二年285,011算）起算，自戌起，分别三十年、三年、一年行一辰。后世流派积年不同，结果可能有别。')}</div>` + head('Conditions Formed (格局)', '格局') + (yc.conditions.length
+        ]) + `<div style="font-size:11px;color:var(--muted);margin-top:4px">${bt('Counted from 30, 3 and 1 years per branch starting at 戌, on the year count of 太乙金镜式经 chapter 5 (上元甲寅: 285,011 at the year 724). Later schools use other counts and can give other branches.', '依《太乙金镜式经》卷五：以该卷积年（上元甲寅至开元十二年285,011算）起算，自戌起，分别三十年、三年、一年行一辰。后世流派积年不同，结果可能有别。')}</div>` + head('Conditions Formed (格局)', '格局') + (yc.conditions.length
           ? renderInfoRows(yc.conditions.map(x => row(bt(x.en.split(':')[0], x.cn), bt(x.en.slice(x.en.indexOf(': ') + 2), x.zh.slice(x.zh.indexOf('：') + 1)), '#fff')))
-          : `<div style="font-size:12px;padding:6px 0">${bt('None of 掩, 擊, 囚, 格, 對, 迫 or 關 is formed.', '掩、擊、囚、格、對、迫、關皆不成。')}</div>`);
+          : `<div style="font-size:12px;padding:6px 0">${bt('None of 掩, 击, 囚, 格, 对, 迫 or 关 is formed.', '掩、击、囚、格、对、迫、关皆不成。')}</div>`);
       })()}
       ${generateDeepAnalysisData('tai_yi', p, {title: 'Tai Yi Shen Shu Macro Deep Analysis'})}
 
-      <span class="pill" style="margin-top:14px;display:inline-block">${trPill('Qi Men Dun Jia (奇門遁甲)')}</span>
+      <span class="pill" style="margin-top:14px;display:inline-block">${trPill('Qi Men Dun Jia (奇门遁甲)')}</span>
       <div ${idAttr('qmdj')}></div>
       <div class="calc-box" style="font-size:11px;margin-top:8px">${bt('This chart is a 九宫八卦图 (Nine Palace, Eight Trigram chart): 地盘 Di Pan (Earth Plate) holds the 十天干 10 Heavenly Stems; 天盘 Tian Pan (Heaven Plate) carries the 9 Stars; 人盘 Ren Pan (Human Plate) carries the 8 Doors; 八神 Ba Shen (8 Gods) ride alongside on the Heaven Plate.', '本命盘为九宫八卦图：地盘承载十天干；天盘承载九星；人盘承载八门；八神则随天盘一同排布。')}</div>
       ${renderInfoRows([
@@ -9912,7 +9918,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
     const lat = sys.laterality;
     const latHTML = lat
       ? `<div style="font-size:10px;color:${color};margin-top:3px;font-style:italic">${bt(`Classical qi-flow association: ${lat.en} (see note below on what this does and doesn't mean)`, `传统气机方位：${lat.zh}（详见下方说明，此非解剖学定位）`)}</div>`
-      : `<div style="font-size:10px;color:var(--muted);margin-top:3px;font-style:italic">${bt('No left/right association exists in classical sources for this system.', '此系统在传统典籍中并无左右方位之说。')}</div>`;
+      : `<div style="font-size:10px;color:var(--muted);margin-top:3px;font-style:italic">${bt('The organ texts give this system no left or right side.', '脏腑典籍未给此系统分左右。')}</div>`;
     return `<div style="padding:9px 12px;margin:6px 0;border-radius:0 8px 8px 0;background:${bg};border-left:4px solid ${color}">
       <strong style="color:${color}">${elemNameLocal(i)} ${kindLabel}</strong> → ${bt(sys.en, sys.zh)}
       ${latHTML}
@@ -9920,6 +9926,21 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
   };
   const healthRows = [...health.deficient.map(i => bodySystemRow(i, 'deficient')), ...health.excessive.map(i => bodySystemRow(i, 'excessive'))].join('');
   const hasAnyLaterality = [...health.deficient, ...health.excessive].some(i => health.systems[i].laterality);
+  // Body parts: stem/branch parts of the flagged elements, then left/right from the nine-palace map (sources in engine-metaphysics.js).
+  const partList = (list) => list.map(([cn, en, zh]) => bt(`${cn} ${en}`, `${cn}${zh}`)).join(bt(', ', '、'));
+  const partRows = [...health.deficient.map(i => [i, 'Deficient', '偏弱']), ...health.excessive.map(i => [i, 'Excessive', '偏旺'])].map(([i, en, zh]) =>
+    `<div style="margin:5px 0"><strong>${elemNameLocal(i)} ${bt(en, zh)}</strong>: ${bt('stems', '天干')} ${partList(health.bodyParts[i].stems)}${bt('; branches', '；地支')} ${partList(health.bodyParts[i].branches)}</div>`).join('');
+  const palaceName = (n) => bt(`palace ${n} (${integPalaceDir(n)})`, `第${n}宫（${integPalaceDir(n)}）`);
+  const bodyPartsHTML = `<div class="calc-box" style="font-size:12px;margin-top:10px">
+      <strong>${bt('Body parts, including left and right', '身体部位（含左右）')}</strong>
+      <div style="margin-top:6px">${partRows || bt('No element is flagged, so no outer body part is singled out by the stem and branch rule.', '五行无偏弱偏旺，按干支部位之法无特别标注的部位。')}</div>
+      ${health.illnessArea ? `<div style="margin-top:8px">${bt(
+        `Left or right: in your birth Qi Men chart the illness star 天芮 stands in ${palaceName(health.illnessPalace)}, which answers to the <strong>${health.illnessArea.en}</strong>.`,
+        `左右部位：您出生时的奇门盘中，病星天芮落${palaceName(health.illnessPalace)}，对应<strong>${health.illnessArea.zh}</strong>。`)}</div>` : ''}
+      <div style="margin-top:8px;font-size:11px;color:var(--muted)">${bt(
+        `Nine-palace body map: ${[8,3,4,9,2,7,6,1].map(n => `${integPalaceDir(n)} ${health.palaceMap[n].en}`).join(', ')}. Sources: stem and branch parts from Yuan Hai Zi Ping (渊海子平, 论疾病); left and right from the Ling Shu (灵枢·九针论). Qi Men normally reads 天芮 on a chart cast when an illness question is asked, so reading it from the birth chart extends that method. These are traditional associations, not signs of any condition.`,
+        `九宫身形：${[8,3,4,9,2,7,6,1].map(n => `${integPalaceDir(n)}${health.palaceMap[n].zh}`).join('、')}。出处：干支部位见《渊海子平·论疾病》，左右方位见《灵枢·九针论》。奇门一般以问病时所起之局看天芮，取出生盘属此法的延伸。以上为传统对应，并非任何病症的征兆。`)}</div>
+    </div>`;
   const artHealthDiagnosis = `
     <h2 class="section-header" ${idAttr('healthdiagnosis')}>${flipTitle(`Health Diagnosis (健康分析)`)}</h2>
     <article class="reading">
@@ -9931,11 +9952,12 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
         'Traditional Chinese Medicine associates each of the Five Elements with specific body systems: Wood-Liver/Gallbladder, Fire-Heart/Small Intestine, Earth-Spleen/Stomach, Metal-Lungs/Large Intestine, Water-Kidneys/Bladder. This reading looks at which elements are notably scarce or overrepresented across your Four Pillars (including hidden stems), since both extremes are traditionally considered to place more strain on the associated system.',
         '中医传统将五行分别对应特定身体系统：木－肝胆、火－心与小肠、土－脾胃、金－肺与大肠、水－肾与膀胱。本分析检视您四柱（含藏干）中哪些五行明显偏少或偏多，因为传统上两种极端皆被认为会为对应系统带来较大负担。'
       )}</div>
-      ${healthRows || `<div class="calc-box" style="font-size:12px;border-left-color:var(--success);background:#e8f5e9;margin-top:10px">${bt('Your chart shows a relatively balanced elemental distribution across all Five Elements - traditionally a favourable sign, with no single system flagged as under particular strain.', '您的命盘五行分布较为均衡——传统上被视为吉象，未有单一系统被特别标注需留意。')}</div>`}
+      ${healthRows || `<div class="calc-box" style="font-size:12px;border-left-color:var(--success);background:#e8f5e9;margin-top:10px">${bt('Counting the hidden stems as well as the eight visible characters, your chart shows a relatively balanced elemental distribution across all Five Elements - traditionally a favourable sign, with no single system flagged as under particular strain.', '连同藏干一并计算，您的命盘五行分布较为均衡——传统上被视为吉象，未有单一系统被特别标注需留意。')}</div>`}
       ${hasAnyLaterality ? `<div class="calc-box" style="font-size:11px;margin-top:10px">${bt(
         'On the left/right notes above: classical Chinese medicine (Huangdi Neijing) describes Liver qi as rising on the left and Lung qi as descending on the right - but this describes a functional direction of qi movement, not a literal claim about which physical side of your body an issue would appear on. This specific pairing is also debated among practitioners, and no equivalent left/right teaching exists for Heart, Spleen, or Kidney in the same source, so those are correctly shown without one rather than an invented pairing.',
         '关于上方左右方位说明：中医典籍（《黄帝内经》）将肝气描述为从左侧升发、肺气从右侧肃降——但这指的是气机运行的功能方向，并非声称身体不适会实际出现在哪一侧。此说法本身在医家之间亦有争议，且心、脾、肾在同一典籍中并无对应的左右方位之说，因此这三者如实呈现为无方位标注，而非另行编造。'
       )}</div>` : ''}
+      ${bodyPartsHTML}
       ${health.sanShiEcho !== null ? `<div class="calc-box" style="font-size:11px;margin-top:10px">${bt(`Supplementary San Shi note: your natal Da Liu Ren Chu Chuan element (${elemNameLocal(health.sanShiEcho)}) echoes one of the flagged elements above - a minor corroborating signal, not an independent finding.`, `三式补充说明：本命大六壬初传五行（${elemNameLocal(health.sanShiEcho)}）与上方标注的五行相呼应——属次要佐证信号，非独立判断依据。`)}</div>` : ''}
       <div class="calc-box" style="font-size:11px;margin-top:10px">${bt(
         'General wellness basics apply regardless of any traditional reading: adequate rest, balanced nutrition, regular movement, and routine health check-ups with a qualified professional.',
@@ -9949,7 +9971,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
   // combination shown here is genuinely computed for this specific chart, not decorative.
   const yearStemIdx = p.bazi.yearStemIdx;
   const siHua = SI_HUA_TABLE[yearStemIdx];
-  const siHuaLabels = { lu: bt('Hua Lu (化祿) - Prosperity','化祿 - 顺遂丰盈'), quan: bt('Hua Quan (化權) - Power','化權 - 权柄魄力'), ke: bt('Hua Ke (化科) - Recognition','化科 - 名声声望'), ji: bt('Hua Ji (化忌) - Obstacles','化忌 - 阻滞牵绊') };
+  const siHuaLabels = { lu: bt('Hua Lu (化禄) - Prosperity','化禄 - 顺遂丰盈'), quan: bt('Hua Quan (化权) - Power','化权 - 权柄魄力'), ke: bt('Hua Ke (化科) - Recognition','化科 - 名声声望'), ji: bt('Hua Ji (化忌) - Obstacles','化忌 - 阻滞牵绊') };
   const siHuaByStarKey = {};
   Object.keys(siHua).forEach(kind => { if (siHua[kind]) siHuaByStarKey[siHua[kind]] = kind; });
   const uncoveredSiHua = Object.keys(siHua).filter(kind => !siHua[kind]);
@@ -9964,7 +9986,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
     const starLabels = starsHere.map(k => {
       const info = zwdsStarInfo(k);
       const kind = siHuaByStarKey[k];
-      const badge = kind ? ` <span style="color:#b8860b;font-weight:700">[${bt({lu:'Lu',quan:'Quan',ke:'Ke',ji:'Ji'}[kind], {lu:'祿',quan:'權',ke:'科',ji:'忌'}[kind])}]</span>` : '';
+      const badge = kind ? ` <span style="color:#b8860b;font-weight:700">[${bt({lu:'Lu',quan:'Quan',ke:'Ke',ji:'Ji'}[kind], {lu:'禄',quan:'权',ke:'科',ji:'忌'}[kind])}]</span>` : '';
       const isMajor = !!ZWDS_MAJOR_STARS[k];
       const nameLabel = bt(info.en.split(' (')[0], info.cn);
       if (isMajor) return `${nameLabel}${badge}`;
@@ -10036,7 +10058,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
           const starLabels = starsHere.map(k => {
             const info = zwdsStarInfo(k);
             const kind = siHuaByStarKey[k];
-            const badge = kind ? ` <span style="color:#b8860b;font-weight:700">[${bt({lu:'Lu',quan:'Quan',ke:'Ke',ji:'Ji'}[kind], {lu:'祿',quan:'權',ke:'科',ji:'忌'}[kind])}]</span>` : '';
+            const badge = kind ? ` <span style="color:#b8860b;font-weight:700">[${bt({lu:'Lu',quan:'Quan',ke:'Ke',ji:'Ji'}[kind], {lu:'禄',quan:'权',ke:'科',ji:'忌'}[kind])}]</span>` : '';
             const isMajor = !!ZWDS_MAJOR_STARS[k];
             const nameLabel = bt(info.en.split(' (')[0], info.cn);
             if (isMajor) return `<span style="font-weight:700">${nameLabel}</span>${badge}`;
@@ -10843,6 +10865,16 @@ function go(viewId) {
   if (viewId === 'detailedReadingTab' && u?.profile) renderDetailedReadingTab();
   if (viewId === 'account' && u?.profile) { renderSignInDetails(); renderExportCenterList(); renderExportReadinessChecklist(); renderManageProfilesList(); renderPeopleManagementList(); }
   window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+// renderAllViews does not rebuild these screens, so a language switch made on one of them redraws it for the same person.
+function rerenderActiveTab() {
+  const id = document.querySelector('.view.active')?.id;
+  if (!activeUser()?.profile) return;
+  if (id === 'childrenTab') renderChildrenTab();
+  if (id === 'hourlyTab') renderHourlyTab(document.querySelector('#hourlyTab select')?.value);
+  if (id === 'detailedReadingTab') renderDetailedReadingTab(document.getElementById('detailedReadingProfileSelect')?.value);
+  if (id === 'account') { renderSignInDetails(); renderExportCenterList(); renderExportReadinessChecklist(); renderManageProfilesList(); renderPeopleManagementList(); }
 }
 
 function renderAllViews() {
@@ -11812,6 +11844,7 @@ function buildIntegratedSignals(p, prefix) {
     add('bazi', 'wealth', polOfFav(fav.includes(wealthElem)), fav.includes(wealthElem)
       ? bt('Wealth (the element your Day Master controls) is on the favourable side of your Useful God - wealth-building works with your structure.', '财星（日主所克之五行）属用神有利一方——求财与您的命局结构相辅相成。')
       : bt('Wealth (the element your Day Master controls) is on the unfavourable side of your Useful God - wealth pursued without enough support costs more than it returns.', '财星（日主所克之五行）属用神不利一方——缺乏扶助而求财，往往得不偿失。'));
+    if (a.hasRobWealth) add('bazi', 'wealth', -1, bt('Rob Wealth (劫财) is in the chart - wealth can be contested, shared or lost through partnerships or competition if not actively managed.', '命局见劫财——若不主动管理，财富可能因合伙或竞争而被分薄或流失。'));
     add('bazi', 'career', polOfFav(fav.includes(officerElem)), fav.includes(officerElem)
       ? bt('Officer/Killings (the element that presses on your Day Master) is on the favourable side - structured authority and responsibility tend to work for you.', '官杀（克日主之五行）属有利一方——规范性的权责对您往往有助益。')
       : bt('Officer/Killings (the element that presses on your Day Master) is on the unfavourable side - hierarchy and pressure cost more than they give unless well supported.', '官杀（克日主之五行）属不利一方——若无足够扶助，层级与压力的代价大于回报。'));
@@ -11899,8 +11932,9 @@ function buildIntegratedSignals(p, prefix) {
     const h = computeHealthDiagnosis(p);
     h.deficient.forEach(i => add('health', 'health', -1, bt(`${el(i)} is thin in your chart (weighted count ${h.elemCount[i]} vs an average of ${h.avgCount.toFixed(1)}) - traditionally tied to ${h.systems[i].en}.`, `${el(i)}在命盘中偏弱（加权计数${h.elemCount[i]}，平均${h.avgCount.toFixed(1)}）——传统上对应${h.systems[i].zh}。`)));
     h.excessive.forEach(i => add('health', 'health', -1, bt(`${el(i)} is over-concentrated in your chart (weighted count ${h.elemCount[i]} vs an average of ${h.avgCount.toFixed(1)}) - traditionally tied to ${h.systems[i].en}.`, `${el(i)}在命盘中过旺（加权计数${h.elemCount[i]}，平均${h.avgCount.toFixed(1)}）——传统上对应${h.systems[i].zh}。`)));
-    if (!h.deficient.length && !h.excessive.length) add('health', 'health', 1, bt('The five elements are broadly balanced across your chart (none markedly thin or over-concentrated).', '五行在命盘中大致均衡（无明显偏弱或过旺者）。'));
+    if (!h.deficient.length && !h.excessive.length) add('health', 'health', 1, bt('Counting the hidden stems as well as the eight visible characters, the five elements are broadly balanced (none markedly thin or over-concentrated).', '连同藏干一并计算，五行大致均衡（无明显偏弱或过旺者）。'));
     if (h.sanShiEcho !== null) add('health', 'health', 0, bt(`Your natal Da Liu Ren Chu Chuan falls on ${el(h.sanShiEcho)}, echoing the imbalance above.`, `您的本命大六壬初传落在${el(h.sanShiEcho)}，与上述失衡相呼应。`));
+    if (h.illnessArea) add('health', 'health', 0, bt(`The Qi Men illness star 天芮 in your birth chart stands in the palace of the ${h.illnessArea.en}.`, `出生奇门盘病星天芮所落之宫对应${h.illnessArea.zh}。`));
     const own = WUXING_BODY_SYSTEMS[dmElem];
     add('health', 'health', 0, bt(`Your own element (${el(dmElem)}) corresponds to ${own.en}.`, `您自身五行（${el(dmElem)}）对应${own.zh}。`));
   });
@@ -12361,8 +12395,8 @@ function generateDetailedReading(p, prefix) {
 
   // 2) Career
   const careerHTML = bt(
-    `Your Month Pillar (career palace) carries ${a.careerPalaceGods.map(cg => cg.en).join(', ')} in its hidden stems. ${a.hasSevenKillings || a.hasDirectOfficer ? 'Pressure and accountability show up as real career themes, not just occasional stress.' : ''} ${topGods.length > 1 ? `${topEN} are equally prominent, so the chart is mixed rather than pointing one way: ${topGods.map((x, i) => `${x.en} favours ${topHints[i].en}`).join('; ')}. None of them outweighs the rest here.` : `Given ${topEN} as the dominant influence, you're likely best suited to ${careerHint.en}.`} ${a.hasHurtingOfficer ? (structuredTop ? 'The Hurting Officer in your chart also wants room for its own judgement, so within structured work look for posts that allow it.' : 'A strong problem-solving streak likely chafes under rigid, closely-supervised structures, but thrives with real autonomy.') : ''}`,
-    `您的月柱（事业宫）藏干含「${a.careerPalaceGods.map(cg => cg.cn).join('、')}」。${a.hasSevenKillings || a.hasDirectOfficer ? '压力与责任是您事业中真实存在的主题，而非偶发的压力感。' : ''} ${topGods.length > 1 ? `「${topZH}」分量相当，命盘并非单一走向：${topGods.map((x, i) => `${x.cn}宜${topHints[i].zh}`).join('；')}。彼此在此无分轻重。` : `以「${topZH}」为主导影响，您较适合${careerHint.zh}。`}${a.hasHurtingOfficer ? (structuredTop ? '命中伤官亦需要自主判断的空间，在结构化的工作中宜选择容许发挥的岗位。' : '较强的解难能力在受严密管控的僵化架构下容易感到压抑，但在具备自主空间时则能充分发挥。') : ''}`
+    `Your Month Pillar (career palace) carries ${a.careerPalaceGods.map(cg => cg.en).join(', ')} in its hidden stems. ${a.hasSevenKillings || a.hasDirectOfficer ? `The chart also carries the ${[a.hasDirectOfficer && 'Direct Officer (正官)', a.hasSevenKillings && 'Seven Killings (七杀)'].filter(Boolean).join(' and ')} star, so pressure and accountability show up as real career themes, not just occasional stress.` : ''} ${topGods.length > 1 ? `${topEN} are equally prominent, so the chart is mixed rather than pointing one way: ${topGods.map((x, i) => `${x.en} favours ${topHints[i].en}`).join('; ')}. None of them outweighs the rest here.` : `Given ${topEN} as the dominant influence, you're likely best suited to ${careerHint.en}.`} ${a.hasHurtingOfficer ? (structuredTop ? 'The Hurting Officer in your chart also wants room for its own judgement, so within structured work look for posts that allow it.' : 'A strong problem-solving streak likely chafes under rigid, closely-supervised structures, but thrives with real autonomy.') : ''}`,
+    `您的月柱（事业宫）藏干含「${a.careerPalaceGods.map(cg => cg.cn).join('、')}」。${a.hasSevenKillings || a.hasDirectOfficer ? `命局另见${[a.hasDirectOfficer && '正官', a.hasSevenKillings && '七杀'].filter(Boolean).join('与')}，压力与责任是您事业中真实存在的主题，而非偶发的压力感。` : ''} ${topGods.length > 1 ? `「${topZH}」分量相当，命盘并非单一走向：${topGods.map((x, i) => `${x.cn}宜${topHints[i].zh}`).join('；')}。彼此在此无分轻重。` : `以「${topZH}」为主导影响，您较适合${careerHint.zh}。`}${a.hasHurtingOfficer ? (structuredTop ? '命中伤官亦需要自主判断的空间，在结构化的工作中宜选择容许发挥的岗位。' : '较强的解难能力在受严密管控的僵化架构下容易感到压抑，但在具备自主空间时则能充分发挥。') : ''}`
   );
 
   // 3) Wealth
@@ -12416,10 +12450,10 @@ function generateDetailedReading(p, prefix) {
   const hdFlags = [...hd.deficient.map(i => [i, 'thin', '偏弱']), ...hd.excessive.map(i => [i, 'heavy', '偏旺'])];
   const hdEN = hdFlags.length
     ? `the Health Diagnosis section flags ${hdFlags.map(([i, en]) => `${hd.systems[i].elemEN} as ${en}`).join(' and ')} in your chart - give ${hdFlags.length > 1 ? 'those systems' : 'that system'} preventive care first`
-    : 'the five elements are broadly balanced in your chart, so no single organ system is singled out';
+    : 'counting hidden stems, the five elements are broadly balanced in your chart, so no single organ system is singled out';
   const hdZH = hdFlags.length
     ? `健康分析指出您命盘中${hdFlags.map(([i, , zh]) => `${hd.systems[i].elemZH}${zh}`).join('、')}——相应系统宜优先预防保健`
-    : '命盘五行大致均衡，未有单一脏腑系统需特别标注';
+    : '连同藏干计算，命盘五行大致均衡，未有单一脏腑系统需特别标注';
   const healthHTML = bt(
     `Following the standard Five-Element to organ-system mapping, ${hdEN}.`,
     `依五行与脏腑对应的一般原则，${hdZH}。`
@@ -12752,7 +12786,7 @@ function initListeners() {
     });
   } catch (e) { if (typeof console !== 'undefined') console.warn('initListeners: storage warning dismiss wiring failed, continuing:', e); }
 
-  if ($('#langToggle')) $('#langToggle').addEventListener('click', () => { lang = lang === 'en' ? 'zh' : 'en'; localStorage.setItem('illuminate_lang', lang); updateStaticLanguage(); renderAllViews(); });
+  if ($('#langToggle')) $('#langToggle').addEventListener('click', () => { lang = lang === 'en' ? 'zh' : 'en'; localStorage.setItem('illuminate_lang', lang); updateStaticLanguage(); renderAllViews(); rerenderActiveTab(); });
   $$('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
 
 // RESTORED: [data-reading] click listeners for landing page buttons
