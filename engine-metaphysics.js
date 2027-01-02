@@ -3305,23 +3305,47 @@ function lvCaiMatch(kua1, kua2) {
   const v = ['Sheng Qi', 'Tian Yi', 'Yan Nian'].includes(star) ? 1 : (['Wu Gui', 'Jue Ming'].includes(star) ? -1 : 0);
   return { star, v };
 }
+// Ptolemy, Tetrabiblos IV.7 (Of friends and enemies) - a rule for any two people: compare the signs of the Sun, Moon,
+// Ascendant and Part of Fortune in both charts. The same sign, or two places exchanged between the charts, is lasting
+// friendship; trine or sextile a minor friendship; square a minor enmity; opposition or signs 1 or 5 apart
+// (inconjunct) enmity. The majority of places decides. Fortune = Ascendant + Moon - Sun, by day and night (III.10),
+// so it and the Ascendant count only when both Ascendants are known.
+function ptolemyFriendship(pA, pB, chartA, chartB) {
+  const places = (p, chart) => {
+    const asc = !p.timeUnknown && p.houses ? p.houses.ascendant : null;
+    const lons = [chart.sun.lon, chart.moon.lon, ...(asc === null ? [] : [asc, asc + chart.moon.lon - chart.sun.lon])];
+    return lons.map((lon) => Math.floor(astroRev(lon) / 30));
+  };
+  const a = places(pA, chartA), b = places(pB, chartB), n = Math.min(a.length, b.length);
+  let good = 0;
+  for (let k = 0; k < n; k++) {
+    const apart = Math.min(mod(a[k] - b[k], 12), mod(b[k] - a[k], 12));
+    const exchanged = [...Array(n).keys()].some((j) => j !== k && a[k] === b[j] && a[j] === b[k]);
+    if (exchanged || apart === 0 || apart === 2 || apart === 4) good++;
+  }
+  return { places: n, good, bad: n - good, v: Math.sign(2 * good - n) };
+}
 function calculateTrueCompatibility(p1, p2, isBusiness = false, isMarriage = false) {
   if (!p1 || !p2) return { score: 50, breakdown: [bt('No comparison profile available yet.', '尚无可供比较的档案。')] };
   const breakdown = [], marks = [];
   const factor = (v, en, zh) => { marks.push(v); breakdown.push(bt(`${v > 0 ? '✔' : v < 0 ? '✘' : '•'} ${en}`, `${v > 0 ? '✔' : v < 0 ? '✘' : '•'} ${zh}`)); };
   const b1 = p1.bazi, b2 = p2.bazi;
+  // Parent and child, siblings and others in a household: rules made for couples are left out.
+  const notCouple = !isBusiness && !isMarriage;
   // Shown for information only: there is no rule here for counting these against a pairing, so they do not count for one either.
   const note = (en, zh) => breakdown.push(bt(`– Not scored: ${en}`, `– 不计分：${zh}`));
 
   const e1 = Math.floor(b1.dayStemIdx / 2), e2 = Math.floor(b2.dayStemIdx / 2);
   const wx = (i) => TI_ELEM_EN[i], s1 = stemCN[b1.dayStemIdx], s2 = stemCN[b2.dayStemIdx];
-  if (mod(b1.dayStemIdx - b2.dayStemIdx, 10) === 5) factor(1, `Day Stems ${s1} and ${s2} form a Five Combination (五合) - the classical mark of attraction and fit.`, `日干${s1}与${s2}五合——传统上主相吸相契。`);
+  if (mod(b1.dayStemIdx - b2.dayStemIdx, 10) === 5) factor(1, `Day Stems ${s1} and ${s2} form a Five Combination (五合) - the classical mark of ${notCouple ? '' : 'attraction and '}fit.`, `日干${s1}与${s2}五合——传统上主${notCouple ? '' : '相吸'}相契。`);
   else if (e1 === e2) factor(1, `Day Masters share the ${wx(e1)} element (比和).`, `日主同属${TI_ELEM_ZH[e1]}（比和）。`);
   else if (elementsAgree(e1, e2)) factor(1, `Day Master elements ${wx(e1)} and ${wx(e2)} generate one another (相生).`, `日主${TI_ELEM_ZH[e1]}与${TI_ELEM_ZH[e2]}相生。`);
   else factor(-1, `Day Master elements ${wx(e1)} and ${wx(e2)} overcome one another (相克).`, `日主${TI_ELEM_ZH[e1]}与${TI_ELEM_ZH[e2]}相克。`);
 
-  const day = branchPairMark(b1.dayBranchIdx, b2.dayBranchIdx);
-  factor(day.v, `Day Branches (the spouse or partner palace): ${day.en}.`, `日支（夫妻宫／合作宫）：${day.zh}。`);
+  if (!notCouple) {
+    const day = branchPairMark(b1.dayBranchIdx, b2.dayBranchIdx);
+    factor(day.v, `Day Branches (the spouse or partner palace): ${day.en}.`, `日支（夫妻宫／合作宫）：${day.zh}。`);
+  }
   const year = branchPairMark(b1.yearBranchIdx, b2.yearBranchIdx);
   factor(year.v, `Year Branches (生肖 ${branches[b1.yearBranchIdx]} and ${branches[b2.yearBranchIdx]}): ${year.en}.`, `生肖（${branchCN[b1.yearBranchIdx]}与${branchCN[b2.yearBranchIdx]}）：${year.zh}。`);
 
@@ -3356,15 +3380,22 @@ function calculateTrueCompatibility(p1, p2, isBusiness = false, isMarriage = fal
     const sunAdj = (x, y) => (x.astro.comp.includes(y.astro.en) ? 3 : x.astro.incomp.includes(y.astro.en) ? -3 : 0);
     if (b1.birthMomentUTC && b2.birthMomentUTC) {
       const chartA = computeFullNatalChart(b1.birthMomentUTC), chartB = computeFullNatalChart(b2.birthMomentUTC);
-      const pair = computePairSynastry(p1, p2, chartA, chartB);
-      // Few contacts is not a verdict (Discepolo), so a low total does not count against the pairing.
-      factor(pair.points >= 10 ? 1 : 0, `Western Astrology (Discepolo synastry): ${pair.points} points, ${pair.band.en}.`, `西方占星（Discepolo合盘法）：${pair.points}分，${pair.band.zh}。`);
+      if (notCouple) {
+        const f = ptolemyFriendship(p1, p2, chartA, chartB);
+        const seen = f.places === 4 ? ['Sun, Moon, Ascendant and Part of Fortune', '太阳、月亮、上升点与福点'] : ['Sun and Moon only, as an Ascendant is unknown', '仅太阳与月亮，因上升点不详'];
+        factor(f.v, `Western Astrology (Ptolemy, friendship between two charts; ${seen[0]}): ${f.good} of ${f.places} places in friendly signs, ${f.bad} in unfriendly signs.`, `西方占星（托勒密两盘友好法；${seen[1]}）：${f.places}处中${f.good}处星座相合，${f.bad}处不合。`);
+      } else {
+        const pair = computePairSynastry(p1, p2, chartA, chartB);
+        // Few contacts is not a verdict (Discepolo), so a low total does not count against the pairing.
+        factor(pair.points >= 10 ? 1 : 0, `Western Astrology (Discepolo synastry): ${pair.points} points, ${pair.band.en}.`, `西方占星（Discepolo合盘法）：${pair.points}分，${pair.band.zh}。`);
+      }
     } else {
       const s = sunAdj(p1, p2) + sunAdj(p2, p1);
       factor(Math.sign(s), `Western Astrology (Sun signs only): ${p1.astro.en} and ${p2.astro.en}.`, `西方占星（仅太阳星座）：${p1.astro.en}与${p2.astro.en}。`);
     }
   }
 
+  if (notCouple) note(`the Day Branch pairing and Discepolo's couple points are rules for couples, so they are left out here.`, `日支相配与Discepolo合盘积分是论婚恋伴侣之法，此处不用。`);
   if (p1.boneWeight && p2.boneWeight) {
     note(`Bone Weight (称骨): ${p1.boneWeight.total} and ${p2.boneWeight.total} Liang. Each weight has its own verse; the classical text has no rule for pairing two weights.`, `称骨：${p1.boneWeight.total}两与${p2.boneWeight.total}两。两者各有称骨歌诀；原典并无两重相配之法。`);
   }

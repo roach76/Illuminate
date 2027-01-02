@@ -7430,8 +7430,8 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       const e1 = elemNames[Math.floor(p.bazi.dayStemIdx/2)]; const e2 = elemNames[Math.floor(other.bazi.dayStemIdx/2)];
       chars = bt(`Day Master comparison: ${e1} vs ${e2}. Overall compatibility score: ${cr.score}%.`,
         `日主对比：${elemNamesZH[e1]} 对 ${elemNamesZH[e2]}。整体契合度评分：${cr.score}%。`);
-      exp = bt(`This reading combines Day Master elemental relationship, Day Branch clash/harmony, and Kua group alignment between the two charts. ${cr.breakdown ? cr.breakdown.join(' ') : ''}`,
-        `此分析综合双方日主五行关系、日支相冲相合，以及卦命组别的契合程度进行评估。${cr.breakdown ? cr.breakdown.join(' ') : ''}`);
+      exp = bt(`This reading weighs the factors listed here between the two charts; rules made only for couples are left out. ${cr.breakdown ? cr.breakdown.join(' ') : ''}`,
+        `此分析按下列各项比较双方命盘；仅用于婚恋伴侣的规则不计入。${cr.breakdown ? cr.breakdown.join(' ') : ''}`);
       traits = cr.score >= 70
         ? bt(`A strongly compatible pairing with ${otherLabel} - natural ease and mutual support are likely.`, `与${otherLabel}的契合度甚高，彼此间自然融洽、互相扶持的可能性大。`)
         : cr.score >= 50
@@ -11359,6 +11359,7 @@ function computeChildrenAffinity(p) {
 }
 // Short value for the summary cards / Ming Li line, e.g. "Moderate (2 children stars)".
 function childrenAffinityValue(p) {
+  if (isUnder18(p)) return bt('Not shown for under-18s', '未满18岁不显示');
   const c = computeChildrenAffinity(p);
   return bt(`${c.tier.en} (${c.total} children star${c.total === 1 ? '' : 's'})`, `${c.tier.zh}（子女星${c.total}颗）`);
 }

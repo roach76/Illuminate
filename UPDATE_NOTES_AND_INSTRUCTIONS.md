@@ -1,5 +1,20 @@
 # Illuminate — Update Notes & Instructions
 
+## 2027-01-02 - Children Affinity hidden for under-18s; parent-and-child comparisons no longer use couple rules
+
+**Requested:** hide Children Affinity for under-18s, and look for an established parent-child method before changing how those comparisons are scored.
+
+**Research:** no scoring method made specifically for a parent's and a child's two charts was found. In BaZi the parent and children palaces (month, hour pillar) are read inside one chart, not matched across two. Ptolemy, Tetrabiblos IV.7 ("Friends and enemies", Ashmand translation, Project Gutenberg) gives a rule for any two people.
+
+**Changed:**
+1. Children Affinity reads "Not shown for under-18s" for anyone under 18.
+2. Pairs that are not a couple or business pair (parent and child, siblings, household occupants) no longer count the Day Branch (spouse palace) or Discepolo's couple points. The other factors are unchanged.
+3. For those pairs the Western factor is Ptolemy IV.7: the signs of the Sun, Moon, Ascendant and Part of Fortune (Asc + Moon - Sun, III.10) in both charts. Same sign, exchanged places, trine and sextile are friendly; square, opposition and signs one or five apart are not; the majority decides. With an unknown Ascendant only Sun and Moon are compared. Treating the result as one factor (+1, -1, 0) is this app's rule, like the other factors.
+4. Each such comparison says which couple rules are left out. Scores for family pairs can differ from before.
+5. Life partner and business partner scoring is unchanged.
+
+**Tests:** new tests/test_family_pairs_and_minor_affinity.js; three test calls that meant a couple now say so. Browser check in English and Chinese: no page errors.
+
 ## 2027-01-02 - Monthly Western rule, address score, Ba Zhai facings, child pop-ups and Chinese text
 
 **Requested:** fix the 13 items listed after reading the remaining screens and pop-ups.
