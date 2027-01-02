@@ -799,12 +799,19 @@ const DAYUN_TIER_LABELS = [
 // 2 and its branch 1, for or against. A Six Clash (-2) or Six Harmony (+2) with the natal day branch, and a clash (-1)
 // or harmony (+1) with the pillar above it, adjust the strength but never turn a favourable stem into an unfavourable
 // rating or the reverse. The points are this app's own.
+// A Six Harmony or same-trine pair counts +1, or -1 when the element it forms is not a favourable one (滴天髓·战合论
+// 合有宜不宜). 午未 has no agreed element and stays +1.
+function combineSign(a, b, favElems) {
+  const bond = branchBondElem(a, b), trine = !bond && a !== b && TRINE_GROUPS.find(g => g.slice(0, 3).includes(a) && g.slice(0, 3).includes(b));
+  const elem = bond ? bond.elem : (trine ? trine[3] : null);
+  return elem === null || !favElems || favElems.includes(elem) ? 1 : -1;
+}
 function usefulPillarScore(favElems, stemIdx, branchIdx, dayBranchIdx, upperBranchIdx) {
   const favourable = favElems.includes(Math.floor(stemIdx / 2));
   let score = (favourable ? 2 : -2) + (favElems.includes(BRANCH_ELEM_IDX[branchIdx]) ? 1 : -1);
   let relation = null;
-  if (SIX_CLASH[dayBranchIdx] === branchIdx) { score -= 2; relation = 'clash'; } else if (SIX_HARMONY[dayBranchIdx] === branchIdx) { score += 2; relation = 'harmony'; }
-  if (upperBranchIdx !== undefined) { if (SIX_CLASH[upperBranchIdx] === branchIdx) score -= 1; else if (SIX_HARMONY[upperBranchIdx] === branchIdx) score += 1; }
+  if (SIX_CLASH[dayBranchIdx] === branchIdx) { score -= 2; relation = 'clash'; } else if (SIX_HARMONY[dayBranchIdx] === branchIdx) { const sg = combineSign(dayBranchIdx, branchIdx, favElems); score += 2 * sg; relation = sg > 0 ? 'harmony' : 'harmony-unfav'; }
+  if (upperBranchIdx !== undefined) { if (SIX_CLASH[upperBranchIdx] === branchIdx) score -= 1; else if (SIX_HARMONY[upperBranchIdx] === branchIdx) score += combineSign(upperBranchIdx, branchIdx, favElems); }
   return { score: favourable ? Math.max(0, score) : Math.min(0, score), favourable, relation };
 }
 function rateDaYunCycle(stemIdx, branchIdx, dayBranchIdx, favElems) {
@@ -818,7 +825,7 @@ function rateDaYunCycle(stemIdx, branchIdx, dayBranchIdx, favElems) {
 function rateBranchOnly(branchIdx, favElems, dayBranchIdx) {
   const favourable = favElems.includes(BRANCH_ELEM_IDX[branchIdx]);
   let score = favourable ? 2 : -2;
-  if (SIX_CLASH[dayBranchIdx] === branchIdx) score -= 2; else if (SIX_HARMONY[dayBranchIdx] === branchIdx) score += 2;
+  if (SIX_CLASH[dayBranchIdx] === branchIdx) score -= 2; else if (SIX_HARMONY[dayBranchIdx] === branchIdx) score += 2 * combineSign(dayBranchIdx, branchIdx, favElems);
   score = favourable ? Math.max(0, score) : Math.min(0, score);
   const tier = DAYUN_TIER_LABELS.find(t => score >= t.min);
   return { score, tierEN: tier.en, tierZH: tier.zh, tierColor: tier.color, tierAbbr: tier.abbr, tierAbbrZh: tier.abbrZh };
@@ -1840,27 +1847,29 @@ function gridElement(n) { return GRID_LAST_DIGIT_ELEMENT[mod(n, 10)]; }
 // Numbers above 81 wrap around by repeatedly subtracting 80 (not a simple mod 81) - per the classical
 // rule stated alongside the table itself (e.g. 160 -> 80; 161 -> 1), reflecting "81 returns to its
 // origin, equivalent to 1".
+// Tables differ between schools. Checked against two published tables (epochtimes.com 2008/10/22 and
+// localpapa.com/kb/name/numbers): where those two agree, their verdict is used (17 18 25 26 27 40 43 49 53 72 75 78).
 const GRID_81_FORTUNE = [null,
   {theme:'太极之数',cn:'吉'}, {theme:'两仪之数',cn:'凶'}, {theme:'三才之数',cn:'吉'}, {theme:'四象之数',cn:'凶'},
   {theme:'五行之数',cn:'吉'}, {theme:'六爻之数',cn:'吉'}, {theme:'七政之数',cn:'吉'}, {theme:'八卦之数',cn:'半吉'},
   {theme:'大成之数',cn:'凶'}, {theme:'终结之数',cn:'凶'}, {theme:'旱苗逢雨',cn:'吉'}, {theme:'掘井无泉',cn:'凶'},
   {theme:'春日牡丹',cn:'吉'}, {theme:'破兆',cn:'凶'}, {theme:'福寿',cn:'吉'}, {theme:'厚重',cn:'吉'},
-  {theme:'刚强',cn:'半吉'}, {theme:'铁镜重磨',cn:'半吉'}, {theme:'多难',cn:'凶'}, {theme:'屋下藏金',cn:'凶'},
+  {theme:'刚强',cn:'吉'}, {theme:'铁镜重磨',cn:'吉'}, {theme:'多难',cn:'凶'}, {theme:'屋下藏金',cn:'凶'},
   {theme:'明月中天',cn:'吉'}, {theme:'秋草逢霜',cn:'凶'}, {theme:'壮丽',cn:'吉'}, {theme:'掘藏得金',cn:'吉'},
-  {theme:'荣俊',cn:'半吉'}, {theme:'变怪',cn:'凶'}, {theme:'增长',cn:'凶'}, {theme:'阔水浮萍',cn:'凶'},
+  {theme:'荣俊',cn:'吉'}, {theme:'变怪',cn:'半吉'}, {theme:'增长',cn:'半吉'}, {theme:'阔水浮萍',cn:'凶'},
   {theme:'智谋',cn:'吉'}, {theme:'非运',cn:'半吉'}, {theme:'春日花开',cn:'吉'}, {theme:'宝马金鞍',cn:'吉'},
   {theme:'旭日升天',cn:'吉'}, {theme:'破家',cn:'凶'}, {theme:'高楼望月',cn:'吉'}, {theme:'波澜重叠',cn:'半吉'},
-  {theme:'猛虎出林',cn:'吉'}, {theme:'磨铁成针',cn:'半吉'}, {theme:'富贵荣华',cn:'半吉'}, {theme:'退安',cn:'凶'},
-  {theme:'有德',cn:'吉'}, {theme:'寒蝉在柳',cn:'凶'}, {theme:'散财破产',cn:'凶'}, {theme:'烦闷',cn:'凶'},
+  {theme:'猛虎出林',cn:'吉'}, {theme:'磨铁成针',cn:'半吉'}, {theme:'富贵荣华',cn:'半吉'}, {theme:'退安',cn:'半吉'},
+  {theme:'有德',cn:'吉'}, {theme:'寒蝉在柳',cn:'凶'}, {theme:'散财破产',cn:'半吉'}, {theme:'烦闷',cn:'凶'},
   {theme:'顺风',cn:'吉'}, {theme:'浪里淘金',cn:'凶'}, {theme:'点石成金',cn:'吉'}, {theme:'古松立鹤',cn:'吉'},
-  {theme:'转变',cn:'半吉'}, {theme:'小舟入海',cn:'半吉'}, {theme:'沉浮',cn:'半吉'}, {theme:'达眼',cn:'吉'},
-  {theme:'曲卷难星',cn:'凶'}, {theme:'石上栽花',cn:'凶'}, {theme:'善恶',cn:'半吉'}, {theme:'浪里行舟',cn:'凶'},
+  {theme:'转变',cn:'凶'}, {theme:'小舟入海',cn:'半吉'}, {theme:'沉浮',cn:'半吉'}, {theme:'达眼',cn:'吉'},
+  {theme:'曲卷难星',cn:'半吉'}, {theme:'石上栽花',cn:'凶'}, {theme:'善恶',cn:'半吉'}, {theme:'浪里行舟',cn:'凶'},
   {theme:'日照春松',cn:'吉'}, {theme:'晚行遇月',cn:'半吉'}, {theme:'寒蝉悲风',cn:'凶'}, {theme:'无谋',cn:'凶'},
   {theme:'牡丹芙蓉',cn:'吉'}, {theme:'衰败',cn:'凶'}, {theme:'舟归平海',cn:'吉'}, {theme:'非命',cn:'凶'},
   {theme:'巨流归海',cn:'吉'}, {theme:'岩头步马',cn:'凶'}, {theme:'顺风通达',cn:'吉'}, {theme:'顺风吹帆',cn:'吉'},
-  {theme:'非业',cn:'凶'}, {theme:'残菊逢霜',cn:'凶'}, {theme:'石上金花',cn:'半吉'}, {theme:'劳苦',cn:'半吉'},
-  {theme:'无勇',cn:'半吉'}, {theme:'残菊经霜',cn:'凶'}, {theme:'退守',cn:'凶'}, {theme:'离散',cn:'凶'},
-  {theme:'半吉',cn:'半吉'}, {theme:'晚苦',cn:'凶'}, {theme:'云头望月',cn:'凶'}, {theme:'遁吉',cn:'凶'},
+  {theme:'非业',cn:'凶'}, {theme:'残菊逢霜',cn:'凶'}, {theme:'石上金花',cn:'半吉'}, {theme:'劳苦',cn:'凶'},
+  {theme:'无勇',cn:'半吉'}, {theme:'残菊经霜',cn:'凶'}, {theme:'退守',cn:'半吉'}, {theme:'离散',cn:'凶'},
+  {theme:'半吉',cn:'半吉'}, {theme:'晚苦',cn:'半吉'}, {theme:'云头望月',cn:'凶'}, {theme:'遁吉',cn:'凶'},
   {theme:'万物回春',cn:'吉'}
 ];
 const GRID_FORTUNE_LABEL = { '吉': { en: 'Auspicious', zh: '吉' }, '凶': { en: 'Inauspicious', zh: '凶' }, '半吉': { en: 'Mixed', zh: '半吉' } };
@@ -2610,7 +2619,7 @@ const HOURLY_TIER_LABELS = [
 function rateHourlyBlock(verdict, isClash, isHarmony, doorRating, isYiMaPalace, isKongPalace) {
   let score = verdict === 'favourable' ? 2 : verdict === 'unfavourable' ? -2 : 0;
   if (isClash) score -= 3;
-  if (isHarmony) score += 2;
+  score += 2 * Number(isHarmony); // 1 favourable, -1 forming an unfavourable element, 0 none
   if (doorRating === 'Auspicious') score += 2;
   if (doorRating === 'Caution') score -= 2;
   if (isYiMaPalace) score += 1;
@@ -2656,6 +2665,7 @@ function computeHourlySingleBlock(p, dayOffset, shi, nowOverride) {
   const rel = hourElemIdx === dmElemIdx ? 'same' : (mod(hourElemIdx + 1, 5) === dmElemIdx ? 'generates' : (mod(dmElemIdx + 1, 5) === hourElemIdx ? 'drains' : (mod(dmElemIdx + 2, 5) === hourElemIdx ? 'controls' : 'clashed_by')));
   const isClash = SIX_CLASH[p.bazi.dayBranchIdx] === hourBazi.hourBranchIdx;
   const isHarmony = SIX_HARMONY[p.bazi.dayBranchIdx] === hourBazi.hourBranchIdx;
+  const harmonyBad = isHarmony && combineSign(p.bazi.dayBranchIdx, hourBazi.hourBranchIdx, p.favElems) < 0;
   const verdict = p.favElems.includes(hourElemIdx) ? 'favourable' : p.unfavElems.includes(hourElemIdx) ? 'unfavourable' : 'neutral';
   const favourable = verdict === 'favourable' && !isClash;
   const caution = isClash || doorRating === 'Caution' || verdict === 'unfavourable';
@@ -2663,7 +2673,7 @@ function computeHourlySingleBlock(p, dayOffset, shi, nowOverride) {
   // ENHANCEMENT 6 FIX: San Shi (Da Liu Ren) cast fresh for THIS hour block, folded into the overall
   // hourly rating alongside the existing BaZi/QMDJ signals.
   const dlr = castDaLiuRenForMoment(yy, mm, dd, hourQmdj ? mod(hourBazi.hourBranchIdx, 12) : shi, p.favElems, p.bazi.dayBranchIdx);
-  const baseRating = rateHourlyBlock(verdict, isClash, isHarmony, doorRating, personPalace === hourQmdj.yiMaPalace, hourQmdj.kongWangPalaces.includes(personPalace));
+  const baseRating = rateHourlyBlock(verdict, isClash, isHarmony ? (harmonyBad ? -1 : 1) : 0, doorRating, personPalace === hourQmdj.yiMaPalace, hourQmdj.kongWangPalaces.includes(personPalace));
   // San Shi contributes a smaller weight. The Useful God decides the direction: the other marks change the strength
   // and never turn a favourable hour into an inauspicious one or the reverse.
   let combinedScore = baseRating.score + Math.round(dlr.chuChuanRating.score / 3);
@@ -2674,7 +2684,7 @@ function computeHourlySingleBlock(p, dayOffset, shi, nowOverride) {
   return {
     shiIdx: shi, label: SHI_CHEN_LABELS[shi], hourBranchIdx: hourBazi.hourBranchIdx, dayBranchIdx: hourBazi.dayBranchIdx, isNow: dayOffset === 0 && shi === Math.floor(mod(currentHour + 1, 24) / 2),
     stemCN: stemCN[hourBazi.hourStemIdx], branchCN: branchCN[hourBazi.hourBranchIdx],
-    elemIdx: hourElemIdx, rel, verdict, isClash, isHarmony, palace: personPalace, cell, doorRating, favourable, caution,
+    elemIdx: hourElemIdx, rel, verdict, isClash, isHarmony, harmonyBad, palace: personPalace, cell, doorRating, favourable, caution,
     hourQmdj, isYiMaPalace: personPalace === hourQmdj.yiMaPalace, isKongPalace: hourQmdj.kongWangPalaces.includes(personPalace),
     daLiuRen: dlr,
     rating: { score: combinedScore, tierEN: combinedTier.en, tierZH: combinedTier.zh, tierColor: combinedTier.color, tierAbbr: combinedTier.abbr, tierAbbrZh: combinedTier.abbrZh }
@@ -3422,7 +3432,7 @@ function scoreDaYunMonth(favElems, dmBranchIdx, dyStemIdx, dyBranchIdx, lnStemId
 }
 // What the strongest stage says, in words.
 function describeMonthFactor(d) {
-  const rel = d.relation === 'clash' ? [', and its branch clashes your day branch', '，地支冲日支'] : d.relation === 'harmony' ? [', and its branch combines with your day branch', '，地支合日支'] : ['', ''];
+  const rel = d.relation === 'clash' ? [', and its branch clashes your day branch', '，地支冲日支'] : d.relation === 'harmony' ? [', and its branch combines with your day branch', '，地支合日支'] : d.relation === 'harmony-unfav' ? [', and its branch combines with your day branch into an unfavourable element', '，地支合日支而化忌'] : ['', ''];
   return { en: `has ${d.favourable ? 'a favourable' : 'an unfavourable'} stem element for you${rel[0]}`, zh: `天干五行属${d.favourable ? '有利' : '不利'}${rel[1]}` };
 }
 
@@ -3546,7 +3556,7 @@ function computeDaYunAnnualDeepReading(p, yearsCount) {
       months.push({
         year: calendarYear, month: m, liuYueStemIdx: liuYue.stemIdx, liuYueBranchIdx: liuYue.branchIdx,
         liuYueGod: getTenGod(dmStemIdx, liuYue.stemIdx),
-        dayBranchRelation: relate(liuYue.branchIdx, bazi.dayBranchIdx),
+        dayBranchRelation: relate(liuYue.branchIdx, bazi.dayBranchIdx) === 'harmony' && combineSign(liuYue.branchIdx, bazi.dayBranchIdx, favourableElems) < 0 ? 'harmony-unfav' : relate(liuYue.branchIdx, bazi.dayBranchIdx),
         score: scored.total, tier: classifyMonthlyTier(scored.total), dominant: scored.dominant
       });
     }

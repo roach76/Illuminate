@@ -1,5 +1,26 @@
 # Illuminate — Update Notes & Instructions
 
+## 2027-01-02 - Void, unfavourable combinations, door colours, Tian Qin and the 81-number table
+
+**Requested:** fix all six findings of the last deep dive, and close the verification limits stated with it.
+
+**Fixed:**
+1. A Void auspicious door no longer lists favourable advice it cannot support (no "under-utilised" negatives, no "face East" when East is Void); a Void caution door no longer says both "not inherently harmful" and "made worse".
+2. Travelling Horse (驿马) in a Void palace no longer reads as movement favoured.
+3. A Six Harmony or trine that forms an unfavourable element (滴天髓·合有宜不宜) now counts against, in luck cycles, month ratings, date selection, the hourly reading, today's highlight and the year-versus-zodiac line. **Some ratings change.**
+4. "Door in Life Palace" takes its colour from the door's own rating instead of always green.
+5. The 81-number table had 19 verdicts unlike the Epoch Times table. 12 were changed to follow the two published tables that agree ([Epoch Times](https://www.epochtimes.com/gb/8/10/22/n2305146.htm), [localpapa](https://localpapa.com/kb/name/numbers/)). The app now says published versions differ.
+6. The palace holding Tian Rui 天芮 also names Tian Qin 天禽.
+
+**Verification of the other engines:**
+- Da Liu Ren: four classes match kinliuren in 8,637 casts. Three Transmissions match all 720 cases of a second implementation ([liguanhao1](https://github.com/liguanhao1/liguanhao1.github.io)) under the 涉害 count of 御定六壬直指 / 大六壬探原 (6 cases differ under the other count). kinliuren's transmissions depart from the classical rules and were not used. Nobleman table and order of the twelve generals match.
+- Tai Yi (yearly, 1900-2059): bureau, palace, host eye, 计神, 臣基 and 民基 match kintaiyi. Its other differences contradict the classical 72-bureau table or its counting rules.
+- Qi Men placement: bureau and earth plate match kinqimen; 227 of 232 charts match every palace. In the other 5 the library moves the stems without the stars.
+- Symbolic stars (神煞): tables match the classical lookup verses. 红艳 on a 乙 day has two traditions (午 used here; one verse gives 申).
+- BaZi, calendar, solar terms, planets, Flying Stars, Zi Wei, hexagrams, stroke counts: same results as the earlier rounds.
+
+**Tests:** new tests/test_dive14_fixes.js; the Da Yun re-computation test now applies the element rule.
+
 ## 2027-01-02 — Qi Men direction names follow the language
 
 **Requested:** "fix all", on the item noted under the entry below.
