@@ -49,6 +49,13 @@ function buildBackup() {
     return JSON.stringify({ app: 'Illuminate', format: 1, exportedAt: new Date().toISOString(), data });
 }
 
+// The calendar date on this device (an ISO string is UTC, which is still yesterday before 8am in Singapore).
+function backupDate(when) {
+    const d = when ? new Date(when) : new Date();
+    if (Number.isNaN(d.getTime())) return '';
+    return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+}
+
 // Checks the file before anything is touched. Returns { data } or { error: [en, zh] }.
 function readBackup(text) {
     const bad = { error: ['That file is not an Illuminate backup. Nothing was changed.', '此文件并非 Illuminate 备份，资料未有任何改动。'] };
@@ -56,7 +63,7 @@ function readBackup(text) {
     try { parsed = JSON.parse(text); } catch (e) { return bad; }
     const data = parsed && parsed.app === 'Illuminate' && parsed.format === 1 && parsed.data;
     if (!data || typeof data !== 'object' || Array.isArray(data) || !data.profile || typeof data.profile !== 'object') return bad;
-    return { data, exportedAt: String(parsed.exportedAt || '').slice(0, 10) };
+    return { data, exportedAt: parsed.exportedAt ? backupDate(parsed.exportedAt) : '' };
 }
 
 // Replaces the signed-in account's saved data with the backup's; the sign-in email and password stay.
@@ -87,7 +94,7 @@ function downloadBackup() {
     const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = `illuminate-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    link.download = `illuminate-backup-${backupDate()}.json`;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -172,7 +179,7 @@ function initAuthListeners() {
         }; 
         setAccountPassword(state.users[email], $('#password').value);
     } else if (!state.users[email] || !checkAccountPassword(state.users[email], $('#password').value)) { 
-        $('#authError').textContent = 'Invalid credentials.'; 
+        $('#authError').textContent = typeof bt === 'function' ? bt('Invalid credentials.', '账号或密码不正确。') : 'Invalid credentials.'; 
         return; 
     }
     

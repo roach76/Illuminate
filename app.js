@@ -665,7 +665,7 @@ function renderHomeDetailsBlock(u, fsDirVal) {
   return `
     <article class="reading" id="homeAddressBlock">
       <span class="pill">${bt('Check Address Compatibility (for Feng Shui Analysis)','核对地址契合度（用于风水分析）')}</span>${needsInputBadge(profReady)}
-      <div style="font-size:11px;color:var(--muted);margin-bottom:8px">${bt('Your home address is entered and edited on your Profile page, then reused automatically here, and across Ba Zhai and Flying Star below. This app performs no geocoding or location lookup on the address text; each compatibility score below is derived purely from that address\'s own digits/characters, scored for your household exactly as a mobile number or vehicle plate is. Note: floor plans are not analysed by this app - see the Flying Star section below for why, and what to do instead.', '您的住家地址在您的个人档案页面中输入及修改，本处及下方八宅与飞星分析将自动重复使用。本应用不会对地址文字进行地理位置查询；下方各项契合度评分均纯粹依据该地址文字本身的数字／字符，按手机号码及车牌号码相同的方法为您的家庭评分。说明：本应用不分析户型图——原因及替代方案请见下方飞星部分。')}</div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:8px">${bt('Your home address is entered and edited on your Profile page, then reused automatically here, and across Ba Zhai and Flying Star below. This app performs no geocoding or location lookup on the address text; each compatibility score below is derived purely from that address\'s own digits and English letters (Chinese characters are left out), scored for your household exactly as a mobile number or vehicle plate is. Note: floor plans are not analysed by this app - see the Flying Star section below for why, and what to do instead.', '您的住家地址在您的个人档案页面中输入及修改，本处及下方八宅与飞星分析将自动重复使用。本应用不会对地址文字进行地理位置查询；下方各项契合度评分均纯粹依据该地址文字本身的数字与英文字母（中文字不计入），按手机号码及车牌号码相同的方法为您的家庭评分。说明：本应用不分析户型图——原因及替代方案请见下方飞星部分。')}</div>
       <div style="font-size:12px;font-weight:700;color:var(--plum);margin-top:6px;display:flex;justify-content:space-between;align-items:center;gap:8px">
         <span>${bt('Your Home Address (managed on Profile page)', '您的住家地址（于个人档案页面管理）')}</span>
         <button class="btnEditHomeAddressOnProfile pdf-exclude" style="border:0;background:var(--plum);color:#fff;padding:4px 10px;border-radius:6px;font-size:10px;font-weight:700;cursor:pointer;flex-shrink:0">${bt('Edit on Profile', '在个人档案中编辑')}</button>
@@ -1541,7 +1541,7 @@ function buildNativeProfileSections(prefix) {
         { label: bt('Lunar Birth','农历出生'), value: bt(p.lunar.fullLunarEN, p.lunar.fullLunarCN) },
         { label: bt('Day Master','日主'), value: `${stems[p.bazi.dayStemIdx]} (${stemCN[p.bazi.dayStemIdx]})` },
         { label: bt('Bone Weight','骨重'), value: `${p.boneWeight.displayStr} (${p.boneWeight.total} ${bt('Liang','两')})` },
-        { label: bt('Da Yun (Current Cycle)','大运（当前）'), value: `${bt('Start Age','起运年龄')} ${p.nominalStartAge} (${daYunDate(p.daYunPillars[0])})` },
+        { label: bt('Da Yun (Current Cycle)','大运（当前）'), value: `${bt('Start Age','起运年龄')} ${daYunStartAge(p)} (${daYunDate(p.daYunPillars[0])})` },
         { label: bt('Predicted Life Expectancy','预测寿命'), value: `${predictedLifeText(p)}` },
         { label: bt('Numerology Life Path','生命数字'), value: `${p.life} (${bt('Lucky Nos.','幸运号码')}: ${p.lifeLuckyNumber})` },
         { label: bt('Sun Sign','太阳星座'), value: p.astro.en },
@@ -1556,7 +1556,7 @@ function buildNativeProfileSections(prefix) {
       const rows = [
         [bt('Zodiac','生肖'), `${p.animal} (${p.animalCN}) — ${bt('Allies','三合')}: ${p.zodiacData.allies}, ${bt('Conflict','相冲')}: ${p.zodiacData.avoid}`],
         [bt('BaZi Day Master','八字日主'), `${stems[p.bazi.dayStemIdx]} (${stemCN[p.bazi.dayStemIdx]})`],
-        [bt('Da Yun','大运'), `${bt('Starts','起运')} ${daYunDate(p.daYunPillars[0])} (${bt('Age','年龄')} ${p.nominalStartAge})`],
+        [bt('Da Yun','大运'), `${bt('Starts','起运')} ${daYunDate(p.daYunPillars[0])} (${bt('Age','年龄')} ${daYunStartAge(p)})`],
         [bt('Predicted Life Expectancy','预测寿命'), `${predictedLifeText(p)}`],
         [bt('Zi Wei Life Palace','紫微命宫'), p.ziwei.lifePalaceName],
         [bt('QMDJ Life Palace','奇门命宫'), `${bt('Palace','宫位')} ${p.qmdj.natalPalace} (${p.palaceName})`],
@@ -5170,6 +5170,7 @@ function positionModalNearClick(box, clickX, clickY) {
 // string at each of the ~50+ call sites across the app - the single largest remaining source of
 // English-only content when Chinese is selected. Fixed centrally here so no call site needs editing.
 const TITLE_ZH = {
+  'Address Compatibility Deep Analysis': '住址契合度深度分析', 'Household Kua x Flying Star Deep Analysis': '家庭命卦与飞星交叉深度分析',
   'Flying Star Property Deep Analysis': '物业飞星深度分析',
   'Name Five Grids Deep Analysis': '姓名五格深度分析',
   'Ba Zhai Compass Deep Profile': '八宅罗盘深度分析', 'BaZi Macro Structure Deep Analysis': '八字宏观结构深度分析',
@@ -5409,6 +5410,7 @@ const PILL_LABEL_ZH = {
   'Zodiac Profile':'生肖详解','NaYin and Five Elements':'纳音与五行','San Ming Tong Hui - Day and Hour':'三命通会·日时断','Zodiac Guardian (本命佛)':'本命佛','BaZi Natal Chart':'八字本命盘','Cheng Gu Suan Ming':'称骨算命',
   'Household Occupants (up to 10)':'家庭成员（最多10位）','Ba Zhai Compass School (理气)':'八宅罗盘派（理气）',
   'Luan Tou (峦头) - Form School':'峦头 - 形势派','I Ching Divination':'易经卜卦','Check a Specific Date':'查询特定日期',
+  'Flying Star (玄空飞星) - Household Kua Cross-Reference':'玄空飞星——家庭命卦交叉参照',
   'Consolidated Face & Palmistry':'面相与手相综合分析','Face (面相) Individual Deep Analysis':'面相单项深度分析',
   'Left Palm (左手) Individual Deep Analysis':'左手单项深度分析','Right Palm (右手) Individual Deep Analysis':'右手单项深度分析',
   'Current & 3-Year Real Planetary Transits (Outer Planets to Natal Sun)':'今年及未来三年真实行星行运（外行星对本命太阳）','Life Partner Compatibility Reading':'伴侣契合度分析',
@@ -5792,12 +5794,14 @@ function deepAdvice(type, p, extraData) {
       E('Favour the pairs the number check marks as Sheng Qi, Tian Yi and Yan Nian, and read the digits in the order they are used.', '优先取号码检测中的生气、天医、延年组合，并按实际使用顺序读数。');
       break;
     case 'name':
-      if (kid) R('If the score is low, parents can try the better-scoring name as a home or school nickname before considering any legal change.', '评分偏低时，家长可先以评分较高的名字作小名或学名试用，再考虑是否正式改名。');
-      else R('If the score is low, try the better-scoring name in daily or work use before considering any legal change.', '评分偏低时，先在日常或工作中使用评分较高的名字，再考虑是否正式改名。');
+      const nameNow = (p.chineseFirstName || p.chineseLastName) ? calculateChineseNameBaziCompat(p.chineseLastName, p.chineseFirstName, p.bazi.dayStemIdx, { favourable: p.favElems, unfavourable: p.unfavElems }) : null;
+      if (!(nameNow && nameNow.percent >= 85)) {
+        if (kid) R('If the score is low, parents can try the better-scoring name as a home or school nickname before considering any legal change.', '评分偏低时，家长可先以评分较高的名字作小名或学名试用，再考虑是否正式改名。');
+        else R('If the score is low, try the better-scoring name in daily or work use before considering any legal change.', '评分偏低时，先在日常或工作中使用评分较高的名字，再考虑是否正式改名。');
+      }
       if (unfav.length) R(kid ? `When adding a nickname, avoid grid totals ending in the unfavourable elements' digits (${digits(unfav, 'grid')}).` : `When adding a nickname or business name, avoid grid totals ending in the unfavourable elements' digits (${digits(unfav, 'grid')}).`, `另取小名或商号时，避免格数尾数落在忌神（${digits(unfav, 'grid')}）。`);
       if (fav.length) E(`Aim for grid totals ending in your favourable elements' digits: ${digits(fav, 'grid')}. This is the name-grid rule (1-2 Wood, 3-4 Fire, 5-6 Earth, 7-8 Metal, 9-0 Water); phone, plate and house numbers use the He Tu digits instead (3-8 Wood, 2-7 Fire, 5-0 Earth, 4-9 Metal, 1-6 Water).`, `格数尾数宜取喜用五行之数：${digits(fav, 'grid')}。此为姓名学数理（1、2属木，3、4属火，5、6属土，7、8属金，9、0属水）；电话、车牌与门牌号码则用河图数（3、8木，2、7火，5、0土，4、9金，1、6水）。`);
-      { const nc = (p.chineseFirstName || p.chineseLastName) ? calculateChineseNameBaziCompat(p.chineseLastName, p.chineseFirstName, p.bazi.dayStemIdx, { favourable: p.favElems, unfavourable: p.unfavElems }) : null;
-        if (nc && nc.percent < 85 && suggestChineseGivenName(p, null)) E('Use the name suggestions in this tab, which are scored the same way.', '可参考本分页按同一方法评分的建议名字。'); }
+      if (nameNow && nameNow.percent < 85 && suggestChineseGivenName(p, null)) E('Use the name suggestions in this tab, which are scored the same way.', '可参考本分页按同一方法评分的建议名字。');
       break;
     case 'ziwei':
       R('Where a palace carries malefic stars or Hua Ji (化忌), give that life area extra checks: a second opinion, written terms and a margin for delay.', '宫位见煞星或化忌时，该人生领域宜多一重把关：另听意见、条款写明、预留缓冲。');
@@ -6093,7 +6097,7 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
       // direction saved), this falls back to exactly the prior digit-only reading, unchanged.
       chars = bt(`Address Checked: "${addr}" - Compatibility Score ${overallScore}%${partnerP ? ` (analysed for the household - you & ${partnerP.displayName})` : ''}${full && (full.baZhai || full.flyingStar) ? ` (blended: digits + Ba Zhai${full.flyingStar ? ' + Flying Star' : ''})` : ''}.`,
         `已核对地址："${addr}"——契合度评分 ${overallScore}%${partnerP ? `（按家庭成员分析——您与${partnerP.displayName}）` : ''}${full && (full.baZhai || full.flyingStar) ? `（综合：数字五行 + 八宅${full.flyingStar ? ' + 飞星' : ''}）` : ''}。`);
-      exp = bt(`This app does not perform geocoding or know anything about the physical property itself - the digit-elemental component of this score means the address text's own digits and characters, folded down the same way a phone number or vehicle plate is, and scored like one for ${partnerP ? `you and ${partnerP.displayName}` : 'you'}.`, `本应用不进行地理位置查询，亦不掌握该房产本身的实际信息——此评分中的数字五行部分，是将地址文字本身的数字与字符（依手机号码／车牌相同的换算方式），并以相同方法为${partnerP ? `您与${partnerP.displayName}` : '您'}评分。`);
+      exp = bt(`This app does not perform geocoding or know anything about the physical property itself - the digit-elemental component of this score means the address text's own digits and English letters (Chinese characters are left out), folded down the same way a phone number or vehicle plate is, and scored like one for ${partnerP ? `you and ${partnerP.displayName}` : 'you'}.`, `本应用不进行地理位置查询，亦不掌握该房产本身的实际信息——此评分中的数字五行部分，是将地址文字本身的数字与英文字母（中文字不计入；依手机号码／车牌相同的换算方式），并以相同方法为${partnerP ? `您与${partnerP.displayName}` : '您'}评分。`);
       if (full && full.baZhai) {
         exp += ' ' + bt(`This is now combined with your own Ba Zhai (8 Mansions) reading: your Kua number's star at this address's ${full.baZhai.direction} facing direction is ${full.baZhai.star} (${full.baZhai.rating}) - ${full.baZhai.desc}`, `现已结合您本人的八宅（八宅法）解读：您的命卦在此地址${DIR_LABEL_ZH[full.baZhai.direction] || full.baZhai.direction}朝向所对应之星为${full.baZhai.star}（${full.baZhai.rating}）——${full.baZhai.desc}`);
       } else {
@@ -6261,8 +6265,8 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
         const describeA = a => describeTransitAspectMeaning(a);
         chars = bt(`${yearData.year}: ${yearData.tier.en} overall (${yearData.aspects.length} real transiting aspect${yearData.aspects.length===1?'':'s'} found against your full natal chart).`,
           `${yearData.year}年：整体评级为${yearData.tier.zh}（依您完整本命盘，共找到${yearData.aspects.length}个真实行运相位）。`);
-        exp = bt(`Computed from the real geocentric positions of the Sun, Jupiter, Saturn, Uranus, Neptune, Pluto, and the Moon's North/South Node (the eclipse axis) for ${yearData.year} (a mid-year snapshot, since these move slowly enough that one point in the year is representative), checked for genuine major aspects against all 12 of your natal points - not just your natal Sun. Each aspect is scored by its type (Trine/Sextile supportive, Square/Opposition more challenging, Conjunction depending on which planet), how exact the orb is, and how significant that transiting planet is for a whole-year reading - and each is spelled out below in terms of the concrete, real-world life area it actually touches, not just which planets moved.`,
-          `依据太阳、木星、土星、天王星、海王星、冥王星及月亮北／南交点（日月食轴线）于${yearData.year}年的真实地心位置（以年中为代表性快照，因这些移动缓慢，年中一点已具代表性）推算，并核对与您全部12个本命点（不仅是本命太阳）形成的真实主要相位。每个相位依其类型（三分相／六分相偏向顺畅，四分相／对分相较具挑战性，合相则视行运行星而定）、容许度精确程度，及该行运行星对全年解读的重要性加权评分——且以下每一项皆说明其实际触及的具体生活领域，而非仅罗列行星移动。`);
+        exp = bt(`Computed from the real geocentric positions of Jupiter, Saturn, Uranus, Neptune, Pluto, and the Moon's North/South Node (the eclipse axis) for ${yearData.year} (a mid-year snapshot, since these move slowly enough that one point in the year is representative), checked for genuine major aspects against all 12 of your natal points - not just your natal Sun. Each aspect is scored by its type (Trine/Sextile supportive, Square/Opposition more challenging, Conjunction depending on which planet), how exact the orb is, and how significant that transiting planet is for a whole-year reading - and each is spelled out below in terms of the concrete, real-world life area it actually touches, not just which planets moved.`,
+          `依据木星、土星、天王星、海王星、冥王星及月亮北／南交点（日月食轴线）于${yearData.year}年的真实地心位置（以年中为代表性快照，因这些移动缓慢，年中一点已具代表性）推算，并核对与您全部12个本命点（不仅是本命太阳）形成的真实主要相位。每个相位依其类型（三分相／六分相偏向顺畅，四分相／对分相较具挑战性，合相则视行运行星而定）、容许度精确程度，及该行运行星对全年解读的重要性加权评分——且以下每一项皆说明其实际触及的具体生活领域，而非仅罗列行星移动。`);
         traits = yearData.aspects.length
           ? bt(`Strongest influence this year: ${describeA(yearData.aspects[0])}`, `本年最显著的影响：${describeA(yearData.aspects[0])}`)
           : bt('No major transiting aspect to your full natal chart this year - a genuinely quieter year by this measure.', '本年您的完整本命盘未形成主要行运相位——就此指标而言，属较平静的一年。');
@@ -6368,7 +6372,7 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
         neg = [
           bt('This is a side-by-side presentation, not a blended score - if you want one number, use this app\'s own dedicated compatibility/rating readings for each system instead (BaZi Day Master analysis, Zi Wei Life Palace reading, QMDJ Life Palace Door reading, Western Sun Sign profile).', '这是并列呈现，而非混合评分——若需要单一数值，请改用本应用中各体系自身专属的评分／解读（八字日主分析、紫微命宫解读、奇门命宫之门解读、西方太阳星座分析）。'),
           bt('The Qi Men Dun Jia Life Palace Door speaks to Career only when it is Kai Men, to Wealth when it is Sheng Men and to Relationships when it is Xiu Men; with any other door, no Life Palace Door signal is shown under that heading, which is an honest gap, not an error.', '奇门遁甲命宫之门仅在为开门时对应事业、生门时对应财富、休门时对应人际关系；若为其他门，该领域不显示命宫之门信号，此为如实呈现的缺口，而非错误。'),
-          bt('The Western Wealth signal uses natal Venus\'s Element only (no house system) unless this profile has a birth latitude on file - see the Full Natal Chart section for whether houses are available for you.', '西方财富信号（除非此档案已记录出生纬度）仅采用本命金星之元素，未涉及宫位系统——本命档案是否已启用宫位功能，请见「完整本命盘」章节。')
+          bt('The Western Wealth signal uses natal Venus\'s Element only (no house system).', '西方财富信号仅采用本命金星之元素，未涉及宫位系统。')
         ];
         cau = [
           bt('Treat this as a cross-reference tool for your own reflection, not a verdict - where the 4 systems point in different directions, that is itself real, disclosed information about the limits of combining independent traditions, not a flaw to be resolved.', '请将此视为供您自行参考、反思的交叉对照工具，而非定论——若四大体系指向不同方向，这本身即是关于跨体系整合之局限的真实、如实信息，而非需要修正的缺陷。'),
@@ -6495,7 +6499,7 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
           ? [bt(`${star} star activated - ${info.desc}`, `已激活${star}星 —— ${info.desc}`), bt(`Direction reinforces Kua ${p.kuaNum} energy.`, `此方位强化命卦 ${p.kuaNum} 的能量。`), bt(`One of your 4 favourable directions.`, `属于您的4个吉利方位之一。`)]
           : [bt(`${star} star activated - ${info.desc}`, `已激活${star}星 —— ${info.desc}`), bt(`Direction works against Kua ${p.kuaNum} energy.`, `此方位不利于命卦 ${p.kuaNum} 的能量。`), bt(`One of your 4 unfavourable directions.`, `属于您的4个不利方位之一。`)];
         pos = isGood ? [bt('Enhanced Qi absorption at the main door.', '大门处气场吸收增强。'), bt('Supports the specific life area this star governs.', '支持此星曜所主管的特定生活领域。'), bt('Reinforces long-term stability.', '强化长期稳定性。')] : [bt('Awareness allows early correction.', '及早察觉便可及早化解。'), bt('Remedies can meaningfully offset the mismatch.', '化解方法能有效抵消不利影响。'), bt('Other palace factors can still compensate.', '其他宫位因素仍可起到补偿作用。')];
-        neg = isGood ? [bt('Can create over-exposure to guests/visitors.', '可能造成访客/外人过度介入。'), bt('May amplify existing chart excesses.', '可能放大命盘中原有的过旺元素。'), bt('Requires periodic Qi audits.', '需要定期进行气场检视。')] : [bt(`Elevated risk in the domain governed by ${star}.`, `${star}星所主管领域的风险有所提升。`), bt('Reduced Qi efficiency at the main door.', '大门处气场效率降低。'), bt('Higher sensitivity to external Sha Qi.', '对外部煞气更为敏感。')];
+        neg = isGood ? [bt('Ba Zhai records no drawback for a favourable star at the main door.', '八宅法中，吉星临大门并无负面项。')] : [bt(`Elevated risk in the domain governed by ${star}.`, `${star}星所主管领域的风险有所提升。`), bt('Reduced Qi efficiency at the main door.', '大门处气场效率降低。'), bt('Higher sensitivity to external Sha Qi.', '对外部煞气更为敏感。')];
         cau = isGood ? [bt('Do not over-clutter the entrance.', '切勿在入口处堆积杂物。'), bt('Keep the door well-lit.', '保持大门处光线充足。'), bt('Reassess after any renovation.', '装修后应重新评估。')] : [bt('Consider a discreet direction-correcting remedy (mirror/plant/screen).', '可考虑低调的方位化解物（镜子/植物/屏风）。'), bt('Avoid sharp structures directly facing the door.', '避免尖角结构正对大门。'), bt('Reassess if occupants or Kua group change.', '若住户或命卦组别改变，应重新评估。')];
         const bestDir = findBestBazhaiDirection(p.kuaNum);
         const bestDirText = bestDir ? bt(`your ${bestDir.direction} direction (your ${bestDir.star} direction)`, `您的${DIR_LABEL_ZH[bestDir.direction] || bestDir.direction}方（即您的${bestDir.star}方位）`) : bt('your own best-rated direction (see the Ba Zhai deep profile above for the exact compass bearing)', '您本命卦评级最佳的方位（详见上方八宅深度分析中的具体方位）');
@@ -7127,8 +7131,8 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
         ? bt(['Can pull toward different priorities if not actively coordinated.', 'Requires explicit division-of-labour conversations rather than assuming it.', 'Risk of feeling like you\'re "running in different directions" without check-ins.'],
              ['若不主动协调，可能各自偏向不同的优先事项。', '需要明确讨论分工，而非想当然。', '若缺乏沟通，可能感觉「各自朝不同方向前进」。'])
         : relation === 'mirrored'
-        ? bt(['Shared major turning points can compound stress if they land simultaneously.', 'Less natural diversity of perspective on big decisions.', 'Risk of reinforcing the same blind spot together.'],
-             ['若重大转折点同时出现，压力可能相互叠加。', '重大决策上天然的视角多样性较低。', '存在共同强化同一盲点的风险。'])
+        ? bt(['Less natural diversity of perspective on big decisions.', 'Risk of reinforcing the same blind spot together.'],
+             ['重大决策上天然的视角多样性较低。', '存在共同强化同一盲点的风险。'])
         : bt(['Independent tracks require more deliberate effort to stay in sync on major life planning.', 'A point about one person\'s palaces cannot be assumed to hold for the other.', 'Joint long-term planning needs more explicit conversation.'],
              ['独立的运行轨迹需要更刻意的努力才能在重大人生规划上保持同步。', '一方宫位的解读不能直接套用于另一方。', '共同长期规划需要更明确的沟通。']);
       cau = bt(['Treat as a life-stage/destiny-axis lens, not a standalone relationship verdict.', 'This compares the Life and Body Palaces only, not the stars in every palace.', `Revisit if either party's birth time is corrected, since palace placement is time-sensitive.`],
@@ -7137,8 +7141,8 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
         ? bt([`Explicitly divide domains where each of you naturally leads, rather than defaulting to competing over the same ground.`, `Schedule regular check-ins during major life-stage transitions, since your timing may not naturally align.`, `Use the difference deliberately - assign decisions to whichever partner's Life Palace domain fits best.`],
              ['明确划分各自天然擅长的领域，避免默认在同一领域竞争。', '在重大人生阶段转折期间定期沟通，因二人时机未必天然一致。', '刻意善用差异——将决策交由命宫领域较适合的一方主导。'])
         : relation === 'mirrored'
-        ? bt([`When a major turning point hits both of you at once, actively bring in an outside perspective (mentor, advisor) to counter the shared blind spot.`, `Deliberately seek differing viewpoints on big decisions rather than assuming agreement.`],
-             ['当重大转折点同时降临二人时，主动引入外部视角（导师、顾问）以弥补共同盲点。', '重大决策上刻意寻求不同观点，而非假设意见一致。'])
+        ? bt([`On big decisions, bring in an outside perspective (mentor, advisor) to counter a shared blind spot.`, `Deliberately seek differing viewpoints on big decisions rather than assuming agreement.`],
+             ['重大决策时引入外部视角（导师、顾问），以弥补共同盲点。', '重大决策上刻意寻求不同观点，而非假设意见一致。'])
         : bt([`Schedule deliberate joint planning check-ins.`, `Make major life-stage timing explicit in conversation rather than assuming shared intuition.`],
              ['刻意安排共同规划的沟通时段。', '重大人生阶段时机应明确说出，而非假设默契天成。'])
       };
@@ -7191,8 +7195,8 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
              ['毋须特别化解——适合推进一直搁置的事项。', '仍应结合自身判断与完整本命命盘，切勿仅凭每日命盘行事。'])
       };
   } else if (type === 'luantou') {
-      chars = bt(`Luan Tou (峦头) - the Form School assessment of physical landform and built environment, evaluated relative to your ${p.kuaGroup} Kua group.`,
-        `峦头——形家风水对实体地形与建筑环境的评估，并对照您${p.kuaGroup}的卦命而论。`);
+      chars = bt(`Luan Tou (峦头) - the Form School assessment of physical landform and built environment. It is read from the site itself and does not depend on your Kua.`,
+        `峦头——形家风水对实体地形与建筑环境的评估；依实地形势判断，与个人命卦无关。`);
       exp = bt(`Where Ba Zhai (理气, Compass School) evaluates direction and Qi flow mathematically, Luan Tou evaluates the tangible physical form - the shape of land, the position of roads, water, and neighbouring structures - since even a mathematically favourable direction can be undermined by poor physical form (e.g. a T-junction facing the main door, or a sharp structure pointing at the entrance).`,
         `八宅（理气派）以方位与气流数理评估风水，而峦头则评估具体的实体形态——地形样貌、道路与水系位置、邻近建筑结构，因为即使方位在数理上有利，恶劣的实体形势仍可能削弱其效果（例如大门正对T字路口，或尖角建筑物直冲大门）。`);
       traits = bt(`Favourable Luan Tou generally shows: a gently rising rear (mountain/support at the back), open and unobstructed front (water/space for Qi to gather), and no direct sha (sharp edges, poles, or straight roads) pointing at the main entrance.`,
@@ -7274,6 +7278,7 @@ function generateDeepAnalysisData(type, p, extraData = null, rawOnly = false) {
         hl = withData.map(r => bt(`${r.label}: best direction ${dirLabel(r.bestDir.direction)} (${r.bestDir.star}) - property carries Mountain ${r.mountain}/Facing ${r.facing} here (${r.verdict}).`, `${r.label}：最佳方位${dirLabel(r.bestDir.direction)}（${r.bestDir.star}）——此物业于该方位为山星${r.mountain}／向星${r.facing}（${r.verdict === 'reinforced' ? '获强化' : r.verdict === 'undercut' ? '被削弱' : '中性'}）。`));
         pos = withData.filter(r => r.verdict === 'reinforced').length
           ? withData.filter(r => r.verdict === 'reinforced').map(r => bt(`${r.label === 'You' ? 'Your' : `${r.label}'s`} personal best zone (${dirLabel(r.bestDir.direction)}) is genuinely reinforced by this property's own Flying Star chart.`, `${r.label}的个人最佳区域（${dirLabel(r.bestDir.direction)}）确实获此物业本身的飞星盘所强化。`))
+          : undercutCount ? [bt('No occupant\'s personal zone is reinforced by this property\'s chart; see the undercut direction(s) under Negatives.', '目前没有住户的个人区域获此物业命盘强化；受削弱的方位见「负面」项。')]
           : [bt('No occupant currently has their personal zone specifically reinforced by this property\'s chart - not a red flag by itself, simply neutral overlap.', '目前没有住户的个人区域获此物业命盘特别强化——这本身并非警讯，仅属中性重叠。')];
         neg = withData.filter(r => r.verdict === 'undercut').length
           ? withData.filter(r => r.verdict === 'undercut').map(r => bt(`${r.label === 'You' ? 'Your' : `${r.label}'s`} personal best zone (${dirLabel(r.bestDir.direction)}) coincides with a cautioned Flying Star number at this property - worth a specific remedy there rather than assuming the Ba Zhai placement alone is enough.`, `${r.label}的个人最佳区域（${dirLabel(r.bestDir.direction)}）恰好与此物业的凶星方位重叠——建议在该处另行化解，不宜仅依赖八宅方位安排。`))
@@ -7989,6 +7994,13 @@ function daYunDate(cycle) {
   const d = new Date(Date.parse(cycle.startISO) + 8 * 3600000);
   return bt(`${d.getUTCDate()} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getUTCMonth()]} ${d.getUTCFullYear()}`, `${d.getUTCFullYear()}年${d.getUTCMonth() + 1}月${d.getUTCDate()}日`);
 }
+// Age on the day the first cycle starts (the cycle tables give the age reached in the Li Chun year instead).
+function daYunStartAge(p) {
+  const d = new Date(Date.parse(p.daYunPillars[0].startISO) + 8 * 3600000);
+  const [y, m, day] = String(p.birthdate).split('-').map(Number);
+  const had = d.getUTCMonth() + 1 > m || (d.getUTCMonth() + 1 === m && d.getUTCDate() >= day);
+  return Math.max(0, d.getUTCFullYear() - y - (had ? 0 : 1));
+}
 function daYunCountNote() {
   return bt('Each cycle takes over on an exact date (交运). The years shown are the Li Chun years (about 4 February to the next) it mostly covers, and ages are the age reached in that year.', '每步大运于交运之日起接管。所列年份为该运主要覆盖的立春年（约2月4日至翌年），年龄为该年所满周岁。');
 }
@@ -8350,6 +8362,18 @@ function zeriDayLabel(info) {
 }
 function getSuitableActivities(dateObj) { return zeriPairs(zeriDayInfo(dateObj).officer.do); }
 function getUnsuitableActivities(dateObj) { return zeriPairs(zeriDayInfo(dateObj).officer.no); }
+// The Day Officer and the day's Yellow/Black Path god are two separate lists, and they can disagree on one activity.
+// Both are shown and the disagreement is marked; neither is silently dropped. Matching is by the activity named.
+const ZERI_ACTIVITY_KEYS = [/嫁|订盟/, /开市|开业/, /签约|立券|立契|立约/, /出行|远行|携财/, /动土|破土/, /上任|赴任/, /移徙/, /祭祀|祈福/, /词讼/, /求医|疗病/, /入学/];
+function zeriActivityKeys(list) { return ZERI_ACTIVITY_KEYS.filter(re => list.some(([, zh]) => re.test(zh))); }
+function zeriDayActsHTML(dateObj, wantSuitable) {
+  const { officer, god } = zeriDayInfo(dateObj);
+  const mine = wantSuitable ? officer.do : officer.no, other = wantSuitable ? god.no : god.do;
+  const clash = zeriActivityKeys(other);
+  const items = mine.map(pair => bt(pair[0], pair[1]) + (clash.some(re => re.test(pair[1])) ? bt(wantSuitable ? ' (conflict: the day god advises against it)' : ' (conflict: the day god favours it)', wantSuitable ? '（冲突：值日神为忌）' : '（冲突：值日神为宜）') : ''));
+  const godLine = other.length ? `<br>${bt(`Day god ${god.en} ${god.zh} ${wantSuitable ? 'advises against' : 'favours'}`, `值日神${god.zh}${wantSuitable ? '所忌' : '所宜'}`)}${bt(': ', '：')}${zeriPairs(other).join(bt(', ', '、'))}` : '';
+  return `${items.join(bt(', ', '、'))}${godLine}`;
+}
 // Day Branch for an arbitrary calendar date, using the same continuous 60-day cycle as the BaZi engine
 function getDayBranchForDate(dateObj) {
   const epochDay = Math.floor(Date.UTC(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate()) / 86400000);
@@ -8403,11 +8427,10 @@ function renderAuspiciousDatesList(startDateStr, tier, p) {
   const isGood = ZERI_GOOD_TIERS.includes(tier);
   return matches.map(m => {
     const dStr = m.date.toLocaleDateString(lang === 'zh' ? 'zh-SG' : 'en-SG', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
-    const acts = isGood ? getSuitableActivities(m.date) : getUnsuitableActivities(m.date);
     return `<div style="padding:10px 12px;margin:6px 0;border-radius:0 8px 8px 0;background:${c.bg};border-left:4px solid ${c.color}">
       <strong style="color:${c.color}">${dStr} — ${trTier(tier)}</strong>
       <div style="font-size:11px;color:var(--muted);margin-top:3px">${zeriDayLabel(zeriDayInfo(m.date))}</div>
-      <div style="font-size:11px;color:var(--ink);margin-top:4px">${bt(isGood ? 'Suitable for' : 'Avoid / Unsuitable for', isGood ? '宜' : '忌')}: ${acts.join('、')}</div>
+      <div style="font-size:11px;color:var(--ink);margin-top:4px">${bt(isGood ? 'Suitable for' : 'Avoid / Unsuitable for', isGood ? '宜' : '忌')}: ${zeriDayActsHTML(m.date, isGood)}</div>
     </div>`;
   }).join('');
 }
@@ -8420,12 +8443,12 @@ function renderSpecificDateAnalysis(dateStr, p) {
   const c = ZERI_TIER_COLORS[tier];
   const isGood = ZERI_GOOD_TIERS.includes(tier);
   const neutral = tier === 'Neutral';
-  const acts = neutral ? [bt('routine matters; no strong sign either way', '日常事务；吉凶不显')] : isGood ? getSuitableActivities(dateObj) : getUnsuitableActivities(dateObj);
+  const acts = neutral ? bt('routine matters; no strong sign either way', '日常事务；吉凶不显') : zeriDayActsHTML(dateObj, isGood);
   const dStr = dateObj.toLocaleDateString(lang === 'zh' ? 'zh-SG' : 'en-SG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const badge = `<div style="padding:10px 12px;margin-bottom:10px;border-radius:0 8px 8px 0;background:${c.bg};border-left:4px solid ${c.color}">
     <strong style="color:${c.color};font-size:14px">${dStr} — ${trTier(tier)}</strong>
     <div style="font-size:12px;color:var(--muted);margin-top:4px">${zeriDayLabel(zeriDayInfo(dateObj))}</div>
-    <div style="font-size:12px;color:var(--ink);margin-top:6px"><strong>${bt(isGood || neutral ? 'Suitable for' : 'Avoid / Unsuitable for', isGood || neutral ? '宜' : '忌')}:</strong> ${acts.join('、')}</div>
+    <div style="font-size:12px;color:var(--ink);margin-top:6px"><strong>${bt(isGood || neutral ? 'Suitable for' : 'Avoid / Unsuitable for', isGood || neutral ? '宜' : '忌')}:</strong> ${acts}</div>
   </div>`;
   const deep = generateDeepAnalysisData('zeri_date', p, { title: bt(`Deep Analysis for ${dStr}`, `${dStr} 深度分析`), dateStr: dStr, tier, dayLabel: zeriDayLabel(zeriDayInfo(dateObj)) });
   return badge + deep;
@@ -8658,12 +8681,12 @@ function renderChineseNameCompatBlock(p, prefix) {
   }
   const deep = renderStandardDeepAnalysis(
     bt('Chinese Name vs BaZi Deep Analysis','中文姓名与八字契合深度分析'),
-    bt(`Your Chinese name "${[p.chineseLastName,p.chineseFirstName].filter(Boolean).join('')}" resolves to a ${pct}% compatibility against your Useful God (用神).`, `您的中文姓名「${[p.chineseLastName,p.chineseFirstName].filter(Boolean).join('')}」与您用神的契合度为 ${pct}%。`),
+    bt(`Your Chinese name "${[p.chineseLastName,p.chineseFirstName].filter(Boolean).join('')}" has ${pct}% compatibility with your Useful God (用神).`, `您的中文姓名「${[p.chineseLastName,p.chineseFirstName].filter(Boolean).join('')}」与您用神的契合度为 ${pct}%。`),
     explanation,
     bt(`${nc.favCount} of 5 grids fall on favourable elements; ${nc.unfavCount} on unfavourable ones.`, `五格中有 ${nc.favCount} 项属喜用，${nc.unfavCount} 项属忌。`),
     [bt(`Overall compatibility: ${pct}%. The percentage and the 85% line are this app's own scoring.`,`整体契合度：${pct}%。百分比与85%界线为本应用自定。`), bt(`Zong Ge (总格, overall destiny grid) resolves to ${nc.grids[4].elem}.`,`总格换算五行为${bt(nc.grids[4].elem,{Wood:'木',Fire:'火',Earth:'土',Metal:'金',Water:'水'}[nc.grids[4].elem])}。`)],
     pct >= 85 ? [bt('Most name grids fall on your favourable elements (Useful God).','姓名多数格局落在您的喜用五行。'), badGrids.length ? bt(`The percentage rates elements only: by the 81-number table, ${badGrids.join(', ')} ${badGrids.length > 1 ? 'are' : 'is'} inauspicious.`, `此百分比仅评五行：按81数理，${badGrids.join('、')}为凶数。`) : bt('No urgent need to consider a name change.','暂无迫切改名需要。')] : [bt('Even a partial match still provides some support.','即使部分契合，仍有一定助力。')],
-    pct < 85 ? [bt('Below the 85% comfort threshold - the name may create some friction against your natal elements.','低于85%舒适阈值——姓名可能与本命五行产生摩擦。'), bt('Consider the suggested alternative below if open to a name adjustment.','若考虑调整姓名，可参考以下建议。')] : [bt('Keep monitoring if major life circumstances change.','若人生重大境遇改变，宜持续留意。')],
+    pct < 85 ? [bt('Below the 85% comfort threshold - the name may create some friction against your natal elements.','低于85%舒适阈值——姓名可能与本命五行产生摩擦。'), bt('Consider the suggested alternative below if open to a name adjustment.','若考虑调整姓名，可参考以下建议。')] : [bt('None at this score.','此分数下无负面项。')],
     pct < 85 ? [bt('A name change is a significant decision - weigh cultural/family factors alongside the numerology.','改名事关重大——请一并考虑家族传统等文化因素，而非仅依数字命理。')] : [bt('Re-assess if you take on additional Chinese names (e.g. religious or courtesy names).','若日后另取中文名（如教名、字号），宜重新评估。')],
     { advice: deepAdvice('name', p) }
   );
@@ -9073,7 +9096,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
            is visible at a glance from the very top, without requiring anyone to already know a more
            detailed recap exists lower on the page. -->
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
-        ${overviewTile(bt('Da Yun (Current Cycle)','大运（当前）'), `${bt('Start Age','起运年龄')} ${p.nominalStartAge} (${daYunDate(p.daYunPillars[0])})`)}
+        ${overviewTile(bt('Da Yun (Current Cycle)','大运（当前）'), `${bt('Start Age','起运年龄')} ${daYunStartAge(p)} (${daYunDate(p.daYunPillars[0])})`)}
         ${overviewTile(bt('Predicted Life Expectancy','预测寿命'), `${predictedLifeText(p)}`)}
         ${overviewTile(bt('Numerology Life Path','生命数字'), `${p.life} (${bt('Lucky Nos.','幸运号码')}: ${p.lifeLuckyNumber})`)}
         ${overviewTile(bt('Sun Sign','太阳星座'), p.astro.en)}
@@ -9121,7 +9144,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
   const artDetailsSummaryTiming = `
     <h2 class="section-header" ${idAttr('detailssummary-timing')}>${bt('Details Summary','详情摘要')}</h2>
     <article class="reading" style="padding-top:0">
-      ${summaryRow(bt('Da Yun','大运'), `${bt('Starts','起运')} ${daYunDate(p.daYunPillars[0])} (${bt('Age','年龄')} ${p.nominalStartAge})`)}
+      ${summaryRow(bt('Da Yun','大运'), `${bt('Starts','起运')} ${daYunDate(p.daYunPillars[0])} (${bt('Age','年龄')} ${daYunStartAge(p)})`)}
       ${summaryRow(bt('QMDJ Life Palace','奇门命宫'), `${bt('Palace','宫位')} ${p.qmdj.natalPalace} (${p.palaceName})`)}
     </article>
   `;
@@ -9160,7 +9183,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
   const artName = `
     <h2 class="section-header" ${idAttr('nameanalysis')}>${flipTitle(`Name Analysis (姓名学)`)}</h2>
     <article class="reading">
-      <div class="calc-box">• <strong>${bt('English Name','英文姓名')}:</strong> ${p.englishName}${chineseNameFull ? `<br>• <strong>${bt('Chinese Name','中文姓名')}:</strong> ${chineseNameFull}` : ''}${p.chineseNameCompat ? `<br>• <strong>${bt('Five Grids','五格')}:</strong> Tian: ${p.tianGe} | Ren: ${p.renGe} | Di: ${p.diGe} | Zong: ${p.zongGe}` : ''}</div>
+      <div class="calc-box">• <strong>${bt('English Name','英文姓名')}:</strong> ${p.englishName}${chineseNameFull ? `<br>• <strong>${bt('Chinese Name','中文姓名')}:</strong> ${chineseNameFull}` : ''}${p.chineseNameCompat ? `<br>• <strong>${bt('Five Grids','五格')}:</strong> Tian: ${p.tianGe} | Ren: ${p.renGe} | Di: ${p.diGe} | Wai: ${p.chineseNameCompat.waiGe} | Zong: ${p.zongGe}` : ''}</div>
       ${!p.chineseNameCompat ? `<div class="calc-box">${bt('The Five Grids are counted from Chinese character strokes. Add a Chinese name to see them; the English name is read below.', '五格依汉字笔画计算。填入中文姓名即可查看；英文姓名见下。')}</div>` : `
       <div style="overflow-x:auto;margin-top:8px">
         <table style="width:100%;border-collapse:collapse">
@@ -9464,7 +9487,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
   const artDaYun3YearMonthly = `
     <article class="reading">
       <span class="pill">${trPill('3-Year Monthly Da Yun Forecast')}</span>
-      <div class="calc-box" style="font-size:11px">${bt('Each of the next 36 months, scored by how the Da Yun pillar, that year\'s Liu Nian and that month\'s Liu Yue stand to your Useful God (用神). The points and tier bands are this app\'s own.', '未来36个月逐一评分：依当期大运、当年流年及当月流月与您用神的关系。')}</div>
+      <div class="calc-box" style="font-size:11px">${bt('Each of the next 36 months, scored by how the Da Yun pillar, that year\'s Liu Nian and that month\'s Liu Yue stand to your Useful God (用神). The points and tier bands are this app\'s own.', '未来36个月逐一评分：依当期大运、当年流年及当月流月与您用神的关系。分值与等级界线为本应用自定。')}</div>
       <div style="overflow-x:auto;margin-top:8px">
         <table style="width:100%;border-collapse:collapse">
           <tr style="background:#f4f4f4">
@@ -9489,7 +9512,7 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
     <h2 class="section-header" ${idAttr('dayun')}>${flipTitle(`Da Yun (大运 - Major Luck Cycles)`)}</h2>
     <article class="reading">
       ${renderInfoRows([
-        { label: 'Da Yun Start Year', value: `${daYunDate(p.daYunPillars[0])} (${bt('Age','年龄')} ${p.nominalStartAge})`, color: 'var(--plum)', bg: 'var(--goldsoft)' },
+        { label: 'Da Yun Start Year', value: `${daYunDate(p.daYunPillars[0])} (${bt('Age','年龄')} ${daYunStartAge(p)})`, color: 'var(--plum)', bg: 'var(--goldsoft)' },
         { label: 'Exact Start Calculation', value: p.exactDaYunCalcStr, color: '#1565c0', bg: '#e3f2fd' },
         { label: 'Exact Jiao Yun Moment (first cycle)', value: yiFmtY(Date.parse(p.daYunPillars[0].startISO)), color: '#1565c0', bg: '#e3f2fd' },
         { label: 'Current Age', value: `${currentAge}`, color: 'var(--success)', bg: '#e8f5e9' }
@@ -10576,7 +10599,7 @@ function generateSummaryCardHTML(focusP, compareP, isBusiness, isZh, prefix = 'i
       ${keyFactsTile(keyFactsLabels[1], bt(focusP.lunar.fullLunarEN, focusP.lunar.fullLunarCN))}
       ${keyFactsTile(keyFactsLabels[2], `${stems[focusP.bazi.dayStemIdx]} (${stemCN[focusP.bazi.dayStemIdx]})`)}
       ${keyFactsTile(keyFactsLabels[3], focusP.boneWeight.displayStr)}
-      ${keyFactsTile(keyFactsLabels[4], `${bt('Start Age','起运年龄')} ${focusP.nominalStartAge} (${daYunDate(focusP.daYunPillars[0])})`)}
+      ${keyFactsTile(keyFactsLabels[4], `${bt('Start Age','起运年龄')} ${daYunStartAge(focusP)} (${daYunDate(focusP.daYunPillars[0])})`)}
       ${keyFactsTile(keyFactsLabels[5], `${predictedLifeText(focusP)}`)}
       ${keyFactsTile(keyFactsLabels[6], `${bt('Path','命数')} ${focusP.life} · ${bt('Lucky','幸运')} ${focusP.lifeLuckyNumber}`)}
       ${keyFactsTile(keyFactsLabels[7], focusP.astro.en)}
@@ -11727,10 +11750,10 @@ function buildIntegratedSignals(p, prefix) {
       ? bt('Officer/Killings (the element that presses on your Day Master) is on the favourable side - structured authority and responsibility tend to work for you.', '官杀（克日主之五行）属有利一方——规范性的权责对您往往有助益。')
       : bt('Officer/Killings (the element that presses on your Day Master) is on the unfavourable side - hierarchy and pressure cost more than they give unless well supported.', '官杀（克日主之五行）属不利一方——若无足够扶助，层级与压力的代价大于回报。'));
     const spouseGods = a.spousePalaceGods.map(g => g.abbr);
-    const partnerStar = p.isMale ? ['DW', 'IW'] : ['DO'];
+    const partnerStar = p.isMale ? ['DW', 'IW'] : ['DO', '7K'];
     const hasPartnerStar = spouseGods.some(x => partnerStar.includes(x));
     add('bazi', 'love', hasPartnerStar ? 1 : 0, hasPartnerStar
-      ? bt(`Your Day Branch (spouse palace) carries your traditional partner star (${p.isMale ? 'Wealth' : 'Officer'}) - a genuine capacity for a committed partnership.`, `您的日支（配偶宫）藏有传统配偶星（${p.isMale ? '财星' : '官星'}）——具备维系稳定关系的真实能力。`)
+      ? bt(`Your Day Branch (spouse palace) carries your traditional partner star (${p.isMale ? 'Wealth' : 'Officer/Killings'}) - a genuine capacity for a committed partnership.`, `您的日支（配偶宫）藏有传统配偶星（${p.isMale ? '财星' : '官杀'}）——具备维系稳定关系的真实能力。`)
       : bt('Your Day Branch (spouse palace) does not carry your traditional partner star directly - relationships lean on other chart factors.', '您的日支（配偶宫）未直接藏有传统配偶星——感情更多取决于命盘其他因素。'));
     const ca = computeChildrenAffinity(p);
     add('bazi', 'children', ca.tier.pol, bt(`Children Affinity: ${ca.tier.en} - ${ca.total} children star${ca.total === 1 ? '' : 's'} (${ca.starFamily.en}) across the visible and hidden stems of your chart.`, `子女缘：${ca.tier.zh}——命盘天干与藏干中共有${ca.total}颗子女星（${ca.starFamily.zh}）。`));
@@ -12228,7 +12251,8 @@ function generateDetailedReading(p, prefix) {
   const godNameBT = bt(g.en, g.cn);
   const topGods = a.dominantGods && a.dominantGods.length ? a.dominantGods : [g];
   const topEN = topGods.map(x => x.en).join(' and '), topZH = topGods.map(x => x.cn).join('」「');
-  const careerHint = GOD_CAREER_HINTS[g.abbr] || GOD_CAREER_HINTS['P'];
+  const topHints = topGods.map(x => GOD_CAREER_HINTS[x.abbr] || GOD_CAREER_HINTS['P']);
+  const careerHint = { en: topHints.map(h => h.en).join('; or '), zh: topHints.map(h => h.zh).join('；或') };
 
   const sectionHTML = (num, titleEN, titleZH, bodyHTML) => `
     <div style="margin-bottom:16px;padding-bottom:16px;border-bottom:1px dashed var(--line)">
@@ -12265,8 +12289,8 @@ function generateDetailedReading(p, prefix) {
 
   // 2) Career
   const careerHTML = bt(
-    `Your Month Pillar (career palace) carries ${a.careerPalaceGods.map(cg => cg.en).join(', ')} in its hidden stems. ${a.hasSevenKillings || a.hasDirectOfficer ? 'Pressure and accountability show up as real career themes, not just occasional stress.' : ''} Given ${g.en} as the dominant influence, you're likely best suited to ${careerHint.en}. ${a.hasHurtingOfficer ? 'A strong problem-solving streak likely chafes under rigid, closely-supervised structures, but thrives with real autonomy.' : ''}`,
-    `您的月柱（事业宫）藏干含「${a.careerPalaceGods.map(cg => cg.cn).join('、')}」。${a.hasSevenKillings || a.hasDirectOfficer ? '压力与责任是您事业中真实存在的主题，而非偶发的压力感。' : ''} 以「${g.cn}」为主导影响，您较适合${careerHint.zh}。${a.hasHurtingOfficer ? '较强的解难能力在受严密管控的僵化架构下容易感到压抑，但在具备自主空间时则能充分发挥。' : ''}`
+    `Your Month Pillar (career palace) carries ${a.careerPalaceGods.map(cg => cg.en).join(', ')} in its hidden stems. ${a.hasSevenKillings || a.hasDirectOfficer ? 'Pressure and accountability show up as real career themes, not just occasional stress.' : ''} Given ${topEN} as the ${topGods.length > 1 ? 'equally dominant influences' : 'dominant influence'}, you're likely best suited to ${careerHint.en}. ${a.hasHurtingOfficer ? 'A strong problem-solving streak likely chafes under rigid, closely-supervised structures, but thrives with real autonomy.' : ''}`,
+    `您的月柱（事业宫）藏干含「${a.careerPalaceGods.map(cg => cg.cn).join('、')}」。${a.hasSevenKillings || a.hasDirectOfficer ? '压力与责任是您事业中真实存在的主题，而非偶发的压力感。' : ''} 以「${topZH}」为主导影响，您较适合${careerHint.zh}。${a.hasHurtingOfficer ? '较强的解难能力在受严密管控的僵化架构下容易感到压抑，但在具备自主空间时则能充分发挥。' : ''}`
   );
 
   // 3) Wealth
@@ -12294,12 +12318,25 @@ function generateDetailedReading(p, prefix) {
      <strong>偏财：</strong>${a.indirectWealthCount === 0 ? '未见——机会型交易并非您的天然领域。' : `命中出现（${a.indirectWealthCount}次）——交易与多元收入在您能力范围之内。`}`
   );
 
+  // Windfall (横财): the traditional BaZi test is three conditions - Indirect Wealth (偏财) is there, Wealth is a
+  // favourable element, and the Day Master can carry it (身能任财, not weak); Rob Wealth (劫财) is what takes it away.
+  const windfallTests = [
+    [a.indirectWealthCount > 0, 'Indirect Wealth is present', '见偏财'],
+    [wealthIsUsefulGod, 'Wealth is favourable to your chart', '财为喜用'],
+    [a.dmStrength !== 'weak', 'your Day Master can carry it (not weak)', '身能任财（不弱）']
+  ];
+  const windfallMet = windfallTests.filter(t => t[0]).length;
+  const windfallHTML = bt(
+    `<strong>Windfall (横财):</strong> ${windfallMet} of the 3 traditional conditions are met. ${windfallTests.map(t => `${t[1]}: ${t[0] ? 'yes' : 'no'}`).join('; ')}. ${windfallMet === 3 ? 'The chart is traditionally read as able to receive unexpected money.' : 'The chart is not traditionally read as one to rely on unexpected money.'}${a.hasRobWealth ? ' Rob Wealth (劫财) is also present, which traditionally means such gains are easily lost again.' : ''} This describes a tradition; it does not predict any draw or bet.`,
+    `<strong>横财：</strong>传统三项条件中符合${windfallMet}项：${windfallTests.map(t => `${t[2]}——${t[0] ? '是' : '否'}`).join('；')}。${windfallMet === 3 ? '传统上视为能承受意外之财的命局。' : '传统上不视为宜倚赖意外之财的命局。'}${a.hasRobWealth ? '命中另见劫财，传统上认为此类所得容易流失。' : ''}此为传统说法，并不预测任何开彩或投注结果。`
+  );
+
   // 5) Love
   const spouseHasKillingsOrOfficer = a.spousePalaceGods.some(g2 => ['7K','DO'].includes(g2.abbr));
   const spouseHasWealth = a.spousePalaceGods.some(g2 => ['DW','IW'].includes(g2.abbr));
   const loveHTML = bt(
-    `Your Day branch (spouse palace) carries ${a.spousePalaceGods.map(g2=>g2.en).join(', ')} in its hidden stems. ${spouseHasKillingsOrOfficer ? 'This suggests a relationship with some real intensity - often reflecting a strong-willed, capable partner rather than a low-friction dynamic.' : 'This does not carry a particularly intense signature - relationships here tend toward steadiness rather than drama.'} ${spouseHasWealth ? 'Wealth stars in this same palace point to genuine capacity for a stable, committed partnership.' : ''} ${a.hasHurtingOfficer ? 'Your own Hurting Officer gives real capacity to resolve friction through communication rather than conflict.' : ''}`,
-    `您的日支（配偶宫）藏干含「${a.spousePalaceGods.map(g2=>g2.cn).join('、')}」。${spouseHasKillingsOrOfficer ? '这显示感情关系带有一定强度——往往反映伴侣个性坚强、能力出众，而非毫无摩擦的相处模式。' : '此宫位并无特别强烈的信号——感情关系较倾向稳定而非戏剧化。'} ${spouseHasWealth ? '同一宫位中的财星显示您具备维持稳定、认真投入关系的真实能力。' : ''} ${a.hasHurtingOfficer ? '您本身的伤官赋予您透过沟通化解摩擦、而非诉诸冲突的真实能力。' : ''}`
+    `Your Day branch (spouse palace) carries ${a.spousePalaceGods.map(g2=>g2.en).join(', ')} in its hidden stems. ${spouseHasKillingsOrOfficer ? 'This suggests a relationship with some real intensity - often reflecting a strong-willed, capable partner rather than a low-friction dynamic.' : 'This does not carry a particularly intense signature - relationships here tend toward steadiness rather than drama.'} ${p.isMale && spouseHasWealth ? 'Wealth stars in this same palace point to genuine capacity for a stable, committed partnership.' : ''} ${a.hasHurtingOfficer ? 'Your own Hurting Officer gives real capacity to resolve friction through communication rather than conflict.' : ''}`,
+    `您的日支（配偶宫）藏干含「${a.spousePalaceGods.map(g2=>g2.cn).join('、')}」。${spouseHasKillingsOrOfficer ? '这显示感情关系带有一定强度——往往反映伴侣个性坚强、能力出众，而非毫无摩擦的相处模式。' : '此宫位并无特别强烈的信号——感情关系较倾向稳定而非戏剧化。'} ${p.isMale && spouseHasWealth ? '同一宫位中的财星显示您具备维持稳定、认真投入关系的真实能力。' : ''} ${a.hasHurtingOfficer ? '您本身的伤官赋予您透过沟通化解摩擦、而非诉诸冲突的真实能力。' : ''}`
   );
 
   // 6) Health. Follows the Health Diagnosis section's own tally, so the two cannot disagree.
@@ -12368,11 +12405,13 @@ function generateDetailedReading(p, prefix) {
 
   // 12) Full Total Summary (+ one consolidated line about the person's added information, when any is on file)
   const addedCons = integAddedConsolidation(integ);
+  const addedKinds = [['xiangshu', 'Xiang Shu', '相术'], ['name', 'name', '姓名'], ['assets', 'assets', '资产'], ['compat', 'partners', '伴侣']]
+    .filter(([k]) => integ.signals.some(s => s.sys === k)).map(k => k.slice(1));
   const addedSummaryEN = addedCons.rows.length
-    ? `Your added information (Xiang Shu, name, assets, partners) was weighed against the charts in ${addedCons.rows.length} life area${addedCons.rows.length === 1 ? '' : 's'}: it agrees in ${addedCons.agree}, differs in ${addedCons.differ}, gives the clearest tilt in ${addedCons.addedOnly} and adds description in ${addedCons.descriptive}.${integ.themes && integ.themes.recurring.length ? ` Recurring theme${integ.themes.recurring.length === 1 ? '' : 's'} across your face and palm: ${integ.themes.recurring.slice(0, 3).map(r => XS_THEME_LABEL[r.tag].en).join('; ')}.` : ''}`
+    ? `Your added information (${addedKinds.map(k => k[0]).join(', ')}) was weighed against the charts in ${addedCons.rows.length} life area${addedCons.rows.length === 1 ? '' : 's'}: it agrees in ${addedCons.agree}, differs in ${addedCons.differ}, gives the clearest tilt in ${addedCons.addedOnly} and adds description in ${addedCons.descriptive}.${integ.themes && integ.themes.recurring.length ? ` Recurring theme${integ.themes.recurring.length === 1 ? '' : 's'} across your face and palm: ${integ.themes.recurring.slice(0, 3).map(r => XS_THEME_LABEL[r.tag].en).join('; ')}.` : ''}`
     : '';
   const addedSummaryZH = addedCons.rows.length
-    ? `您所补充的资料（相术、姓名、资产、伴侣）已在${addedCons.rows.length}个生活领域与命盘相互对照：${addedCons.agree}项一致、${addedCons.differ}项有出入、${addedCons.addedOnly}项提供最明确倾向、${addedCons.descriptive}项补充描述。${integ.themes && integ.themes.recurring.length ? `面相与手相中重复出现的主题：${integ.themes.recurring.slice(0, 3).map(r => XS_THEME_LABEL[r.tag].zh).join('；')}。` : ''}`
+    ? `您所补充的资料（${addedKinds.map(k => k[1]).join('、')}）已在${addedCons.rows.length}个生活领域与命盘相互对照：${addedCons.agree}项一致、${addedCons.differ}项有出入、${addedCons.addedOnly}项提供最明确倾向、${addedCons.descriptive}项补充描述。${integ.themes && integ.themes.recurring.length ? `面相与手相中重复出现的主题：${integ.themes.recurring.slice(0, 3).map(r => XS_THEME_LABEL[r.tag].zh).join('；')}。` : ''}`
     : '';
   const totalHTML = bt(
     `${/^[AEIOU]/.test(dmElemEN) ? 'An' : 'A'} ${dmElemEN} Day Master, ${strengthLabel}, with ${topEN} as the dominant ${topGods.length > 1 ? 'forces' : 'force'} shaping this chart.
@@ -12402,7 +12441,7 @@ function generateDetailedReading(p, prefix) {
     ${sectionHTML(1, 'Life', '人生', lifeHTML + `<div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)">${usefulGodHTML}</div>` + blk('life', 'Life', '人生'))}
     ${sectionHTML(2, 'Career', '事业', minor ? notForMinors : careerHTML + blk('career', 'Career', '事业'))}
     ${sectionHTML(3, 'Wealth', '财富', minor ? notForMinors : wealthHTML + blk('wealth', 'Wealth', '财富'))}
-    ${sectionHTML(4, 'Luck - Direct vs Indirect Wealth vs Windfall', '财运 - 正财、偏财与横财', minor ? notForMinors : luckHTML + blk('luck', 'Luck', '财运'))}
+    ${sectionHTML(4, 'Luck - Direct vs Indirect Wealth vs Windfall', '财运 - 正财、偏财与横财', minor ? notForMinors : luckHTML + '<br>' + windfallHTML + blk('luck', 'Luck', '财运'))}
     ${sectionHTML(5, 'Love', '感情', minor ? notForMinors : loveHTML + blk('love', 'Love', '感情') + blk('children', 'Children', '子女'))}
     ${sectionHTML(6, 'Health - What to Watch', '健康 - 需留意事项', healthHTML + blk('health', 'Health', '健康'))}
     ${sectionHTML(7, `Current Year Summary - ${a.nowYear} (Li Chun year)`, `今年运势 - ${a.nowYear}年（立春年）`, curYearHTML + blk('thisYear', 'This year', '今年') + blk('now', 'Right now & the near term', '当下与近期'))}
@@ -13008,12 +13047,14 @@ function initListeners() {
       // MULTI-ROLE PEOPLE MODEL (this round): strips just the 'partner' tag from the underlying
       // u.people entry (deleting that person outright only if they have no other role tags left), then
       // regenerates u.partner (and every other legacy slot) from u.people.
+      if (typeof confirm === 'function' && !confirm(bt('Remove this Life Partner profile?', '确定移除此伴侣档案吗？'))) return;
       if (!syncLegacyRemoveByRole(u, 'partner', 0)) u.partner = null; // fallback - see syncLegacyRemoveByRole's own comment
       saveState();
       go('home');
   });
   if ($('#btnRemoveBiz')) $('#btnRemoveBiz').addEventListener('click', () => {
       const u = activeUser(); if (!u) return;
+      if (typeof confirm === 'function' && !confirm(bt('Remove this Business Partner profile?', '确定移除此事业伙伴档案吗？'))) return;
       if (!syncLegacyRemoveByRole(u, 'businessPartner', 0)) u.businessPartner = null; // fallback
       saveState();
       go('home');
@@ -13272,6 +13313,7 @@ function initListeners() {
       if (e.target.classList.contains('btnRemoveBizPartner2')) {
           const u = activeUser(); if (!u || !u.additionalBizPartners) return;
           const idx = Number(e.target.dataset.idx);
+          if (typeof confirm === 'function' && !confirm(bt('Remove this Business Partner profile?', '确定移除此事业伙伴档案吗？'))) return;
           // MULTI-ROLE PEOPLE MODEL (this round): additionalBizPartners[idx] is the (idx+1)th
           // 'businessPartner'-tagged person in u.people order (index 0 is the core/primary one).
           if (!syncLegacyRemoveByRole(u, 'businessPartner', idx + 1)) u.additionalBizPartners.splice(idx, 1); // fallback
@@ -13283,6 +13325,7 @@ function initListeners() {
       if (e.target.classList.contains('btnRemoveChild')) {
           const u = activeUser(); if (!u || !u.children) return;
           const idx = Number(e.target.dataset.idx);
+          if (typeof confirm === 'function' && !confirm(bt('Remove this child profile?', '确定移除此子女档案吗？'))) return;
           if (!syncLegacyRemoveByRole(u, 'child', idx)) u.children.splice(idx, 1); // fallback - see syncLegacyRemoveByRole's own comment
           saveState();
           renderChildrenTab();

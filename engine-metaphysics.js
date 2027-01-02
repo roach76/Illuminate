@@ -2677,7 +2677,7 @@ function computeHourlySingleBlock(p, dayOffset, shi, nowOverride) {
   const combinedTier = HOURLY_TIER_LABELS.find(t => combinedScore >= t.min);
 
   return {
-    shiIdx: shi, label: SHI_CHEN_LABELS[shi], hourBranchIdx: hourBazi.hourBranchIdx, dayBranchIdx: hourBazi.dayBranchIdx, isNow: dayOffset === 0 && shi === Math.floor(mod(currentHour + 1, 24) / 2),
+    shiIdx: shi, label: SHI_CHEN_LABELS[shi], hourBranchIdx: hourBazi.hourBranchIdx, dayBranchIdx: hourBazi.dayBranchIdx, isNow: currentHour === 23 ? dayOffset === 1 && shi === 0 : dayOffset === 0 && shi === Math.floor((currentHour + 1) / 2),
     stemCN: stemCN[hourBazi.hourStemIdx], branchCN: branchCN[hourBazi.hourBranchIdx],
     elemIdx: hourElemIdx, rel, verdict, isClash, isHarmony, harmonyBad, palace: personPalace, cell, doorRating, favourable, caution,
     hourQmdj, isYiMaPalace: personPalace === hourQmdj.yiMaPalace, isKongPalace: hourQmdj.kongWangPalaces.includes(personPalace),
@@ -3784,7 +3784,7 @@ const SHEN_SHA_INFO = {
   jiangxing: { zh: '将星', en: 'General Star', nature: 'auspicious', mean: { en: 'leadership and being given authority', zh: '领导力，易被托以权责' } },
   hongluan: { zh: '红鸾', en: 'Red Phoenix', nature: 'auspicious', mean: { en: 'romance and the joy of partnership', zh: '感情与姻缘喜事' } },
   tianxi: { zh: '天喜', en: 'Heavenly Joy', nature: 'auspicious', mean: { en: 'celebrations and happy occasions', zh: '喜庆之事' } },
-  yima: { zh: '驿马', en: 'Travelling Horse', nature: 'neutral', mean: { en: 'movement - travel, relocation, a change of scene', zh: '主动——出行、迁移、转换环境' } },
+  yima: { zh: '驿马', en: 'Travelling Horse', nature: 'neutral', mean: { en: 'movement - travel, relocation, a change of scene', zh: '变动——出行、迁移、转换环境' } },
   taohua: { zh: '桃花', en: 'Peach Blossom', nature: 'neutral', mean: { en: 'social appeal and romance - charm that can also complicate', zh: '人缘与恋情——有魅力，亦可能添纠葛' } },
   huagai: { zh: '华盖', en: 'Canopy Star', nature: 'neutral', mean: { en: 'solitude, study, art and the spiritual - set slightly apart', zh: '孤高、学问、艺术与灵性——与人略有距离' } },
   hongyan: { zh: '红艳', en: 'Allure Star', nature: 'neutral', mean: { en: 'magnetism and attraction', zh: '魅力与吸引力' } },
@@ -4044,19 +4044,24 @@ function getHexagramSVG(upperTrigramNum, lowerTrigramNum, movingLine) {
 // plot only a single Sun marker on an otherwise-empty circle. They now also plot the person's real
 // NATAL positions of the 5 outer planets (see computeNatalOuterPlanetPositions above), each as its own
 // small marker with a one-letter glyph and distinct color, plus 12 spoke lines marking the zodiac sign
-// boundaries (every 30 degrees, starting from Aries at the 3-o'clock/0-degree point) so the wheel
+// boundaries (every 30 degrees, running anticlockwise from the Ascendant at 9 o'clock) so the wheel
 // genuinely reads as a chart with houses/divisions rather than a plain decorated circle.
 const OUTER_PLANET_GLYPH = { jupiter: { glyph: '♃', color: '#7a5cff' }, saturn: { glyph: '♄', color: '#8a6d3b' }, uranus: { glyph: '♅', color: '#2ba7a0' }, neptune: { glyph: '♆', color: '#3b6fd6' }, pluto: { glyph: '♇', color: '#a33b6f' } };
-function planetMarkerPoint(cx, cy, r, lon) {
-  const rad = (lon * Math.PI) / 180;
-  return { x: (cx + r * Math.cos(rad)).toFixed(1), y: (cy + r * Math.sin(rad)).toFixed(1) };
+// The standard Western wheel: longitude runs anticlockwise and the Ascendant sits at 9 o'clock. With no Ascendant on
+// file (asc 0), 0 degrees Aries sits there instead. SVG y grows downward, hence the minus on the sine.
+function wheelPoint(cx, cy, r, lon, asc) {
+  const rad = ((180 + lon - (asc || 0)) * Math.PI) / 180;
+  return { x: cx + r * Math.cos(rad), y: cy - r * Math.sin(rad) };
 }
-function zodiacSpokeLinesSVG(cx, cy, rOuter, rInner, stroke) {
+function planetMarkerPoint(cx, cy, r, lon, asc) {
+  const pt = wheelPoint(cx, cy, r, lon, asc);
+  return { x: pt.x.toFixed(1), y: pt.y.toFixed(1) };
+}
+function zodiacSpokeLinesSVG(cx, cy, rOuter, rInner, stroke, asc) {
   let out = '';
   for (let i = 0; i < 12; i++) {
-    const rad = (i * 30 * Math.PI) / 180;
-    const x1 = (cx + rInner * Math.cos(rad)).toFixed(1), y1 = (cy + rInner * Math.sin(rad)).toFixed(1);
-    const x2 = (cx + rOuter * Math.cos(rad)).toFixed(1), y2 = (cy + rOuter * Math.sin(rad)).toFixed(1);
+    const { x: x1, y: y1 } = planetMarkerPoint(cx, cy, rInner, i * 30, asc);
+    const { x: x2, y: y2 } = planetMarkerPoint(cx, cy, rOuter, i * 30, asc);
     out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-width="0.75" opacity="0.6"/>`;
   }
   return out;
@@ -4072,9 +4077,8 @@ function houseCuspLinesSVG(cx, cy, rOuter, rInner, stroke, ascendant) {
   let out = '';
   for (let i = 0; i < 12; i++) {
     const lon = astroRev(ascendant + i * 30);
-    const rad = (lon * Math.PI) / 180;
-    const x1 = (cx + rInner * Math.cos(rad)).toFixed(1), y1 = (cy + rInner * Math.sin(rad)).toFixed(1);
-    const x2 = (cx + rOuter * Math.cos(rad)).toFixed(1), y2 = (cy + rOuter * Math.sin(rad)).toFixed(1);
+    const { x: x1, y: y1 } = planetMarkerPoint(cx, cy, rInner, lon, ascendant);
+    const { x: x2, y: y2 } = planetMarkerPoint(cx, cy, rOuter, lon, ascendant);
     out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-width="${i === 0 ? 1.6 : 1}" opacity="0.85"/>`;
   }
   return out;
@@ -4083,8 +4087,7 @@ function houseNumberLabelsSVG(cx, cy, r, ascendant, textColor) {
   let out = '';
   for (let i = 0; i < 12; i++) {
     const midLon = astroRev(ascendant + i * 30 + 15);
-    const rad = (midLon * Math.PI) / 180;
-    const x = (cx + r * Math.cos(rad)).toFixed(1), y = (cy + r * Math.sin(rad)).toFixed(1);
+    const { x, y } = planetMarkerPoint(cx, cy, r, midLon, ascendant);
     out += `<text x="${x}" y="${y}" font-size="6" fill="${textColor}" text-anchor="middle" dominant-baseline="central" opacity="0.8">${i + 1}</text>`;
   }
   return out;
@@ -4095,7 +4098,7 @@ function outerPlanetMarkersSVG(p, cx, cy, r, textColor) {
   return Object.keys(natal).map(planet => {
     const { lon } = natal[planet];
     const { glyph, color } = OUTER_PLANET_GLYPH[planet];
-    const pt = planetMarkerPoint(cx, cy, r, lon);
+    const pt = planetMarkerPoint(cx, cy, r, lon, p.houses?.ascendant);
     return `<circle cx="${pt.x}" cy="${pt.y}" r="6" fill="${color}"/><text x="${pt.x}" y="${pt.y}" font-size="8" fill="${textColor}" text-anchor="middle" dominant-baseline="central" font-weight="bold">${glyph}</text>`;
   }).join('');
 }
@@ -4121,7 +4124,7 @@ function fullChartMarkersSVG(p, cx, cy, rMax, textColor) {
   return Object.keys(RING_R).map(key => {
     const { lon } = natal[key];
     const info = PLANET_INFO_FULL[key];
-    const pt = planetMarkerPoint(cx, cy, RING_R[key], lon);
+    const pt = planetMarkerPoint(cx, cy, RING_R[key], lon, p.houses?.ascendant);
     return `<circle cx="${pt.x}" cy="${pt.y}" r="5.5" fill="${info.color}"/><text x="${pt.x}" y="${pt.y}" font-size="7.5" fill="${textColor}" text-anchor="middle" dominant-baseline="central" font-weight="bold">${info.glyph}</text>`;
   }).join('');
 }
@@ -4130,18 +4133,18 @@ function fullChartMarkersSVG(p, cx, cy, rMax, textColor) {
 // cusp) consistently, only when this profile actually has houses on file (see computeNatalHouses).
 function houseWheelLayer(p, cx, cy, rOuter, rLabel, stroke) {
   if (!p?.houses) return '';
-  const ascPt = planetMarkerPoint(cx, cy, rOuter, p.houses.ascendant);
+  const ascPt = planetMarkerPoint(cx, cy, rOuter, p.houses.ascendant, p.houses.ascendant);
   return `${houseCuspLinesSVG(cx, cy, rOuter, rLabel - 6, stroke, p.houses.ascendant)}${houseNumberLabelsSVG(cx, cy, rLabel, p.houses.ascendant, stroke)}<text x="${ascPt.x}" y="${ascPt.y}" font-size="6.5" fill="${stroke}" text-anchor="middle" font-weight="bold">ASC</text>`;
 }
 function getCalculatedAstrologyChartHTML(p) {
   const lon = (p?.bazi?.birthMomentUTC) ? computeNatalSunLongitude(p.bazi.birthMomentUTC) : 0;
-  const sunPt = planetMarkerPoint(80, 80, 65, lon);
-  return `<svg viewBox="0 0 160 160" width="130" height="130" style="background:#fff;border-radius:50%;border:2px solid var(--gold);box-shadow:inset 0 0 10px rgba(184,134,53,0.2)"><circle cx="80" cy="80" r="74" fill="none" stroke="var(--plum)" stroke-width="1.5" stroke-dasharray="3,3"/><circle cx="80" cy="80" r="56" fill="none" stroke="var(--line)" stroke-width="1"/>${zodiacSpokeLinesSVG(80, 80, 74, 56, 'var(--line)')}<line x1="80" y1="6" x2="80" y2="154" stroke="var(--line)" stroke-width="1"/><line x1="6" y1="80" x2="154" y2="80" stroke="var(--line)" stroke-width="1"/>${houseWheelLayer(p, 80, 80, 55, 50, 'var(--plum)')}${fullChartMarkersSVG(p, 80, 80, 42, '#fff')}<circle cx="${sunPt.x}" cy="${sunPt.y}" r="8" fill="var(--gold)"/><text x="${sunPt.x}" y="${sunPt.y}" font-size="9" fill="#fff" text-anchor="middle" dominant-baseline="central" font-weight="bold">☉</text></svg>`;
+  const sunPt = planetMarkerPoint(80, 80, 65, lon, p?.houses?.ascendant);
+  return `<svg viewBox="0 0 160 160" width="130" height="130" style="background:#fff;border-radius:50%;border:2px solid var(--gold);box-shadow:inset 0 0 10px rgba(184,134,53,0.2)"><circle cx="80" cy="80" r="74" fill="none" stroke="var(--plum)" stroke-width="1.5" stroke-dasharray="3,3"/><circle cx="80" cy="80" r="56" fill="none" stroke="var(--line)" stroke-width="1"/>${zodiacSpokeLinesSVG(80, 80, 74, 56, 'var(--line)', p?.houses?.ascendant)}<line x1="80" y1="6" x2="80" y2="154" stroke="var(--line)" stroke-width="1"/><line x1="6" y1="80" x2="154" y2="80" stroke="var(--line)" stroke-width="1"/>${houseWheelLayer(p, 80, 80, 55, 50, 'var(--plum)')}${fullChartMarkersSVG(p, 80, 80, 42, '#fff')}<circle cx="${sunPt.x}" cy="${sunPt.y}" r="8" fill="var(--gold)"/><text x="${sunPt.x}" y="${sunPt.y}" font-size="9" fill="#fff" text-anchor="middle" dominant-baseline="central" font-weight="bold">☉</text></svg>`;
 }
 function getNatalChartDiagramHTML(p) {
   const lon = (p?.bazi?.birthMomentUTC) ? computeNatalSunLongitude(p.bazi.birthMomentUTC) : 0;
-  const sunPt = planetMarkerPoint(80, 80, 58, lon);
-  return `<svg viewBox="0 0 160 160" width="130" height="130" style="background:#20273b;border-radius:50%;border:2px solid var(--plum)"><circle cx="80" cy="80" r="72" fill="none" stroke="var(--gold)" stroke-width="2"/><circle cx="80" cy="80" r="45" fill="none" stroke="var(--goldsoft)" stroke-width="1" stroke-dasharray="4,2"/>${zodiacSpokeLinesSVG(80, 80, 72, 45, 'var(--goldsoft)')}${houseWheelLayer(p, 80, 80, 38, 34, '#f2c98a')}${fullChartMarkersSVG(p, 80, 80, 30, '#20273b')}<circle cx="${sunPt.x}" cy="${sunPt.y}" r="6" fill="#f2c98a"/><text x="80" y="84" font-size="9" fill="#f2c98a" text-anchor="middle" font-weight="bold">${(p?.astro?.en || 'Aro').slice(0,3)}</text></svg>`;
+  const sunPt = planetMarkerPoint(80, 80, 58, lon, p?.houses?.ascendant);
+  return `<svg viewBox="0 0 160 160" width="130" height="130" style="background:#20273b;border-radius:50%;border:2px solid var(--plum)"><circle cx="80" cy="80" r="72" fill="none" stroke="var(--gold)" stroke-width="2"/><circle cx="80" cy="80" r="45" fill="none" stroke="var(--goldsoft)" stroke-width="1" stroke-dasharray="4,2"/>${zodiacSpokeLinesSVG(80, 80, 72, 45, 'var(--goldsoft)', p?.houses?.ascendant)}${houseWheelLayer(p, 80, 80, 38, 34, '#f2c98a')}${fullChartMarkersSVG(p, 80, 80, 30, '#20273b')}<circle cx="${sunPt.x}" cy="${sunPt.y}" r="6" fill="#f2c98a"/><text x="80" y="84" font-size="9" fill="#f2c98a" text-anchor="middle" font-weight="bold">${(p?.astro?.en || 'Aro').slice(0,3)}</text></svg>`;
 }
 // The legend + sign-by-sign breakdown shown alongside the two wheels above, so the (now full-chart, 12-
 // point) markers are actually legible (a 7.5px glyph on its own doesn't communicate which point or which
@@ -4606,13 +4609,13 @@ function describeDirectLuck(jupiterSign) {
   const em = ZODIAC_ELEMENT_MODALITY[jupiterSign.en];
   const arrival = LUCK_ELEMENT_ARRIVAL[em.element], timing = LUCK_MODALITY_TIMING[em.modality];
   return bt(`Jupiter in ${jupiterSign.en}: your Direct Luck - the growth and opportunity that arrives with comparatively little resistance - ${arrival.en}. It also ${timing.en}.`,
-    `木星在${jupiterSign.zh}：您的正财／直接福气——阻力相对较小的成长与机会——${arrival.zh}，且${timing.zh}。`);
+    `木星在${jupiterSign.zh}：您的直接福气——阻力相对较小的成长与机会——${arrival.zh}，且${timing.zh}。`);
 }
 function describeIndirectLuck(saturnSign) {
   const em = ZODIAC_ELEMENT_MODALITY[saturnSign.en];
   const focus = DISCIPLINE_ELEMENT_FOCUS[em.element];
   return bt(`Saturn in ${saturnSign.en}: your Indirect (Hard-Won) Luck - success that requires real discipline first - depends on ${focus.en}, but rewards compound over time once that discipline is in place.`,
-    `土星在${saturnSign.zh}：您的偏财／努力所得的福气——需先付出真正自律才能获致的成功——关键在于${focus.zh}，一旦建立此自律，回报将随时间持续累积。`);
+    `土星在${saturnSign.zh}：您的间接福气（须努力而得）——需先付出真正自律才能获致的成功——关键在于${focus.zh}，一旦建立此自律，回报将随时间持续累积。`);
 }
 
 // ============================================================
@@ -4726,8 +4729,8 @@ function houseAngularityMultiplier(houseNum) {
   return 0.9; // 3, 6, 9, 12 - cadent
 }
 // Annual Deep Reading: for each of `yearsCount` years (current year forward), checks the REAL
-// geocentric positions of the Sun and 5 outer planets (mid-year snapshot, as computeYearlyTransitReport
-// above already does) against ALL 10 natal points (not just the natal Sun, as the older yearly forecast
+// geocentric positions of the 5 outer planets and the Nodes (mid-year snapshot, as computeYearlyTransitReport
+// above already does; the Sun is left out because it stands at the same longitude every 1 July) against ALL natal points (not just the natal Sun, as the older yearly forecast
 // did) - the genuine, disclosed convention of "transiting outer planets aspecting the full natal chart"
 // used for a yearly overview in real astrological practice.
 // The year's rating is the balance of the points: (supportive - challenging) / (supportive + challenging), from -1 to
@@ -4736,7 +4739,7 @@ function houseAngularityMultiplier(houseNum) {
 function annualTransitTier(scored) {
   const gross = scored.reduce((s, a) => s + Math.abs(a.weightedScore), 0);
   const balance = gross ? scored.reduce((s, a) => s + a.weightedScore, 0) / gross : 0;
-  const i = balance >= 0.25 ? 0 : balance >= 0.1 ? 1 : balance > -0.1 ? 2 : balance > -0.25 ? 3 : 4;
+  const i = balance >= 0.29 ? 0 : balance >= 0.1 ? 1 : balance > -0.1 ? 2 : balance > -0.29 ? 3 : 4;
   return WESTERN_5TIER_LABELS[i];
 }
 function computeAnnualDeepReading(p, yearsCount, startYear) {
@@ -4751,11 +4754,11 @@ function computeAnnualDeepReading(p, yearsCount, startYear) {
     const yr = nowY + i;
     const positions = computeTransitingPositions(yr, 7, 1, 0);
     // The transiting North/South Node (the eclipse axis) - see computeLunarNodes - checked alongside the
-    // Sun and 5 outer planets, against every one of the 12 natal points.
+    // 5 outer planets, against every one of the 12 natal points.
     const nodePositions = computeLunarNodes(astroDayNumber(yr, 7, 1, 0));
     const allTransitPositions = { ...positions, ...nodePositions };
     const found = [];
-    ['sun', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto', 'northnode', 'southnode'].forEach(transitKey => {
+    ['jupiter', 'saturn', 'uranus', 'neptune', 'pluto', 'northnode', 'southnode'].forEach(transitKey => {
       NATAL_ASPECT_PLANET_ORDER.forEach(natalKey => {
         const asp = findAspect(allTransitPositions[transitKey], natalChart[natalKey].lon);
         if (asp) {

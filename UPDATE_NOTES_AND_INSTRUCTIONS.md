@@ -1,5 +1,31 @@
 # Illuminate — Update Notes & Instructions
 
+## 2027-01-02 - 26 deep-dive fixes, and the checks left over from that deep dive
+
+**Requested:** fix all 26 issues and complete the checks listed as limits.
+
+**Changed:**
+1. Yearly Western rating no longer counts the transiting Sun; the rating bands were re-balanced on 1,260 sample years.
+2. The Love section mentions a spouse's wealth only for a man whose spouse carries it.
+3. A woman's partner stars are Direct Officer and Seven Killings.
+4. Removing a partner, business partner or child asks for confirmation.
+5. Chinese: 直接福气 / 间接福气; address and household headings; sign-in error; system cards; travelling-horse wording; month-rating note; Five Grids line.
+6. The list of added details follows what is on file.
+7. Date selection shows the day officer's opposite list too and marks activities that conflict.
+8. The Detailed Reading states the three traditional windfall conditions; it predicts no draw.
+9. Western wheels run anticlockwise with the Ascendant at 9 o'clock.
+10. The backup file name and date use the local calendar date.
+11. "Now" in the hourly list handles the 23:00 hour.
+12. Address text says digits and English letters are counted and Chinese characters are left out.
+13. Removed the birth-latitude clause; one line when Ba Zhai records no drawback.
+14. Five Grids line shows the outer grid (Wai); name compatibility wording and the low-score remedy.
+15. Luan Tou, Zi Wei mirrored charts, career hint and household Kua wording no longer contradict the figures beside them.
+16. The age at which luck cycles start is counted on the start date everywhere.
+
+**Checks completed:** a woman's full report read in English and Chinese; planet longitudes within 0.1 degrees (1920-2039); Zi Wei compared with iztro on 38,880 charts; both stroke tables compared with the Unicode Unihan database; 1,127 country and city entries checked against the time zone database and GeoNames. New findings from these checks are reported to the owner and not yet changed.
+
+**Tests:** new tests/test_dive15_fixes.js (10 checks); full suite.
+
 ## 2027-01-02 - Child wording, Chinese addresses, lottery labels and statistics, unit "#"
 
 **Requested:** fix the 8 issues from the second deep dive.
