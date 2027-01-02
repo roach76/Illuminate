@@ -108,6 +108,8 @@ const ELEMENT_BODY_PARTS = [
   { stems: [['庚','navel area','脐'],['辛','thighs','股']], branches: [['申','coughing','咳疾'],['酉','liver and lungs','肝肺']] },
   { stems: [['壬','shins','胫'],['癸','feet','足']], branches: [['子','groin','疝气'],['亥','head and liver','头肝']] }
 ];
+// Reading health from the 天芮 palace of a birth chart (终身局): https://www.guoxuezhijia.com/gxbk/44006.html (a popular guide, not a
+// classic; it gives no body part or side - those come from applying the Ling Shu map below to that palace).
 // LEFT AND RIGHT. Nine-palace body map of 《黄帝内经·灵枢·九针论》 "身形应九野": each palace (direction) answers one part of
 // the person's own body. The centre (六腑及肝脾肾) is left out because 天芮 never stands there.
 const NINE_PALACE_BODY = {

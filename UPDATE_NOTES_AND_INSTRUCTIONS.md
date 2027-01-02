@@ -1,5 +1,15 @@
 # Illuminate — Update Notes & Instructions
 
+## 2027-01-02 - A source for reading health from the birth chart, and the 2 January 4D draw
+
+**Requested:** find a source for the birth-chart (终身局) use of the illness star, and get the latest draw in.
+
+**Source found:** 国学之家《奇门遁甲——如何看终身局》 (https://www.guoxuezhijia.com/gxbk/44006.html) reads a person's lifelong health from the palace of 天芮 in the birth chart, together with the Harm, Death and Alarm doors. It is a popular guide, not a classic, and it names no body part or side: those still come from applying the 《灵枢·九针论》 map to that palace. The Body parts box now says this in both languages; it does not weigh the three doors. This replaces the statement in the entry below that no birth-chart source was found.
+
+**Draws:** the results job was run by hand; 4D draw 5582 (2 January 2027) is stored with all 23 numbers, matching 4dlivetoday.com. The latest TOTO draw (1 January) was already stored.
+
+**Checked:** full suite 3328 checks, 0 failed, across 149 files.
+
 ## 2027-01-02 - Body parts (left and right) in the health reading, twelve fixes, and the audit's open checks
 
 **Requested:** add body parts such as left or right legs and hands to the health analysis, fix all twelve audit findings, and complete the checks the audit had left open.

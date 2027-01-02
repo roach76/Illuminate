@@ -9938,8 +9938,8 @@ function renderSystemChart(p, prefix = 'i', compatResult = null, isBusiness = fa
         `Left or right: in your birth Qi Men chart the illness star 天芮 stands in ${palaceName(health.illnessPalace)}, which answers to the <strong>${health.illnessArea.en}</strong>.`,
         `左右部位：您出生时的奇门盘中，病星天芮落${palaceName(health.illnessPalace)}，对应<strong>${health.illnessArea.zh}</strong>。`)}</div>` : ''}
       <div style="margin-top:8px;font-size:11px;color:var(--muted)">${bt(
-        `Nine-palace body map: ${[8,3,4,9,2,7,6,1].map(n => `${integPalaceDir(n)} ${health.palaceMap[n].en}`).join(', ')}. Sources: stem and branch parts from Yuan Hai Zi Ping (渊海子平, 论疾病); left and right from the Ling Shu (灵枢·九针论). Qi Men normally reads 天芮 on a chart cast when an illness question is asked, so reading it from the birth chart extends that method. These are traditional associations, not signs of any condition.`,
-        `九宫身形：${[8,3,4,9,2,7,6,1].map(n => `${integPalaceDir(n)}${health.palaceMap[n].zh}`).join('、')}。出处：干支部位见《渊海子平·论疾病》，左右方位见《灵枢·九针论》。奇门一般以问病时所起之局看天芮，取出生盘属此法的延伸。以上为传统对应，并非任何病症的征兆。`)}</div>
+        `Nine-palace body map: ${[8,3,4,9,2,7,6,1].map(n => `${integPalaceDir(n)} ${health.palaceMap[n].en}`).join(', ')}. Sources: stem and branch parts from Yuan Hai Zi Ping (渊海子平, 论疾病); left and right from the Ling Shu (灵枢·九针论). Lifetime-chart (终身局) practice reads health from the palace of 天芮 in the birth chart (国学之家《奇门遁甲——如何看终身局》, which also weighs the Harm, Death and Alarm doors; this box does not). That guide names no body part for the lifetime chart: the part comes from applying the Ling Shu map to that palace. These are traditional associations, not signs of any condition.`,
+        `九宫身形：${[8,3,4,9,2,7,6,1].map(n => `${integPalaceDir(n)}${health.palaceMap[n].zh}`).join('、')}。出处：干支部位见《渊海子平·论疾病》，左右方位见《灵枢·九针论》。终身局的看法是以出生盘天芮落宫论一生健康（见国学之家《奇门遁甲——如何看终身局》，该文另参看伤、死、惊三门，本栏未用）。该文未指明身体部位，部位是把《灵枢》九宫图套用于该宫所得。以上为传统对应，并非任何病症的征兆。`)}</div>
     </div>`;
   const artHealthDiagnosis = `
     <h2 class="section-header" ${idAttr('healthdiagnosis')}>${flipTitle(`Health Diagnosis (健康分析)`)}</h2>
